@@ -1,0 +1,46 @@
+name: Publish Game Jam
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'themes/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: gamejam-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Prepare homepage and closed rounds only
+        shell: bash
+        run: |
+          set -eu
+          mkdir -p _site/themes/system
+          cp index.html _site/
+          cp themes/system/{calendar.js,pixels.js,site.js,site.css} _site/themes/system/
+          for dir in themes/[0-9]*/; do
+            [[ -d "$dir" ]] || continue
+            cp -R "$dir" _site/themes/
+          done
+          if find _site -type l | grep -q .; then exit 1; fi
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v5

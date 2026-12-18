@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9e9">
+  <meta name="description" content="六个人的每周 Web Game Jam。周一早八点公布新主题，周六晚六点一起玩。">
+  <title>Game Jam · 每周游戏挑战</title>
+  <link id="icon" rel="icon" href="data:,">
+  <link rel="stylesheet" href="themes/system/site.css">
+  <script id="rounds" type="application/json">[]</script>
+  <script src="themes/system/calendar.js" defer></script>
+  <script src="themes/system/pixels.js" defer></script>
+  <script src="themes/system/site.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="#home" aria-label="Game Jam 首页"><canvas id="logo" width="26" height="17" aria-hidden="true"></canvas>GAME JAM</a>
+      <nav aria-label="主导航">
+        <a href="#home" aria-current="page">本期挑战</a>
+        <a href="#archive">往期作品</a>
+        <button id="help" class="button" aria-label="参赛指南"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60Z"/></svg><span>参赛</span>指南</button>
+      </nav>
+    </div>
+  </header>
+  <main id="home">
+    <section class="sky" aria-labelledby="topic">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <div class="wrap intro">
+        <div class="issue"><span id="round"></span><span id="phase"></span></div>
+        <h1><span id="topic"></span><span id="dots" aria-hidden="true"><i></i><i></i><i></i></span></h1>
+        <div id="counter-label"></div>
+        <div class="timer" role="timer" aria-labelledby="counter-label"><canvas id="clock" aria-hidden="true"></canvas><span class="sr" id="time"></span></div>
+        <div class="date"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z"/></svg><time id="date"></time><span>UTC+8</span></div>
+      </div>
+    </section>
+    <section class="wrap gallery" id="archive" aria-labelledby="section-title">
+      <div class="section-bar">
+        <h2><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M164.38,181.1a52,52,0,1,0-72.76,0,75.89,75.89,0,0,0-30,28.89,12,12,0,0,0,20.78,12,53,53,0,0,1,91.22,0,12,12,0,1,0,20.78-12A75.89,75.89,0,0,0,164.38,181.1ZM100,144a28,28,0,1,1,28,28A28,28,0,0,1,100,144Zm147.21,9.59a12,12,0,0,1-16.81-2.39c-8.33-11.09-19.85-19.59-29.33-21.64a12,12,0,0,1-1.82-22.91,20,20,0,1,0-24.78-28.3,12,12,0,1,1-21-11.6,44,44,0,1,1,73.28,48.35,92.18,92.18,0,0,1,22.85,21.69A12,12,0,0,1,247.21,153.59Zm-192.28-24c-9.48,2.05-21,10.55-29.33,21.65A12,12,0,0,1,6.41,136.79,92.37,92.37,0,0,1,29.26,115.1a44,44,0,1,1,73.28-48.35,12,12,0,1,1-21,11.6,20,20,0,1,0-24.78,28.3,12,12,0,0,1-1.82,22.91Z"/></svg><span id="section-title">参赛阵容</span></h2>
+        <div id="controls" hidden>
+          <button id="prev" aria-label="上一期"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M168.49,199.51a12,12,0,0,1-17,17l-80-80a12,12,0,0,1,0-17l80-80a12,12,0,0,1,17,17L97,128Z"/></svg></button>
+          <select id="issues" aria-label="切换期数"></select>
+          <button id="next" aria-label="下一期"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M184.49,136.49l-80,80a12,12,0,0,1-17-17L159,128,87.51,56.49a12,12,0,1,1,17-17l80,80A12,12,0,0,1,184.49,136.49Z"/></svg></button>
+        </div>
+        <a id="past" href="#archive">往期作品 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M224.49,136.49l-72,72a12,12,0,0,1-17-17L187,140H40a12,12,0,0,1,0-24H187L135.51,64.48a12,12,0,0,1,17-17l72,72A12,12,0,0,1,224.49,136.49Z"/></svg></a>
+      </div>
+      <div id="summary" hidden></div>
+      <ul id="players"></ul>
+      <p id="empty" hidden></p>
+    </section>
+  </main>
+  <dialog id="guide" aria-labelledby="guide-title">
+    <div class="dialog-head">
+      <h2 id="guide-title"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M232,44H160a43.86,43.86,0,0,0-32,13.85A43.86,43.86,0,0,0,96,44H24A12,12,0,0,0,12,56V200a12,12,0,0,0,12,12H96a20,20,0,0,1,20,20,12,12,0,0,0,24,0,20,20,0,0,1,20-20h72a12,12,0,0,0,12-12V56A12,12,0,0,0,232,44ZM96,188H36V68H96a20,20,0,0,1,20,20V192.81A43.79,43.79,0,0,0,96,188Zm124,0H160a43.71,43.71,0,0,0-20,4.83V88a20,20,0,0,1,20-20h60Z"/></svg>参赛指南</h2>
+      <form method="dialog"><button aria-label="关闭指南" autofocus><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></form>
+    </div>
+    <h3>周一 08:00 领题</h3>
+    <p>同步仓库的 main 分支。告诉开发助手你是哪位成员，它会在这份本地仓库里记住你的选择。</p>
+    <h3>用 130 小时做一款 Web 游戏</h3>
+    <p>手机、电脑任选。把游戏和资源放在同一期目录，入口填写游戏名，资源使用相对路径。</p>
+    <code id="path"></code>
+    <h3>周六 18:00 截止</h3>
+    <p>请提前将作品合入 main。截止后，去「往期作品」选择期数，点击作品就能在新标签页试玩。</p>
+    <small>所有时间均为北京时间（UTC+8）</small>
+  </dialog>
+  <noscript>请启用 JavaScript 查看本期主题、倒计时和游戏。</noscript>
+<!-- Inline icons by Phosphor Icons
+MIT License
+
+Copyright (c) 2023 Phosphor Icons
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</body>
+</html>

@@ -1,0 +1,48 @@
+# Game Jam
+
+[本期挑战](https://lee123-hub.github.io/gameJam/) · [往期作品](https://lee123-hub.github.io/gameJam/#archive) · [参赛助手指南](AGENTS.md) · [给 Dot 的提示词](DOT.md)
+
+六个人，每周一个主题，130 小时做一款 Web 游戏。支持电脑、手机或两者。所有时间均用北京时间（UTC+8）。
+
+| 时间 | 活动 |
+| --- | --- |
+| 周一 08:00 | 公布主题，创建六个空白游戏入口。首页从 `130:00:00` 开始倒计时。 |
+| 周六 18:00 | 截止并归档。首页显示「主题生成中」和距下周一的倒计时。可切换期数，在新标签页试玩。 |
+
+第一期于 2026 年 12 月 21 日 08:00 开始，12 月 26 日 18:00 截止。第一期之前不预填主题或示例作品。
+
+## 如何参加
+
+1. 从 main 同步最新代码，查看 [AGENTS.md](AGENTS.md) 中的当期信息。首次请告诉助手你的成员名。助手会通过 `git config --local gamejam.player` 记在本地，换电脑或克隆后需重新指定。
+2. 只在自己的当期目录开发。例如 sanjin 第一期的入口为 `sanjin/001/index.html`。在 `<title>` 中写游戏名，图片、脚本、字体等用相对路径引用。提交可直接托管的静态文件，说明操作和设备。仓库公开，请勿提交密钥、个人信息、依赖目录或无权使用的素材。
+3. 在根目录执行 `python3 -m http.server 8000 --bind 127.0.0.1`，打开 [首页](http://127.0.0.1:8000/) 或自己的游戏路径进行测试。推荐通过个人分支和 PR 提交，务必在截止前完成合并。未获写权限可从 fork 发 PR。
+4. 结算后点击「往期作品」，选择期数与游戏。空白、纯注释、缺少入口、包含符号链接或子模块的作品不收录；自动收录无法验证游戏是否好玩或可通关，请自己先试玩。
+
+## 目录
+
+| 路径 | 用途 |
+| --- | --- |
+| `index.html` | 静态首页，内嵌各期公开信息，联网时每 30 秒检查更新 |
+| `jiange/`、`sanjin/`、`huzi/`、`afa/`、`meijie/`、`lige/` | 每位成员按 `001/`、`002/` 等分期独立开发 |
+| `themes/001.json` | 期数、题目、起止时间、结算提交号和作品清单，时间以 ISO UTC 保存 |
+| `themes/001/<成员名>/` | 截止版本快照，包括相对资源，赛后编辑原目录不会影响已发布的游戏 |
+| `themes/system/` | 首页样式、像素画、时间逻辑、开期和结算脚本、自动化测试 |
+| `.github/workflows/` | 处理 Dot 的触发请求并发布 GitHub Pages |
+
+## 主办方操作
+
+首次将 [DOT.md](DOT.md) 分隔线以下的提示词发给有权限的云端 Dot，并确认它确实创建了两个任务。**定时由 Dot 负责**，仓库仅提供可手动触发的 [Game Jam 工作流](https://github.com/Lee123-hub/gameJam/actions/workflows/jam.yml)。需要对该仓库有工作流运行权限。不要把令牌放进提示词或仓库。
+
+也可在 Actions → Game Jam → Run workflow 选 main，或使用已登录的 GitHub CLI。周一选择 `open`，可指定中文短主题，留空则脚本从未用过的短语和组合中随机选择。周六选择 `close`。两者都会发布 Pages。只有首页、前端资源和已结算的作品进入发布目录。公开仓库的源码始终可见。
+
+```sh
+gh workflow run jam.yml --repo Lee123-hub/gameJam --ref main -f action=open -f theme="不可能逃脱"
+gh workflow run jam.yml --repo Lee123-hub/gameJam --ref main -f action=close
+```
+
+- 同一期重跑不会换题或重置入口。提前结算无效，开期超出本周窗口无效。上次结算遗漏时，下一次开期会先补结算。若并发推送导致写入失败，检查已有运行，随后重新触发即可，不要强推。
+- 结算沿 main 第一父链回溯，取提交者时间不晚于周六 18:00:00 的最近提交。以这棵 Git 文件树为准，分支提交以合并后的版本计算。Git 提交时间可以人为设置，并不记录服务器收到推送的时刻。建议统一用 PR 合入 main，避免迟推争议。
+- 前端按设备时钟每秒重新计算剩余时间。等待开期任务完成时倒计时停在零；工作流排队及 Pages 缓存可能使发布稍晚，截止点保持不变。
+- 本地维护需 Node.js 22、Git 和完整历史。运行 `node --test themes/system/jam.test.mjs`，测试在临时仓库执行。可在干净的 main 副本运行 `node themes/system/jam.mjs open` 或 `node themes/system/jam.mjs close`，检查 diff 后再提交。直接运行脚本不会自动提交或推送。
+
+首页内联图标来自 [Phosphor Icons](https://github.com/phosphor-icons/core)，MIT 许可见 index.html。

@@ -1,0 +1,29 @@
+// Monday 08:00 at UTC+8 is exactly Monday 00:00 UTC, independent of host TZ.
+const Jam = (() => {
+  const members = ['jiange', 'sanjin', 'huzi', 'afa', 'meijie', 'lige']
+  const hour = 3_600_000
+  const week = 168 * hour
+  const first = Date.parse('2026-12-21T08:00:00+08:00')
+  const number = n => String(n).padStart(3, '0')
+  function windowAt(now) {
+    const start = first + Math.floor((now - first) / week) * week
+    return { start, end: start + 130 * hour, next: start + week }
+  }
+  function clock(ms) {
+    const s = Math.max(0, Math.ceil(ms / 1000))
+    return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60]
+      .map(n => String(n).padStart(2, '0')).join(':')
+  }
+  const china = ms => new Date(ms + 8 * hour).toISOString().slice(0, 16).replace('T', ' ')
+  function state(now, rounds) {
+    const latest = rounds.at(-1)
+    const active = latest && !latest.closed && now >= Date.parse(latest.start) && now < Date.parse(latest.end)
+    if (active) return { round: latest, target: Date.parse(latest.end), playing: true }
+    const { start, end, next } = windowAt(now)
+    // If the publish job is late, stay at zero and wait for the actual topic.
+    const target = now < first ? first : now < end ? start : next
+    return { number: (latest?.number || 0) + 1, target, playing: false }
+  }
+  return { members, first, number, windowAt, clock, china, state }
+})()
+if (typeof module !== 'undefined') module.exports = Jam

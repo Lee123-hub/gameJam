@@ -1,0 +1,57 @@
+name: Game Jam
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Open the current round or close the due round
+        type: choice
+        options: [open, close]
+        required: true
+      theme:
+        description: New theme for open (leave empty for a random theme)
+        type: string
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: gamejam-round
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Update round
+        env:
+          ACTION: ${{ inputs.action }}
+          THEME: ${{ inputs.theme }}
+        run: |
+          set -eu
+          node themes/system/jam.mjs "$ACTION" "$THEME"
+          git add -- index.html AGENTS.md themes jiange sanjin huzi afa meijie lige
+          if git diff --cached --quiet; then
+            echo "No change due"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "Game Jam: $ACTION"
+          git push origin HEAD:main
+  publish:
+    needs: update
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
