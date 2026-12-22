@@ -6994,7 +6994,7 @@ function visit(e){
  if(e.kind==='cart'){stall=e;setMode('cart');return}
  let [name,letter]=letters[chapter]
  e.taken=true
- say([[5,'拾到「'+name+'」'],[0,letter],[5,'已替失散的信件找到收件人。月仓补贴 20 G，生命上限 +5。']],()=>{
+ say([[5,'拾到「'+name+'」'],[0,letter,'letter'],[5,'已替失散的信件找到收件人。月仓补贴 20 G，生命上限 +5。']],()=>{
  game.coins+=20;game.post++;P.life=maxHP();play()
  })
 }
@@ -8761,6 +8761,30 @@ function escapeStep(dt){
 }
 
 
+function openLetter(){
+ at(924,278+5*sin(time*3),()=>{
+ path('M-144 -25L-12 -137Q0 -147 12 -137L144 -25V130H-144Z','#c5854c',INK,6)
+ box(-119,-108,238,220,MILK,INK,5,6)
+ star(0,-80,16,GOLD,5,-PI/2,INK,3)
+ for(let y=-50;y<26;y+=18)line(-86,y,y===22?32:86,y,'#ae7751',5)
+ path('M-144 -25L0 55L144 -25V130H-144Z',PAPER,INK,6)
+ path('M-144 130L-12 40Q0 33 12 40L144 130Z','#f1c57e',INK,5)
+ circ(0,48,25,RED,INK,5);star(0,48,15,GOLD,5,-PI/2)
+ },1,1,-.09)
+}
+function dialogPartner(){
+ // 这些镜头中阿月面对的是首领，即使有旁白或其他人插话。
+ if(speech===before[0])return 5
+ if(speech===before[1])return 6
+ if(speech===before[4])return 10
+ if(speech===finale)return 9
+ // 通常接上一位说话者。阿月先开口时，只看紧接着回应的对象。
+ for(let i=dialogAt-1;i>=0;i--){
+  const who=speech[i][0]
+  if(who!==0)return scenes[1][who]
+ }
+ return scenes[1][speech[1]?.[0]]
+}
 function dialog(){
  let [n,s,tag]=speech[dialogAt]
  box(0,0,W,H,'#1f17233c')
@@ -8772,23 +8796,23 @@ function dialog(){
  let x=n===5?640:n===2?402:left?330:933
  if(speech===intro)royalAudience(tag)
  else if(n!==5){
- let secondary=chapter===2?7:chapter===3?8:11
- if(speech===before[4]||speech===finale)secondary=speech===finale?9:10
- if(speech===after[4]||speech===roadTalk[chapter][room]&&chapter===2)secondary=11
- if(speech===before[0])secondary=5
- if(speech===before[1])secondary=6
+ const reading=tag==='letter'
+ const secondary=n===0&&!reading?dialogPartner():null
  // 莉娅说话和听话时都给双手留出空间，脚下与对话框上沿对齐。
- const partnerLia=n===0&&secondary===11&&speech!==roadTalk[0][1]
- const hasLia=n===2||partnerLia
+ const partnerLia=secondary===11
+ const fullBody=n===2||partnerLia||reading||secondary===-1
  const air=chapter===0||speech===before[1]||speech===after[1]&&dialogAt<2
  const stand=air?456+7*sin(time*4):485
- alpha(.81,()=>at(left?946:330,partnerLia?stand:n===2?492:608,()=>{
- if(n===0&&speech===roadTalk[0][1])parcel(2,-148,1.48,-.08);else if(n===0)actor(secondary,0,0,time,0)
+ if(reading)openLetter()
+ else if(secondary===-1)at(920,280+6*sin(time*4),()=>parcel(0,0,2.4,-.08))
+ else if(n===0&&secondary==null)x=640
+ else alpha(.81,()=>at(left?946:330,partnerLia?stand:n===2?492:608,()=>{
+ if(n===0)actor(secondary,0,0,time,0)
  else hero({phase:time*2,mood:tag==='coin'?'hurt':'smile'})
  },left?-1.62:1.62,1.62))
  let sx=left?1:-1
  const portraitSize=n===2?1.86:1.95
- at(x,n===2?stand:hasLia?494:618+sin(time*4)*4,()=>{
+ at(x,n===2?stand:fullBody?494:618+sin(time*4)*4,()=>{
  if(n===0)hero({phase:time*3,mood:tag==='coin'?'hurt':'smile'})
  else if(n===6)person(3,0,0,time*3,0)
  else actor(n===1&&speech===finale?9:scenes[1][n],0,0,time*3,0)
