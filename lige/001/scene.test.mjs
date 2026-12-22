@@ -45,3 +45,10 @@ test('treasure meshes appear on the beach, raft, hands and ship deck, and clear 
   data.entities.at(-1).cargo=null;data.entities[1].gold=0;data.player.held=null;data.clock=.1;coast.draw(data);
   assert.equal(raft.userData.cargo.children.length,0);assert.equal(bow.userData.treasure.filter(c=>c.visible).length,0);assert.equal(actor.userData.carry.children.length,0);
 });
+
+test('placement preview uses the same blocked-by-player decision as the game rules',()=>{
+  const coast=createCoast({}),data=fixture();data.player.held={type:'wall',dir:1};data.canPlace=false;coast.draw(data);
+  const preview=()=>rendered.scene.children.find(m=>m.visible&&m.geometry?.parameters?.width===.94&&m.position.x===data.placement[0]&&m.position.z===data.placement[1]);
+  assert.equal(preview().material.color.getHexString(),'e88476');
+  data.canPlace=true;data.clock=.1;coast.draw(data);assert.equal(preview().material.color.getHexString(),'168cff');
+});

@@ -106,6 +106,27 @@ async function prepare(context){
     const retryX=await guest.evaluate(()=>window.__coastTest.player.x);await guest.keyboard.down('d');await guest.waitForTimeout(180);await guest.keyboard.up('d');
     await host.waitForFunction(x=>window.__coastTest.players[1].x>x+.1,retryX);
     console.log('PASS manual rejoin preserves progress and accepts new input sequence');
+    // Fractional placement and teammate overlap must be rejected in the real UI and on host.
+    await host.evaluate(()=>{const g=window.__coastTest;g.entities.splice(4);Object.assign(g.state,{phase:'low',time:30,swept:false});Object.assign(g.players[0],{x:6.42,y:8,dir:1,held:{kind:'item',type:'wall',dir:0}});Object.assign(g.players[1],{x:9,y:8});g.publish();});
+    await host.waitForFunction(()=>document.getElementById('touch-detail').textContent.includes('压住人'));
+    assert.equal(await host.locator('#interact-action').isDisabled(),true);await host.keyboard.press('k');
+    assert.equal(await host.evaluate(()=>window.__coastTest.player.held?.type),'wall');
+    await host.evaluate(()=>{const g=window.__coastTest;Object.assign(g.players[0],{x:7,y:8,held:null});Object.assign(g.players[1],{x:6,y:8,dir:1,held:{kind:'item',type:'wall',dir:1}});g.publish();});
+    await guest.waitForFunction(()=>document.getElementById('touch-detail').textContent.includes('压住人'));await guest.keyboard.press('k');await host.waitForTimeout(100);
+    assert.equal(await host.evaluate(()=>window.__coastTest.players[1].held?.type),'wall');
+    await host.evaluate(()=>{window.__coastTest.player.x=9;window.__coastTest.publish();});
+    await guest.waitForFunction(()=>!document.getElementById('interact-action').disabled);await guest.keyboard.press('j');
+    await host.waitForFunction(()=>window.__coastTest.entities.some(e=>e.type==='wall'));
+    await guest.keyboard.down('d');await guest.waitForTimeout(600);await guest.keyboard.up('d');
+    assert.ok(await host.evaluate(()=>window.__coastTest.players[1].x<6.71));
+    await guest.keyboard.down('s');await guest.waitForTimeout(500);await guest.keyboard.up('s');
+    await guest.keyboard.down('d');await guest.waitForTimeout(500);await guest.keyboard.up('d');
+    await host.waitForFunction(()=>window.__coastTest.players[1].x>7.2);
+    // Even an injected legacy overlap can be escaped without picking up the wall.
+    await host.evaluate(()=>{const g=window.__coastTest;Object.assign(g.player,{x:7.1,y:8,dir:1,held:null});g.publish();});
+    await host.keyboard.down('d');await host.waitForTimeout(300);await host.keyboard.up('d');
+    assert.ok(await host.evaluate(()=>window.__coastTest.player.x>7.5));
+    console.log('PASS builder/teammate placement guards, blocked front, sliding around wall, existing-overlap escape');
     // Force a real losing wave, then restart and run a protected full three-round win.
     await host.evaluate(()=>{const g=window.__coastTest;g.entities.find(e=>e.kind==='ship').hp=1;Object.assign(g.state,{phase:'high',round:3,time:5,swept:false});g.update(.05);g.publish();});
     await guest.waitForFunction(()=>window.__coastTest.state.mode==='end');

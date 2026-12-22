@@ -8,7 +8,7 @@ function boot({width=1280,height=760}={}){
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(__dirname+'/world.mjs','utf8').replace('export const WORLD=','window.TideWorld='),sandbox);
   vm.runInContext(fs.readFileSync(__dirname+'/tide.mjs','utf8').replace(/export /g,'')+';window.TideCycle=tideModel;window.TideTiming=TIDE_TIMING;',sandbox);
-  const api='reset,start,interact,drop,rotate,update,render,sweep,protectedAt,floodedAt,pause,keys,placement,blocks,actionInfo,project,inputVector,shipParts,boatReady,target,canReceive,finish,catchWave,exitSpot,retireWalls,goldAboard,configureNetwork,connectionChanged,receive,snapshot,withPlayer,action,presence,get players(){return players}';
+  const api='reset,start,interact,drop,rotate,update,render,sweep,protectedAt,floodedAt,pause,keys,placement,blocks,actionInfo,project,inputVector,shipParts,boatReady,target,canReceive,finish,catchWave,exitSpot,stepPlayer,movePlayer,placementCheck,retireWalls,goldAboard,configureNetwork,connectionChanged,receive,snapshot,withPlayer,action,presence,get players(){return players}';
   const source=fs.readFileSync(__dirname+'/game.js','utf8').replace(/\}\)\(\);\s*$/,`globalThis.testGame={${api},get camera(){return {scale,ox,oy,width,height,portraitRotation}},get state(){return state},get player(){return player},get entities(){return entities},set entities(v){entities=v}};})();`);
   vm.runInContext(source,sandbox);sandbox.testGame.start();return {g:sandbox.testGame,events,nodes};
 }
@@ -222,4 +222,32 @@ test('dry reserves survive while walls used in water must be rebuilt every round
   const {g}=boot();removeLoose(g);g.player.x=9;const reserve={kind:'item',type:'wall',x:9,y:8,dir:1,placed:true};g.entities.push(reserve);give(g,'wall');protectBoat(g);
   advance(g,40);assert.ok(g.entities.includes(reserve));assert.ok(g.player.held);assert.equal(g.entities.filter(e=>e.type==='wall'&&e.x===2).length,0);
   protectBoat(g);advance(g,40);assert.ok(g.shipParts().every(e=>e.hp===4));assert.equal(g.entities.filter(e=>e.type==='wall'&&e.x===2).length,0);
+});
+
+
+test('barrier collision matches its thin rotating footprint',()=>{
+  const {g}=boot();removeLoose(g);const wall={kind:'item',type:'wall',x:6,y:8,dir:1,placed:true};g.entities.push(wall);
+  assert.equal(g.blocks(6.4,8),false);assert.equal(g.blocks(6,8.6),true);
+  wall.dir=0;assert.equal(g.blocks(6.4,8),true);assert.equal(g.blocks(6,8.4),false);
+});
+test('fractional-grid placement cannot overlap the builder after rotation',()=>{
+  const {g}=boot();removeLoose(g);Object.assign(g.player,{x:6.42,y:8,dir:1});give(g,'wall',0);
+  assert.equal(g.placementCheck(...g.placement()).ok,false);assert.equal(g.actionInfo().enabled,false);g.drop();assert.ok(g.player.held);assert.equal(g.entities.some(e=>e.type==='wall'),false);
+  g.player.x=6.05;assert.equal(g.placementCheck(...g.placement()).ok,true);g.drop();assert.equal(g.player.held,null);assert.equal(g.blocks(g.player.x,g.player.y),false);
+});
+test('host rejects barriers overlapping the teammate, including guest-issued placement',()=>{
+  const {host:h}=coop();removeLoose(h);Object.assign(h.player,{x:6,y:8,dir:1});Object.assign(h.players[1],{x:7,y:8});give(h,'wall');h.drop();assert.ok(h.player.held);
+  h.player.held=null;Object.assign(h.player,{x:7,y:8});Object.assign(h.players[1],{x:6,y:8,dir:1,held:{kind:'item',type:'wall',dir:1}});
+  const command={type:'input',seq:100,move:{x:0,y:0},action:'drop'};h.receive(command);assert.ok(h.players[1].held);assert.equal(h.entities.some(e=>e.type==='wall'),false);
+  h.player.x=8;h.receive({...command,seq:101});assert.equal(h.players[1].held,null);assert.ok(h.entities.some(e=>e.type==='wall'));assert.ok(!h.blocks(h.players[1].x,h.players[1].y));
+});
+test('an already overlapping player can walk outward, but cannot move deeper or tunnel through a wall',()=>{
+  const {g}=boot();removeLoose(g);g.entities.push({kind:'item',type:'wall',x:6,y:8,dir:1,placed:true});Object.assign(g.player,{x:6.1,y:8});
+  g.movePlayer(-.05,0);assert.equal(g.player.x,6.1);g.movePlayer(.5,0);assert.ok(g.player.x>6.5);assert.ok(!g.blocks(g.player.x,g.player.y));
+  g.player.x=5;g.movePlayer(3,0);assert.ok(g.player.x<5.71);assert.ok(g.player.x>5.5);
+});
+test('players slide along a barrier and can use the gap next to a station',()=>{
+  const {g}=boot();removeLoose(g);g.entities.push({kind:'item',type:'wall',x:6,y:8,dir:1,placed:true},{kind:'bench',x:7,y:8,parts:[],job:0});
+  Object.assign(g.player,{x:6.325,y:7});g.movePlayer(0,2);assert.ok(g.player.y>8.99);assert.ok(!g.blocks(g.player.x,g.player.y));
+  Object.assign(g.player,{x:5.6,y:7.9});g.movePlayer(.5,.4);assert.ok(g.player.y>8.29);assert.ok(g.player.x<5.71);
 });

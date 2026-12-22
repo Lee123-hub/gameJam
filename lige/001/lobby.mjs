@@ -1,5 +1,5 @@
 import './vendor/peerjs.min.js';
-import {Room,normalizeCode,validCode} from './net.mjs?v=12';
+import {Room,normalizeCode,validCode} from './net.mjs?v=13';
 const $=id=>document.getElementById(id),game=window.TideGame;
 const room=new Room({Peer:window.Peer,
   onStatus:message=>{$('room-status').textContent=message;},

@@ -262,7 +262,7 @@ export function createCoast(canvas) {
     for(let y=WORLD.minRow;y<=WORLD.maxRow;y++)for(let x=0;x<WORLD.cols;x++)if((player.held&&!washing||state.phase==='high')&&protectedAt(x,y))mark(x,y,'#168cff',state.phase==='high'?.3:.38);
     if(target&&state.mode==='play')mark(target.x,target.y,'#fff0ab',.4);
     if(player.held&&!washing&&!player.aboard&&state.mode==='play'){
-      const [x,y]=placement,ok=x>=0&&y>=WORLD.minRow&&x<WORLD.cols&&y<=WORLD.maxRow&&!entities.some(e=>e.x===x&&e.y===y);mark(x,y,ok?'#168cff':'#e88476',.62);
+      const [x,y]=placement,ok=data.canPlace??(x>=0&&y>=WORLD.minRow&&x<WORLD.cols&&y<=WORLD.maxRow&&!entities.some(e=>e.x===x&&e.y===y));mark(x,y,ok?'#168cff':'#e88476',.62);
       if(player.held.type==='wall'&&player.held.dir===1)for(let d=1;d<=3;d++)mark(x+d,y,'#168cff',.45);
     }
     renderer.render(scene,camera);

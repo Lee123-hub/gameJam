@@ -27,7 +27,39 @@ function reset(){
 function item(type,x,y,dir=1){return {kind:'item',type,x,y,dir,placed:false,...(type==='gold'?{value:GOLD_PER_CHEST}:{})};}
 function occupied(x,y){return entities.find(e=>Math.round(e.x)===x&&Math.round(e.y)===y);}
 function inBounds(x,y){return x>=0&&y>=MIN_ROW&&x<COLS&&y<=MAX_ROW;}
-function blocks(x,y){return entities.some(e=>(e.kind==='bench'||e.kind==='ship'||e.type==='wall')&&Math.abs(x-e.x)<.65&&Math.abs(y-e.y)<.65);}
+// Bounds already include the character's radius. A barrier is a thin panel,
+// not a full square; its solid footprint rotates with the visible model.
+function solidBounds(e){
+  if(e.type==='wall')return e.dir%2?[.30,.72]:[.72,.30];
+  return e.kind==='bench'||e.kind==='ship'?[.65,.65]:null;
+}
+function overlaps(e,x,y){const b=solidBounds(e);return !!b&&Math.abs(x-e.x)<b[0]&&Math.abs(y-e.y)<b[1];}
+function blocks(x,y){return entities.some(e=>overlaps(e,x,y));}
+function canStep(x,y,fromX,fromY){
+  if(x<WORLD.minX||x>WORLD.maxX||y<WORLD.minY||y>WORLD.maxY)return false;
+  return entities.every(e=>{
+    if(!overlaps(e,x,y))return true;
+    if(!overlaps(e,fromX,fromY))return false;
+    // Recover from an existing overlap by walking outward, never deeper in.
+    const [rx,ry]=solidBounds(e),depth=(px,py)=>Math.min(rx-Math.abs(px-e.x),ry-Math.abs(py-e.y));
+    return depth(x,y)<=depth(fromX,fromY)+1e-8&&Math.hypot(x-e.x,y-e.y)>Math.hypot(fromX-e.x,fromY-e.y)+1e-8;
+  });
+}
+function movePlayer(dx,dy){
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy))/.1));
+  for(let i=0;i<steps;i++){
+    if(canStep(player.x+dx/steps,player.y,player.x,player.y))player.x+=dx/steps;
+    if(canStep(player.x,player.y+dy/steps,player.x,player.y))player.y+=dy/steps;
+  }
+}
+function placementCheck(x,y){
+  if(!inBounds(x,y)||occupied(x,y))return {ok:false,reason:'这里放不下，换个空位。'};
+  if(player.held?.type==='wall'){
+    const wall={...player.held,x,y};
+    if(players.some(p=>!p.aboard&&p.respawnTime<=0&&overlaps(wall,p.x,p.y)))return {ok:false,reason:'挡板会压住人，退开一点再放。'};
+  }
+  return {ok:true,reason:'蓝色是保护范围'};
+}
 function findOpen(x,y,r=2){
   for(let d=0;d<=r;d++)for(let yy=y-d;yy<=y+d;yy++)for(let xx=x-d;xx<=x+d;xx++)
     if(Math.abs(xx-x)+Math.abs(yy-y)===d&&inBounds(xx,yy)&&!occupied(xx,yy)&&Math.hypot(player.x-xx,player.y-yy)>.6)return [xx,yy];
@@ -66,7 +98,7 @@ function actionInfo(){
   if(player.respawnTime>0)return {label:'等待回岸',detail:'潮汐仍在继续',enabled:false};
   if(player.aboard)return {label:exitSpot()?'下船':'在船上避潮',detail:'安全位置才可下船',enabled:!!exitSpot()};
   const t=target(),h=player.held;
-  if(h&&!canReceive(t,h)){const [x,y]=placement(),ok=inBounds(x,y)&&!occupied(x,y);return {label:ok?`放下${NAMES[h.type]}`:'换个空位',detail:'蓝色是保护范围',enabled:ok,kind:'drop'};}
+  if(h&&!canReceive(t,h)){const [x,y]=placement(),check=placementCheck(x,y);return {label:check.ok?`放下${NAMES[h.type]}`:'换个空位',detail:check.reason,enabled:check.ok,kind:'drop'};}
   if(!t)return {label:'靠近物品',detail:'木板配铁皮或救生圈',enabled:false};
   if(t.kind==='ship')return h?{label:'装船 +10 金币',detail:`存入${t.name}，两个人共享收益`,enabled:canReceive(t,h)}:{label:t.hp<=0?'船体已毁':'上船避潮',detail:`${t.name} ${t.hp}/${t.maxHp} · 金币 ${t.gold||0}`,enabled:boatReady()};
   if(t.type==='raft'&&t.placed){if(h)return {label:'放到浮台上',detail:'退潮后再搬，浮台不保护船体',enabled:canReceive(t,h)};if(t.cargo)return {label:`取${NAMES[t.cargo.type]}`,detail:'拿走浮台上的物品',enabled:true};}
@@ -109,7 +141,7 @@ function interact(){
 function placement(){const [dx,dy]=DIRS[player.dir];return [Math.round(player.x+dx*.85),Math.round(player.y+dy*.85)];}
 function drop(){
   if(state.mode!=='play'||player.respawnTime>0||player.aboard||!player.held)return;
-  const [x,y]=placement();if(!inBounds(x,y)||occupied(x,y)){say('这里放不下。');return;}
+  const [x,y]=placement(),check=placementCheck(x,y);if(!check.ok){say(check.reason);return;}
   const h={...player.held,x,y,placed:true};entities.push(h);player.held=null;
   if(h.type==='wall'){state.builtWall=true;say(h.dir===1?'保护右侧三格，入水后将在退潮时消失。':'箭头朝右才挡得住来浪，可拿起旋转。');}
   if(h.type==='raft'){state.builtRaft=true;say('浮台只保自身一格：人能站，能存一件物品，不保护船。');}
@@ -323,9 +355,8 @@ function stepPlayer(dt,input){
   const {x:vx,y:vy}=input,len=Math.hypot(vx,vy);
   if(!player.aboard&&player.respawnTime<=0&&len>.1){
     player.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?1:3):(vy>0?2:0);
-    const speed=player.held&&['wall','raft','gold'].includes(player.held.type)?2.7:3.2,nx=player.x+vx*speed*dt,ny=player.y+vy*speed*dt;
-    if(nx>=WORLD.minX&&nx<=WORLD.maxX&&!blocks(nx,player.y))player.x=nx;
-    if(ny>=WORLD.minY&&ny<=WORLD.maxY&&!blocks(player.x,ny))player.y=ny;player.walk+=dt*13;
+    const speed=player.held&&['wall','raft','gold'].includes(player.held.type)?2.7:3.2,x=player.x,y=player.y;
+    movePlayer(vx*speed*dt,vy*speed*dt);player.walk=Math.hypot(player.x-x,player.y-y)>.001?player.walk+dt*13:0;
   }else player.walk=0;
   catchWave();
 }
@@ -433,7 +464,7 @@ function render(){
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,width,height);
   if(window.TideRenderer){
     const view=window.TideRenderer,t=target(),g=guideInfo();
-    view.draw({state,player,players,entities,clock,target:t,guide:g,placement:placement(),protectedAt});
+    view.draw({state,player,players,entities,clock,target:t,guide:g,placement:placement(),canPlace:placementCheck(...placement()).ok,protectedAt});
     if(t!==labelTarget){labelTarget=t;labelUntil=clock+1.8;}
     if(state.mode==='play'){
       if(t&&clock<labelUntil){
@@ -479,7 +510,7 @@ function render(){
   }
   if(t&&state.mode==='play')tile(t.x,t.y,elevation(t.y),'#fff8d444','#fffce2',.04);
   if(player.held&&!player.respawnTime&&!player.aboard&&state.mode==='play'){
-    const [x,y]=placement();if(inBounds(x,y)){const p=project(x,y,elevation(y)),ok=!occupied(x,y);tile(x,y,elevation(y),ok?'#168cff9e':'#e77c6c66',ok?'#a9eaff':'#f9ac94',.03);
+    const [x,y]=placement();if(inBounds(x,y)){const p=project(x,y,elevation(y)),ok=placementCheck(x,y).ok;tile(x,y,elevation(y),ok?'#168cff9e':'#e77c6c66',ok?'#a9eaff':'#f9ac94',.03);
       if(ok){ctx.globalAlpha=.4;drawItem(player.held.type,p.x,p.y,1,player.held.dir||0);ctx.globalAlpha=1;}
       if(player.held.type==='wall'&&player.held.dir===1){const [dx,dy]=DIRS[player.held.dir||0];for(let d=1;d<=3;d++)if(inBounds(x+dx*d,y+dy*d))tile(x+dx*d,y+dy*d,elevation(y+dy*d),'#168cff73','#a9eaff',.03);}
     }
