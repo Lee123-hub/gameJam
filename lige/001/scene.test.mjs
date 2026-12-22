@@ -28,3 +28,11 @@ test('full-beach flood and swept-player animation update without scene errors',(
   const positions=water.geometry.attributes.position;let front=-Infinity;for(let i=0;i<positions.count;i++)front=Math.max(front,positions.getX(i));assert.ok(front>8.4&&front<8.7);
   data.player.respawnTime=0;data.player.washAge=0;data.player.x=9;data.clock=1;coast.draw(data);assert.equal(actor.visible,true);
 });
+test('two distinguishable actors render separate carried items; camera follows local guest',()=>{
+  const coast=createCoast({}),data=fixture(),first=data.player,second={...first,slot:1,x:8,y:10,held:{type:'wood'}};
+  first.slot=0;data.players=[first,second];data.player=second;coast.draw(data);
+  const actors=rendered.scene.children.filter(m=>m.userData.carry);assert.equal(actors.length,2);assert.ok(actors.every(m=>m.visible));
+  assert.equal(actors[0].userData.carry.children.length,0);assert.equal(actors[1].userData.carry.children.length,1);
+  assert.ok(rendered.camera.position.z>20);assert.ok(actors[1].position.z>actors[0].position.z);
+  first.respawnTime=18;first.washAge=2;data.clock=.1;coast.draw(data);assert.equal(actors[0].visible,false);assert.equal(actors[1].visible,true);
+});

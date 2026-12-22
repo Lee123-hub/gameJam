@@ -1,4 +1,4 @@
-/* Original single-player coast defense demo. All resources are local. */
+/* Host-authoritative solo / two-player coast defense. All visual resources are local. */
 (() => {
 'use strict';
 const $=id=>document.getElementById(id);
@@ -10,11 +10,15 @@ const NAMES={wood:'木板',metal:'铁皮',ring:'救生圈',wall:'挡浪板',raft
 const RECIPES={'metal,wood':'wall','ring,wood':'raft'},DIRS=[[0,-1],[1,0],[0,1],[-1,0]],keys=new Set();
 let width=1280,height=760,scale=1,ox=0,oy=0,last=0,clock=0,toastTime=0,compact=false,portraitRotation=false;
 let labelTarget=null,labelUntil=0,state,player,entities,particles=[],joystick={x:0,y:0,id:null},audio,muted=false;
+let players=[],netRole='solo',netConnected=false,sendNet=()=>false,remoteInput={x:0,y:0},remoteSeq=-1,inputSeq=0,snapshotSeq=0,lastSnapshot=-1,netElapsed=0,remoteAt=0,remoteAway=false,localAway=false,entityId=0;
+function withPlayer(p,fn){const previous=player;player=p;try{return fn();}finally{player=previous;}}
+function isLocal(){return player===players[netRole==='guest'?1:0];}
+function makePlayer(slot){return {slot,x:6,y:slot===1?3.2:2.2,dir:3,held:null,walk:0,respawnTime:0,washAge:0,aboard:null};}
 function shipParts(){return entities.filter(e=>e.kind==='ship');}
 function boatReady(){const parts=shipParts();return parts.length===3&&parts.every(e=>e.hp>0);}
 function aboardPart(){return shipParts().find(e=>e.id===player.aboard);}
 function reset(){
-  player={x:6,y:2.2,dir:3,held:null,walk:0,respawnTime:0,washAge:0,aboard:null};
+  players=[makePlayer(0),...(netRole==='solo'?[]:[makePlayer(1)])];player=players[netRole==='guest'?1:0];remoteInput={x:0,y:0};
   entities=[{kind:'bench',x:7,y:2,parts:[],job:0,output:null},
     ...['船头','船舱','船尾'].map((name,i)=>({kind:'ship',id:i+1,name,x:4,y:i*2,hp:4,maxHp:4,raised:false,flash:0}))];
   state={mode:'title',round:1,phase:'low',time:TIDE_TIMING.day,swept:false,saved:0,washed:0,timesSwept:0,builtWall:false,builtRaft:false,won:false};
@@ -73,6 +77,7 @@ function actionInfo(){
   return {label:`拿${NAMES[t.type]}`,detail:'再次按下即可摆放',enabled:true};
 }
 function updateControls(){
+  if(!isLocal())return;
   const a=actionInfo();$('touch-label').textContent=a.label;$('touch-detail').textContent=a.detail;
   $('interact-action').disabled=state.mode!=='play'||!a.enabled;
   $('rotate-action').hidden=player.held?.type!=='wall'||player.respawnTime>0||!!player.aboard;
@@ -125,13 +130,15 @@ function sweep(){
   if(shipParts().some(e=>e.hp<=0))finish();else updateHUD();
 }
 function finish(){
-  state.won=boatReady()&&!!player.aboard&&!player.respawnTime;state.mode='end';clearInput();
+  state.won=boatReady()&&players.every(p=>!!p.aboard&&!p.respawnTime);state.mode='end';clearInput();showEnd();
+}
+function showEnd(){
   const broken=shipParts().filter(e=>e.hp<=0).map(e=>e.name).join('、');
   $('overlay').classList.remove('hidden');
   document.querySelector('.modal h1').textContent=state.won?'今晚，有家了':'没能守住这艘船';
-  document.querySelector('.modal h2').textContent=state.won?'满月潮过去了，你和避难船都还在。':broken?`${broken}被浪打穿，无法再修复。`:'船还在，但你没能及时上船。';
+  document.querySelector('.modal h2').textContent=state.won?(players.length===2?'满月潮过去了，你们和避难船都还在。':'满月潮过去了，你和避难船都还在。'):broken?`${broken}被浪打穿，无法再修复。`:(players.length===2?'船还在，但两个人没有都上船。':'船还在，但你没能及时上船。');
   $('modal-description').innerHTML=`${shipParts().map(e=>`${e.name} ${e.hp}/${e.maxHp}`).join(' · ')}<br>保护 ${state.saved} 件物资 · 被卷走 ${state.timesSwept} 次`;
-  $('intro-tips').style.display='none';$('start').textContent='重新布防 →';
+  $('intro-tips').style.display='none';$('start').textContent=netRole==='guest'?'等待房主重新开始':'重新布防 →';$('start').disabled=netRole==='guest';
   $('modal-help').textContent='浮台永久保护，挡板会损坏。船体不能维修，先保护最脆弱的一段。';$('start').focus();updateHUD();
 }
 function changePhase(){
@@ -140,22 +147,33 @@ function changePhase(){
   else{state.round++;state.phase='low';state.time=TIDE_TIMING.day;state.swept=false;spawnLoot();say('天亮了，抓紧补建防护。');}
   updateHUD();
 }
-function clearInput(){keys.clear();joystick.x=joystick.y=0;joystick.id=null;$('stick').style.transform='';}
-function pause(){
-  if(!['play','pause'].includes(state.mode))return;
-  state.mode=state.mode==='play'?'pause':'play';clearInput();
-  if(state.mode==='pause'){
-    $('overlay').classList.remove('hidden');document.querySelector('.modal h1').textContent='歇一口气';document.querySelector('.modal h2').textContent='第三次满月潮后，三段船体都要幸存，你要在船上。';
-    $('modal-description').textContent='船体没有维修。没有伙伴，也不需要做饭。';$('intro-tips').style.display='none';
-    $('modal-help').innerHTML='木板 + 铁皮 → 挡浪板（箭头朝右，保护三格）<br>木板 + 救生圈 → 浮台（可放地上或垫高一段船体）<br>弯月 / 半月 / 满月：浪峰分别打 1 / 2 / 3 点<br>每轮 40 秒；落水罚时 20 秒；空手靠近船体按 J 上船<br>WASD 移动 · J 拿放 / 交材料 / 上下船 · U 旋转';
-    $('start').textContent='继续布防 →';$('start').focus();
-  }else $('overlay').classList.add('hidden');updateControls();
+function clearInput(){if(!isLocal()){remoteInput={x:0,y:0};return;}keys.clear();joystick.x=joystick.y=0;joystick.id=null;$('stick').style.transform='';}
+function showPause(){
+  $('overlay').classList.remove('hidden');document.querySelector('.modal h1').textContent='歇一口气';
+  document.querySelector('.modal h2').textContent=state.pauseReason||'第三次月潮后，所有人都要在船上。';
+  $('modal-description').textContent=players.length===2?'两个人共享船体与物资。暂停时，潮汐与落水罚时都会停止。':'船体没有维修，赶在下一轮涨潮前搭好防护。';
+  $('intro-tips').style.display='none';
+  $('modal-help').innerHTML='木板 + 铁皮 → 挡浪板（箭头朝右）<br>木板 + 救生圈 → 浮台（地面保护或垫高船体）<br>空手靠近船体互动上船；每轮 40 秒，落水罚时 20 秒。';
+  $('start').textContent=netRole==='guest'?'等待房主继续':'继续布防 →';$('start').disabled=netRole==='guest'||netRole==='host'&&(!netConnected||remoteAway||localAway);updateControls();
 }
-function start(){if(state.mode==='pause'){pause();return;}reset();state.mode='play';$('overlay').classList.add('hidden');canvas.focus();updateControls();beep(660,.1);}
-function say(t){$('toast').textContent=t;$('toast').classList.add('show');toastTime=2;}
-function beep(freq,duration){if(muted)return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(freq,audio.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.75,audio.currentTime+duration);g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);}catch{}}
+function pause(reason){
+  if(!['play','pause'].includes(state.mode))return;
+  if(netRole==='guest'){sendNet({type:'pause'});return;}
+  if(state.mode==='pause'&&!reason){
+    if(netRole==='host'&&(!netConnected||remoteAway||localAway))return;
+    state.mode='play';state.pauseReason='';$('overlay').classList.add('hidden');
+  }else{state.mode='pause';state.pauseReason=typeof reason==='string'?reason:'已暂停，准备好后由房主继续。';showPause();}
+  clearInput();remoteInput={x:0,y:0};publish();updateControls();
+}
+function start(){
+  if(netRole==='guest'||netRole==='host'&&(!netConnected||remoteAway||localAway))return;
+  if(state.mode==='pause'){pause();return;}
+  reset();state.mode='play';$('overlay').classList.add('hidden');canvas.focus();updateControls();beep(660,.1);publish();
+}
+function say(t){if(netRole==='host')sendNet({type:'notice',text:t});$('toast').textContent=t;$('toast').classList.add('show');toastTime=2;}
+function beep(freq,duration){if(muted||!isLocal())return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(freq,audio.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.75,audio.currentTime+duration);g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);}catch{}}
 function burst(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,z:10,vx:(Math.random()-.5)*1.8,vy:(Math.random()-.5)*1.8,vz:30+Math.random()*35,life:.7+Math.random()*.5,color});}
-function updateHUD(){$('round').textContent=`潮汐 ${state.round} / 3`;$('health').textContent=`船体 ${shipParts().reduce((n,e)=>n+e.hp,0)}/12`;updateControls();}
+function updateHUD(){if(!isLocal())return;$('round').textContent=`潮汐 ${state.round} / 3`;$('health').textContent=`船体 ${shipParts().reduce((n,e)=>n+e.hp,0)}/12`;updateControls();}
 function catchWave(){
   if(player.aboard&&aboardPart()?.hp>0)return;
   player.aboard=null;
@@ -168,31 +186,120 @@ function returnToShore(){
   Object.assign(player,spots[0],{dir:3,walk:0,washAge:0,aboard:null});clearInput();burst(player.x,player.y,'#fff2bd',12);beep(520,.1);
 }
 function update(dt){
-  clock+=dt;if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').classList.remove('show');}if(state.mode!=='play')return;
-  if(player.respawnTime>0){player.washAge+=dt;player.respawnTime=Math.max(0,player.respawnTime-dt);if(player.respawnTime<1e-7){player.respawnTime=0;returnToShore();}}
-  catchWave();
+  clock+=dt;if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').classList.remove('show');}networkTick(dt);if(netRole==='guest'){updateTimer();updateControls();return;}if(state.mode!=='play')return;
+  for(const p of players)withPlayer(p,()=>stepPlayer(dt,p.slot===1&&netRole==='host'?(clock-remoteAt<.3?remoteInput:{x:0,y:0}):movementInput()));
+  for(const e of entities){e.flash=Math.max(0,(e.flash||0)-dt);if(e.job>0&&!floodedAt(e.x,e.y)){e.job-=dt;if(e.job<=1e-7){e.job=0;e.output=e.result;e.parts=[];burst(e.x,e.y,'#ffe799',9);beep(790,.08);}}}
+  state.time-=dt;
+  if(state.phase==='high'&&!state.swept&&state.time<=TIDE_TIMING.night/2)sweep();
+  if(state.mode==='play'&&state.time<=1e-7){const overflow=Math.max(0,-state.time);changePhase();if(state.mode==='play')state.time-=overflow;}
+  for(const p of players)withPlayer(p,catchWave);
+  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=95*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
+  updateTimer();updateControls();
+}
+function updateTimer(){
+  const sec=Math.max(0,Math.ceil(state.time)),moon=tideModel(state);$('timer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
+  $('phase').textContent=state.phase==='high'?`${moon.icon} 浪击 ${moon.damage}`:sec<=TIDE_TIMING.dusk?`${moon.icon} 月亮将升`:'☀ 白天退潮';
+  $('phase').setAttribute('title',`${moon.name}浪击 ${moon.damage} 点，树林边为安全岸`);
+  $('tide-progress').style.width=`${100*(1-state.time/(state.phase==='high'?TIDE_TIMING.night:TIDE_TIMING.day))}%`;
+  $('tide-progress').style.background=state.phase==='high'||sec<=TIDE_TIMING.dusk?'#e79865':'#49aaa1';
+}
+function action(name){
+  if(state.mode!=='play'||!['interact','drop','rotate'].includes(name))return;
+  if(netRole==='guest'){sendInput(name);return;}
+  ({interact,drop,rotate})[name]();publish();
+}
+function sendInput(actionName){if(netConnected)sendNet({type:'input',seq:++inputSeq,move:state.mode==='play'?movementInput():{x:0,y:0},action:actionName});}
+function snapshot(){
+  for(const e of entities)e.uid??=++entityId;
+  return {type:'snapshot',seq:++snapshotSeq,state,players,entities};
+}
+function publish(){if(netRole==='host'&&netConnected)sendNet(snapshot());}
+function networkTick(dt){
+  if(netRole==='solo'||!netConnected)return;
+  netElapsed+=dt;if(netElapsed<.05)return;netElapsed=0;
+  if(netRole==='host')publish();else sendInput();
+}
+function receive(data){
+  if(!netConnected||!data||typeof data!=='object')return;
+  if(netRole==='host'){
+    if(data.type==='input'){
+      if(!Number.isSafeInteger(data.seq)||data.seq<=remoteSeq)return;remoteSeq=data.seq;
+      const x=data.move?.x,y=data.move?.y;if(!Number.isFinite(x)||!Number.isFinite(y))return;
+      const n=Math.max(1,Math.hypot(x,y));remoteInput={x:x/n,y:y/n};remoteAt=clock;
+      if(state.mode==='play'&&!remoteAway&&['interact','drop','rotate'].includes(data.action)){
+        withPlayer(players[1],()=>({interact,drop,rotate})[data.action]());updateHUD();publish();
+      }
+    }else if(data.type==='pause')pause('队友暂停了游戏，准备好后由房主继续。');
+    else if(data.type==='presence'){
+      remoteAway=data.away===true;remoteInput={x:0,y:0};
+      if(remoteAway)pause('队友切到后台，等待对方回到游戏。');
+      else if(state.mode==='pause'){state.pauseReason='队友已回来，可以继续。';showPause();publish();}
+    }
+    return;
+  }
+  if(netRole!=='guest')return;
+  if(data.type==='notice'&&typeof data.text==='string'){say(data.text.slice(0,120));return;}
+  if(data.type!=='snapshot'||!Number.isSafeInteger(data.seq)||data.seq<=lastSnapshot)return;
+  if(!data.state||!['title','play','pause','end'].includes(data.state.mode)||!Array.isArray(data.players)||data.players.length!==2||!Array.isArray(data.entities)||data.entities.length>500)return;
+  if(!data.players.every(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.dir))||!data.entities.every(e=>e&&Number.isSafeInteger(e.uid)))return;
+  lastSnapshot=data.seq;const oldMode=state.mode;
+  Object.assign(state,data.state);data.players.forEach((p,i)=>Object.assign(players[i],p));player=players[1];
+  const previous=new Map(entities.map(e=>[e.uid,e]));
+  entities=data.entities.map(e=>Object.assign(previous.get(e.uid)||{},e));
+  if(state.mode==='end'&&oldMode!=='end')showEnd();
+  else if(state.mode==='pause')showPause();
+  else if(state.mode==='play'){$('overlay').classList.add('hidden');if(oldMode!=='play'){clearInput();canvas.focus();}}
+  updateHUD();updateTimer();
+}
+function configureNetwork(role,send){
+  netRole=role;netConnected=false;sendNet=send||(()=>false);lastSnapshot=-1;remoteSeq=-1;inputSeq=0;netElapsed=0;remoteAway=localAway=false;
+  reset();clearInput();$('overlay').classList.remove('hidden');
+  document.querySelector('.modal h1').textContent='潮来搭去';
+  document.querySelector('.modal h2').textContent=role==='solo'?'海不再接受任何东西。':'两个人，一起守住这艘船。';
+  $('modal-description').textContent=role==='solo'?'满月潮过后，三段船体都要幸存，而你要及时上船。':'共同收集材料、组合防护。第三轮潮后，两个人都要在船上。';
+  $('intro-tips').style.display='';$('modal-help').textContent='每轮 40 秒。木板 + 铁皮 / 救生圈；船体不能维修。';
+  $('start').textContent=role==='solo'?'单人开始 →':role==='host'?'等待队友加入':'等待房主开始';$('start').disabled=role!=='solo';
+}
+function connectionChanged(connected){
+  netConnected=connected;remoteInput={x:0,y:0};clearInput();
+  if(!connected){
+    if(state.mode==='play'||state.mode==='pause'){
+      state.mode='pause';state.pauseReason='队友连接中断，等待重连。';showPause();
+    }
+    $('start').disabled=netRole!=='solo';return;
+  }
+  remoteAway=false;if(netRole==='host')remoteSeq=-1;
+  if(state.mode==='title'){$('start').textContent=netRole==='host'?'两人开始 →':'等待房主开始';$('start').disabled=netRole!=='host';}
+  if(state.mode==='pause'){state.pauseReason='队友已连接，准备好后由房主继续。';showPause();}
+  if(state.mode==='end')showEnd();
+  if(netRole==='guest')sendNet({type:'presence',away:localAway});else publish();
+}
+function presence(away){
+  localAway=!!away;clearInput();
+  if(netRole==='solo'){if(away&&state.mode==='play')pause();return;}
+  if(netRole==='guest'){sendNet({type:'presence',away:localAway});sendInput();}
+  else if(away)pause('房主切到后台，等待返回游戏。');
+  else if(state.mode==='pause'){state.pauseReason='房主已回来，准备好后继续。';showPause();publish();}
+}
+window.TideGame={configureNetwork,connectionChanged,receive};
+function movementInput(){
   let sx=(keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joystick.x;
   let sy=(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joystick.y;
-  const len=Math.hypot(sx,sy);if(len>1){sx/=len;sy/=len;}
-  if(!player.aboard&&player.respawnTime<=0&&Math.hypot(sx,sy)>.1){
-    const m=window.TideRenderer?.movement(sx,sy);let vx=m?m.x:BY*sx-BX*sy,vy=m?m.y:-AY*sx+AX*sy;
-    const norm=Math.hypot(vx,vy);vx=vx/norm*Math.min(1,len);vy=vy/norm*Math.min(1,len);player.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?1:3):(vy>0?2:0);
+  const len=Math.min(1,Math.hypot(sx,sy));if(len<.1)return {x:0,y:0};
+  const m=window.TideRenderer?.movement(sx,sy),x=m?m.x:BY*sx-BX*sy,y=m?m.y:-AY*sx+AX*sy,n=Math.hypot(x,y);
+  return {x:x/n*len,y:y/n*len};
+}
+function stepPlayer(dt,input){
+  if(player.respawnTime>0){player.washAge+=dt;player.respawnTime=Math.max(0,player.respawnTime-dt);if(player.respawnTime<1e-7){player.respawnTime=0;returnToShore();}return;}
+  catchWave();
+  const {x:vx,y:vy}=input,len=Math.hypot(vx,vy);
+  if(!player.aboard&&player.respawnTime<=0&&len>.1){
+    player.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?1:3):(vy>0?2:0);
     const speed=player.held&&['wall','raft'].includes(player.held.type)?2.7:3.2,nx=player.x+vx*speed*dt,ny=player.y+vy*speed*dt;
     if(nx>=WORLD.minX&&nx<=WORLD.maxX&&!blocks(nx,player.y))player.x=nx;
     if(ny>=WORLD.minY&&ny<=WORLD.maxY&&!blocks(player.x,ny))player.y=ny;player.walk+=dt*13;
   }else player.walk=0;
   catchWave();
-  for(const e of entities){e.flash=Math.max(0,(e.flash||0)-dt);if(e.job>0&&!floodedAt(e.x,e.y)){e.job-=dt;if(e.job<=1e-7){e.job=0;e.output=e.result;e.parts=[];burst(e.x,e.y,'#ffe799',9);beep(790,.08);}}}
-  state.time-=dt;
-  if(state.phase==='high'&&!state.swept&&state.time<=TIDE_TIMING.night/2)sweep();
-  if(state.mode==='play'&&state.time<=1e-7){const overflow=Math.max(0,-state.time);changePhase();if(state.mode==='play')state.time-=overflow;}
-  catchWave();
-  for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=95*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
-  const sec=Math.max(0,Math.ceil(state.time)),moon=tideModel(state);$('timer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`;
-  $('phase').textContent=state.phase==='high'?`${moon.icon} 浪击 ${moon.damage}`:sec<=TIDE_TIMING.dusk?`${moon.icon} 月亮将升`:'☀ 白天退潮';
-  $('phase').setAttribute('title',`${moon.name}浪击 ${moon.damage} 点，树林边为安全岸`);
-  $('tide-progress').style.width=`${100*(1-state.time/(state.phase==='high'?TIDE_TIMING.night:TIDE_TIMING.day))}%`;
-  $('tide-progress').style.background=state.phase==='high'||sec<=TIDE_TIMING.dusk?'#e79865':'#49aaa1';updateControls();
 }
 function guideInfo(){return {to:null};}
 // A shallow-angle overhead camera: mostly horizontal counters, visible front faces.
@@ -255,7 +362,7 @@ function drawPerson(x,y,buddy=false){
     label(state.fed?'吃饱啦 ♥':'想吃烤鱼…',x,y-65,state.fed?'#e6f1cf':'#fff7dd');return;
   }
   rounded(x-12,y-4+walk,10,12,4,'#3e6566');rounded(x+3,y-4-walk,10,12,4,'#3e6566');
-  rounded(x-17,y-34,34,35,13,'#ec965c');rounded(x-11,y-24,22,25,5,'#fff0ca');
+  rounded(x-17,y-34,34,35,13,player.slot===1?'#6aade0':'#ec965c');rounded(x-11,y-24,22,25,5,'#fff0ca');
   line(x-10,y-33,x-8,y-18,'#fff0ca',4);line(x+10,y-33,x+8,y-18,'#fff0ca',4);
   ellipse(x-20,y-17+walk,6,7,'#f1cc99');ellipse(x+20,y-17-walk,6,7,'#f1cc99');
   ellipse(x,y-43,17,18,'#f3d1a3');ellipse(x-6,y-43,2,2.5,'#3e514d');ellipse(x+6,y-43,2,2.5,'#3e514d');
@@ -293,7 +400,7 @@ function render(){
   ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);ctx.clearRect(0,0,width,height);
   if(window.TideRenderer){
     const view=window.TideRenderer,t=target(),g=guideInfo();
-    view.draw({state,player,entities,clock,target:t,guide:g,placement:placement(),protectedAt});
+    view.draw({state,player,players,entities,clock,target:t,guide:g,placement:placement(),protectedAt});
     if(t!==labelTarget){labelTarget=t;labelUntil=clock+1.8;}
     if(state.mode==='play'){
       if(t&&clock<labelUntil){
@@ -303,6 +410,7 @@ function render(){
       }
       for(const e of entities)if(e.job>0){const bar=view.project(e.x,e.y,1.2);rounded(bar.x-23,bar.y-3,46,6,3,'#5a7766');rounded(bar.x-22,bar.y-2,44*(1-e.job/(e.kind==='bench'?3.5:5)),4,2,'#ffda82');}
     }
+    if(players.length===2)for(const p of players)if(!p.respawnTime){const q=view.project(p.x,p.y,2.1+(p.aboard?.6:0));label(`${p.slot+1}P${p===player?' · 你':''}`,q.x,q.y,p.slot===0?'#ffe1b4':'#c1eaff');}
     return;
   }
   const grad=ctx.createLinearGradient(0,0,0,height);grad.addColorStop(0,'#388f95');grad.addColorStop(.5,'#67b9b0');grad.addColorStop(1,'#378f98');ctx.fillStyle=grad;ctx.fillRect(0,0,width,height);
@@ -343,8 +451,8 @@ function render(){
       if(player.held.type==='wall'&&player.held.dir===1){const [dx,dy]=DIRS[player.held.dir||0];for(let d=1;d<=3;d++)if(inBounds(x+dx*d,y+dy*d))tile(x+dx*d,y+dy*d,elevation(y+dy*d),'#168cff73','#a9eaff',.03);}
     }
   }
-  const sorted=[...entities,{kind:'player',x:player.x,y:player.y}].sort((a,b)=>(a.x*AY+a.y*BY)-(b.x*AY+b.y*BY));
-  for(const e of sorted){if(e.kind==='player'){if(!player.respawnTime){const p=project(e.x,e.y,elevation(e.y));drawPerson(p.x,p.y);}}else drawEntity(e);}
+  const sorted=[...entities,...players.map(p=>({kind:'player',x:p.x,y:p.y,actor:p}))].sort((a,b)=>(a.x*AY+a.y*BY)-(b.x*AY+b.y*BY));
+  for(const e of sorted){if(e.kind==='player'){withPlayer(e.actor,()=>{if(!player.respawnTime){const p=project(e.x,e.y,elevation(e.y));drawPerson(p.x,p.y);if(players.length===2)label(`${player.slot+1}P`,p.x,p.y-110,player.slot===0?'#ffe1b4':'#c1eaff');}});}else drawEntity(e);}
   for(const p of particles){const v=project(p.x,p.y,elevation(p.y)+p.z);ctx.globalAlpha=Math.min(1,p.life*2);ellipse(v.x,v.y,3,3,p.color);}ctx.globalAlpha=1;
   if(t&&state.mode==='play'){const p=project(t.x,t.y,elevation(t.y));if(t.kind==='item')label(NAMES[t.type],p.x,p.y-43);}
   if(state.tutorial&&guide.to&&state.mode==='play'){
@@ -358,6 +466,7 @@ function render(){
   if(night>0){ctx.fillStyle=`rgba(20,30,70,${night*.34})`;ctx.fillRect(0,0,width,height);}
 }
 function resize(){
+  if(['INPUT','TEXTAREA'].includes(document.activeElement?.tagName))return;
   const vw=window.visualViewport?.width||innerWidth,vh=window.visualViewport?.height||innerHeight;
   const coarse=window.matchMedia?.('(pointer: coarse)').matches||false;
   const rotated=vw<vh&&(coarse||vw<=500);
@@ -377,14 +486,16 @@ function resize(){
 }
 function frame(t){const dt=Math.min((t-last)/1000||0,.05);last=t;update(dt);render();requestAnimationFrame(frame);}
 window.addEventListener('keydown',e=>{
+  if(['INPUT','TEXTAREA','BUTTON'].includes(e.target?.tagName))return;
   const k=e.key.toLowerCase();if(['arrowup','arrowdown','arrowleft','arrowright',' ','j','k','u','escape','w','a','s','d'].includes(k))e.preventDefault();
   if(e.repeat)return;keys.add(k);
-  if(k==='j')interact();if(k==='k')drop();if(k==='u')rotate();if(k==='escape')pause();
+  if(k==='j')action('interact');if(k==='k')action('drop');if(k==='u')action('rotate');if(k==='escape')pause();
   if(k==='enter'&&state.mode!=='play')start();
 });
 window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
-window.addEventListener('blur',()=>{clearInput();if(state.mode==='play')pause();});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.mode==='play')pause();});
+window.addEventListener('blur',()=>{clearInput();if(netRole==='solo'&&state.mode==='play')pause();});
+window.addEventListener('pagehide',()=>presence(true));
+document.addEventListener('visibilitychange',()=>presence(document.hidden));
 $('start').addEventListener('click',start);$('pause').addEventListener('click',pause);$('sound').addEventListener('click',()=>{muted=!muted;$('sound').textContent=muted?'×':'♪';$('sound').setAttribute('aria-label',muted?'开启音效':'关闭音效');});
 const joy=$('joystick');
 function inputVector(dx,dy,rotated=portraitRotation){return rotated?{x:dy,y:-dx}:{x:dx,y:dy};}
@@ -393,6 +504,6 @@ joy.addEventListener('pointerdown',e=>{if(joystick.id!==null||state.mode!=='play
 joy.addEventListener('pointermove',moveJoy);
 function releaseJoy(e){if(e.pointerId!==joystick.id)return;joystick.id=null;joystick.x=joystick.y=0;$('stick').style.transform='';}
 joy.addEventListener('pointerup',releaseJoy);joy.addEventListener('pointercancel',releaseJoy);joy.addEventListener('lostpointercapture',releaseJoy);
-document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(!b.disabled)({interact,drop,rotate})[b.dataset.action]();}));
+document.querySelectorAll('[data-action]').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(!b.disabled)action(b.dataset.action);}));
 window.addEventListener('resize',resize);window.visualViewport?.addEventListener('resize',resize);reset();resize();requestAnimationFrame(frame);
 })();

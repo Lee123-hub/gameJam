@@ -62,3 +62,17 @@
   .touch-actions .primary{width:98px;height:70px;border-radius:24px;padding:5px;border-width:2px}
   .touch-actions .primary b{font-size:15px;line-height:1.3}
 }
+
+/* Compact room controls are only visible in the title / pause modal. */
+.modal{max-height:calc(100% - 20px);overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.room-panel{margin-top:12px;border-top:1px solid #cad8c8;padding-top:12px}
+.room-panel button{min-height:44px;padding:9px 10px;font-size:13px;letter-spacing:0;border-bottom:2px solid #93b8b1;background:#d7e9e0;color:#315e59}
+.room-panel button:disabled,#start:disabled{opacity:.55;cursor:default}
+#room-join-form{display:flex;gap:8px;margin-top:8px}
+#room-input{width:0;min-width:0;flex:1;border:1px solid #aac5be;border-radius:10px;background:#fffdf6;padding:9px;font:16px system-ui;letter-spacing:1px;user-select:text;-webkit-user-select:text;touch-action:manipulation}
+#room-join{width:70px;flex:none}.room-buttons{display:flex;gap:6px}.room-buttons button{flex:1;width:auto}
+#room-identity{display:block;font-size:12px}#room-code{display:block;font:800 26px/1.5 ui-monospace,monospace;letter-spacing:4px;color:#267f80;user-select:all;-webkit-user-select:all}
+#room-status{font-size:11px;line-height:1.5;margin:8px 0 0;min-height:17px;color:#426e66}
+#net-badge{position:absolute;left:50%;top:max(18px,var(--safe-top));transform:translateX(-50%);background:#fff9e9e8;color:#366b64;border-radius:10px;padding:7px 10px;font-size:11px;pointer-events:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container (max-height:600px){.modal{width:min(540px,94%);padding:12px 24px}.modal h1{font-size:27px;margin:0}.modal h2{margin-bottom:5px}.modal p{margin:6px 0}.modal-tag,.modal .intro-tips{display:none}.modal>small{font-size:9px;line-height:1.4}.room-panel{margin-top:8px;padding-top:8px}#room-setup{display:flex;gap:8px;align-items:center}#room-host{width:42%;flex:none}#room-join-form{margin:0;flex:1;min-width:0}#room-input{font-size:16px;padding:7px;letter-spacing:0}#room-join{width:52px}#room-code{font-size:23px}#net-badge{top:64px;font-size:10px;padding:5px 9px}}

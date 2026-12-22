@@ -8,7 +8,7 @@ function boot({width=1280,height=760}={}){
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(__dirname+'/world.mjs','utf8').replace('export const WORLD=','window.TideWorld='),sandbox);
   vm.runInContext(fs.readFileSync(__dirname+'/tide.mjs','utf8').replace(/export /g,'')+';window.TideCycle=tideModel;window.TideTiming=TIDE_TIMING;',sandbox);
-  const api='reset,start,interact,drop,rotate,update,render,sweep,protectedAt,floodedAt,pause,keys,placement,blocks,actionInfo,project,inputVector,shipParts,boatReady,target,canReceive,finish,catchWave,exitSpot';
+  const api='reset,start,interact,drop,rotate,update,render,sweep,protectedAt,floodedAt,pause,keys,placement,blocks,actionInfo,project,inputVector,shipParts,boatReady,target,canReceive,finish,catchWave,exitSpot,configureNetwork,connectionChanged,receive,snapshot,withPlayer,action,presence,get players(){return players}';
   const source=fs.readFileSync(__dirname+'/game.js','utf8').replace(/\}\)\(\);\s*$/,`globalThis.testGame={${api},get camera(){return {scale,ox,oy,width,height,portraitRotation}},get state(){return state},get player(){return player},get entities(){return entities},set entities(v){entities=v}};})();`);
   vm.runInContext(source,sandbox);sandbox.testGame.start();return {g:sandbox.testGame,events,nodes};
 }
@@ -117,4 +117,59 @@ test('dusk, dawn and peak use shared timing and remain continuous',async()=>{
   const {tideModel,TIDE_TIMING:t}=await import('./tide.mjs');assert.equal(t.day+t.night,40);
   assert.equal(tideModel({round:1,phase:'low',time:4}).night,.5);assert.equal(tideModel({round:2,phase:'low',time:30}).night,1);assert.equal(tideModel({round:2,phase:'low',time:27}).night,0);
   assert.ok(Math.abs(tideModel({round:3,phase:'high',time:0}).edge+.62)<1e-9);
+});
+
+// Two isolated game runtimes exchange JSON, as the actual data channel does.
+function coop(){
+  const host=boot().g,guest=boot().g,copy=v=>JSON.parse(JSON.stringify(v));
+  host.configureNetwork('host',m=>{guest.receive(copy(m));return true;});
+  guest.configureNetwork('guest',m=>{host.receive(copy(m));return true;});
+  guest.connectionChanged(true);host.connectionChanged(true);host.start();
+  return {host,guest};
+}
+test('two peers share a world but only host advances time; each controls its own actor',()=>{
+  const {host:h,guest:g}=coop();assert.equal(h.players.length,2);assert.equal(g.player.slot,1);assert.equal(g.state.mode,'play');
+  const time=h.state.time;advance(g,1);assert.equal(g.state.time,time);
+  const h0=h.player.x,p1=h.players[1];h.receive({type:'input',seq:100,move:{x:1,y:0}});h.update(.05);
+  assert.equal(h.player.x,h0);assert.ok(p1.x>6);h.update(.05);assert.equal(g.player.x,p1.x-.16);
+  const x=p1.x;advance(h,.5);const stopped=p1.x;advance(h,.5);assert.equal(p1.x,stopped);assert.ok(stopped>x);g.render();
+});
+test('simultaneous pickup has one owner; duplicate guest commands do not duplicate items',()=>{
+  const {host:h,guest:g}=coop();removeLoose(h);h.entities.push({kind:'item',type:'wood',x:6,y:7});
+  Object.assign(h.players[0],{x:6,y:8,dir:0});Object.assign(h.players[1],{x:6,y:8,dir:0});
+  const packet={type:'input',seq:100,move:{x:0,y:0},action:'interact'};h.receive(packet);h.action('interact');
+  assert.equal(h.player.held,null);assert.equal(h.players[1].held.type,'wood');assert.equal(h.entities.filter(e=>e.type==='wood').length,0);
+  h.receive(packet);assert.equal(h.players[1].held.type,'wood');assert.equal(g.player.held.type,'wood');
+  h.receive({...packet,seq:101});assert.equal(h.players[1].held,null);assert.equal(h.entities.filter(e=>e.type==='wood').length,1);
+});
+test('guest can deliver materials, craft and rotate; host input is not cleared by guest boarding',()=>{
+  const {host:h}=coop(),p=h.players[1],bench=h.entities[0];removeLoose(h);
+  Object.assign(p,{x:6,y:2,dir:1,held:{kind:'item',type:'wood'}});
+  h.receive({type:'input',seq:100,move:{x:0,y:0},action:'interact'});assert.deepEqual(Array.from(bench.parts),['wood']);
+  p.held={kind:'item',type:'metal'};h.receive({type:'input',seq:101,move:{x:0,y:0},action:'interact'});advance(h,3.5);
+  h.receive({type:'input',seq:102,move:{x:0,y:0},action:'interact'});assert.equal(p.held.type,'wall');
+  h.receive({type:'input',seq:103,move:{x:0,y:0},action:'rotate'});assert.equal(p.held.dir,2);
+  Object.assign(p,{x:5,y:2,dir:3,held:null});h.keys.add('w');h.receive({type:'input',seq:104,move:{x:0,y:0},action:'interact'});assert.equal(p.aboard,2);assert.ok(h.keys.has('w'));
+});
+test('disconnect and background pause both peers; reconnect preserves construction and resumes by host',()=>{
+  const {host:h,guest:g}=coop();h.shipParts()[0].hp=2;h.shipParts()[1].raised=true;
+  h.presence(true);assert.equal(g.state.mode,'pause');const time=h.state.time;advance(h,3);assert.equal(h.state.time,time);h.start();assert.equal(h.state.mode,'pause');
+  h.presence(false);h.start();assert.equal(g.state.mode,'play');g.presence(true);h.start();assert.equal(h.state.mode,'pause');
+  g.presence(false);h.connectionChanged(false);g.connectionChanged(false);h.start();assert.equal(h.state.mode,'pause');
+  g.connectionChanged(true);h.connectionChanged(true);h.start();assert.equal(g.state.mode,'play');assert.equal(g.shipParts()[0].hp,2);assert.ok(g.shipParts()[1].raised);
+});
+test('each player has an independent wash penalty and both must board to win; host restarts both',()=>{
+  const {host:h,guest:g}=coop();protectBoat(h);Object.assign(h.player,{x:9,y:2});Object.assign(h.players[1],{x:0,y:2});
+  h.state.phase='high';h.state.time=5;h.state.swept=true;h.update(.05);assert.equal(h.player.respawnTime,0);assert.equal(h.players[1].respawnTime,20);
+  h.state.phase='low';h.state.time=30;advance(h,20);assert.equal(h.players[1].respawnTime,0);
+  h.player.aboard=2;h.finish();assert.equal(h.state.won,false);h.update(.05);assert.equal(g.state.mode,'end');
+  h.start();assert.equal(g.state.mode,'play');assert.equal(g.shipParts()[0].hp,4);assert.equal(g.player.aboard,null);
+  protectBoat(h);for(const p of h.players){p.aboard=2;p.x=4;p.y=2;}advance(h,120);h.update(.05);assert.equal(h.state.won,true);assert.equal(g.state.won,true);
+});
+test('snapshots preserve object identity and ignore stale packets; invalid guest movement is rejected',()=>{
+  const {host:h,guest:g}=coop();const actor=g.player,ship=g.shipParts()[0],old=JSON.parse(JSON.stringify(h.snapshot()));
+  h.shipParts()[0].hp=1;g.receive(JSON.parse(JSON.stringify(h.snapshot())));assert.equal(g.player,actor);assert.equal(g.shipParts()[0],ship);assert.equal(ship.hp,1);
+  g.receive(old);assert.equal(ship.hp,1);const x=h.players[1].x;
+  h.receive({type:'input',seq:100,move:{x:NaN,y:0}});h.update(.05);assert.equal(h.players[1].x,x);
+  h.receive({type:'input',seq:101,move:{x:1000,y:0}});h.update(.05);assert.ok(h.players[1].x-x<=.160001);
 });

@@ -106,19 +106,19 @@ export function createCoast(canvas) {
     }
     return g;
   }
-  function character(buddy=false){
+  function character(buddy=false,slot=0){
     const g=group(),body=group(),parts={};g.add(body);
     parts.body=body;
     parts.leftLeg=box(body,'#526e66',[-.15,.15,0],[.19,.28,.26]);parts.rightLeg=box(body,'#526e66',[.15,.15,0],[.19,.28,.26]);
-    ball(body,buddy?'#deb977':'#ed925b',[0,.49,0],[.31,.37,.24]);
+    ball(body,buddy?'#deb977':slot===1?'#65a9d7':'#ed925b',[0,.49,0],[.31,.37,.24]);
     box(body,'#fff0cc',[0,.43,.21],[.4,.4,.07]);
     const head=ball(body,buddy?'#edd0a0':'#f2cda2',[0,.97,.02],[.34,.31,.3]);
     for(const x of [-.12,.12]){ball(body,'#314746',[x,1,.295],[.035,.045,.025]);ball(body,'#e7a080',[x*1.7,.9,.265],[.065,.025,.02]);}
     ball(body,'#a87552',[0,.9,.31],[.04,.025,.02]);
     if(buddy){for(const x of [-.26,.26])ball(body,'#b68c5f',[x,1.18,.03],[.12,.14,.1]);box(body,'#e78769',[0,.74,0],[.55,.1,.48]);}
-    else{ball(body,'#378d84',[0,1.21,-.025],[.35,.14,.31]);torus(body,'#5bafa0',[0,1.18,0],.29,.035);ball(body,'#f4da8f',[0,1.36,0],[.08,.08,.08]);}
+    else{ball(body,slot===1?'#5579bc':'#378d84',[0,1.21,-.025],[.35,.14,.31]);torus(body,'#5bafa0',[0,1.18,0],.29,.035);ball(body,'#f4da8f',[0,1.36,0],[.08,.08,.08]);}
     parts.leftArm=group();parts.leftArm.position.set(-.33,.65,0);parts.rightArm=group();parts.rightArm.position.set(.33,.65,0);body.add(parts.leftArm,parts.rightArm);
-    for(const arm of [parts.leftArm,parts.rightArm]){ball(arm,buddy?'#d6ae70':'#ed925b',[0,-.08,0],[.105,.2,.105]);ball(arm,'#f3cf9d',[0,-.24,0],[.105,.105,.105]);}
+    for(const arm of [parts.leftArm,parts.rightArm]){ball(arm,buddy?'#d6ae70':slot===1?'#65a9d7':'#ed925b',[0,-.08,0],[.105,.2,.105]);ball(arm,'#f3cf9d',[0,-.24,0],[.105,.105,.105]);}
     parts.carry=group();parts.carry.position.set(0,1.55,.06);body.add(parts.carry);g.userData=parts;return g;
   }
   function station(kind){
@@ -152,10 +152,10 @@ export function createCoast(canvas) {
     const floats=group();for(const x of [-.6,.6])for(const z of [-.55,.55])torus(floats,'#e99565',[x,.12,z],.24,.085);g.add(floats);
     g.userData={hull,planks,cracks,patches,floats};return g;
   }
-  const playerModel=character();playerModel.scale.setScalar(1.18);scene.add(playerModel);
+  const playerModels=[0,1].map(slot=>{const m=character(false,slot);m.name=`player-${slot}`;m.scale.setScalar(1.18);m.visible=false;scene.add(m);return m;});
   const washRing=new THREE.Mesh(new THREE.RingGeometry(.45,.59,32),new THREE.MeshBasicMaterial({color:'#d8f6ff',transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));washRing.rotation.x=-Math.PI/2;scene.add(washRing);
   const steam=Array.from({length:6},()=>{const m=ball(scene,'#fff5db',[0,0,0],[.08,.1,.08]);m.castShadow=false;m.visible=false;return m;});
-  const cache=new Map();let heldType=null,carryObject=null,lastHeld=null,pop=0,lastClock=0;
+  const cache=new Map();let lastClock=0;
   const highlights=[];
   for(let i=0;i<WORLD.cols*WORLD.rows+8;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.94,.94),new THREE.MeshBasicMaterial({color:'#b7e7a0',transparent:true,opacity:.35,depthWrite:false}));m.rotation.x=-Math.PI/2;m.visible=false;m.renderOrder=2;const outline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.47,-.47,.002),new THREE.Vector3(.47,-.47,.002),new THREE.Vector3(.47,.47,.002),new THREE.Vector3(-.47,.47,.002)]),new THREE.LineBasicMaterial({color:'#a9eaff',transparent:true,opacity:.95,depthWrite:false}));m.add(outline);scene.add(m);highlights.push(m);}
   const follow=createFollowRig();
@@ -225,20 +225,28 @@ export function createCoast(canvas) {
     }
     const stove=entities.find(e=>e.kind==='stove');
     steam.forEach((m,i)=>{m.visible=!!stove?.job;if(m.visible){const rise=(clock*.65+i*.17)%1;m.position.set(stove.x+Math.sin(i*6+clock)*.13,1+rise*.7,stove.y+Math.cos(i)*.1);m.scale.setScalar(.05+rise*.07);}});
-    if(lastHeld!==player.held){pop=.23;lastHeld=player.held;}
-    pop=Math.max(0,pop-dt);const bounce=pop>0?Math.sin(pop/.23*Math.PI)*.12:0;
-    const deck=player.aboard?entities.find(e=>e.kind==='ship'&&e.id===player.aboard):null;
-    playerModel.position.set(player.x,Math.abs(Math.sin(player.walk))*.055+(deck?.hp>0?.57+(deck.raised?.12:0):0),player.y);
+    playerModels.forEach(m=>m.visible=false);
+    for(const [index,actor] of (data.players||[player]).entries()){
+      const m=playerModels[index];if(!m)continue;
+      const parts=m.userData,signature=actor.held?`${actor.held.type}/${actor.held.uid||''}`:'';
+      if(parts.signature!==signature){parts.pop=.23;parts.signature=signature;}
+      parts.pop=Math.max(0,(parts.pop||0)-dt);const bounce=parts.pop>0?Math.sin(parts.pop/.23*Math.PI)*.12:0;
+      const deck=actor.aboard?entities.find(e=>e.kind==='ship'&&e.id===actor.aboard):null;
+      const washing=actor.respawnTime>0,washed=washing?Math.min(1,actor.washAge/1.2):0;
+      const x=actor.x-washed*4,z=actor.y;
+      const blend=parts.lastActor!==actor||Math.hypot(x-m.position.x,z-m.position.z)>2||washing?1:1-Math.exp(-24*dt);
+      parts.lastActor=actor;m.position.x+=(x-m.position.x)*blend;m.position.z+=(z-m.position.z)*blend;
+      m.position.y=Math.abs(Math.sin(actor.walk))*.055+(deck?.hp>0?.57+(deck.raised?.12:0):0)-washed*.55;
+      m.visible=!washing||washed<1;m.rotation.z=-washed*.9;
+      parts.body.scale.set(1-bounce*.35,1+bounce,1-bounce*.35);
+      const desired=[Math.PI,Math.PI/2,0,-Math.PI/2][actor.dir];let delta=desired-m.rotation.y;delta=Math.atan2(Math.sin(delta),Math.cos(delta));m.rotation.y+=delta*Math.min(1,dt*15);
+      parts.leftLeg.rotation.x=Math.sin(actor.walk)*.55;parts.rightLeg.rotation.x=-Math.sin(actor.walk)*.55;
+      const raised=actor.held?-2.6:Math.sin(actor.walk)*.55;parts.leftArm.rotation.x=raised;parts.rightArm.rotation.x=actor.held?raised:-raised;
+      if(parts.heldType!==actor.held?.type){clearChildren(parts.carry);parts.heldType=actor.held?.type;parts.carryObject=parts.heldType?prop(parts.heldType):null;if(parts.carryObject){parts.carryObject.scale.setScalar(.8);parts.carry.add(parts.carryObject);}}
+      if(parts.carryObject)parts.carryObject.rotation.y=parts.heldType==='wall'?(1-(actor.held.dir||0))*Math.PI/2-m.rotation.y:0;
+    }
     const washing=player.respawnTime>0,washed=washing?Math.min(1,player.washAge/1.2):0;
-    playerModel.visible=!washing||washed<1;playerModel.rotation.z=-washed*.9;
-    playerModel.position.x-=washed*4;playerModel.position.y-=washed*.55;
     washRing.visible=washing&&washed<1;washRing.position.set(player.x,.14,player.y);washRing.scale.setScalar(1+washed*3);washRing.material.opacity=(1-washed)*.8;
-    const parts=playerModel.userData;parts.body.scale.set(1-bounce*.35,1+bounce,1-bounce*.35);
-    const desired=[Math.PI,Math.PI/2,0,-Math.PI/2][player.dir];let delta=desired-playerModel.rotation.y;delta=Math.atan2(Math.sin(delta),Math.cos(delta));playerModel.rotation.y+=delta*Math.min(1,dt*15);
-    parts.leftLeg.rotation.x=Math.sin(player.walk)*.55;parts.rightLeg.rotation.x=-Math.sin(player.walk)*.55;
-    const raised=player.held?-2.6:Math.sin(player.walk)*.55;parts.leftArm.rotation.x=raised;parts.rightArm.rotation.x=player.held?raised:-raised;
-    if(heldType!==player.held?.type){clearChildren(parts.carry);heldType=player.held?.type;carryObject=heldType?prop(heldType):null;if(carryObject){carryObject.scale.setScalar(.8);parts.carry.add(carryObject);}}
-    if(carryObject)carryObject.rotation.y=heldType==='wall'?(1-(player.held.dir||0))*Math.PI/2-playerModel.rotation.y:0;
     let hi=0;highlights.forEach(m=>m.visible=false);
     function mark(x,y,color,alpha=.35){if(x<0||y<WORLD.minRow||x>=WORLD.cols||y>WORLD.maxRow)return;const m=highlights[hi++];if(!m)return;m.visible=true;m.position.set(x,state.phase==='high'?.14:.045,y);m.material.color.set(color);m.material.opacity=alpha;}
     for(let y=WORLD.minRow;y<=WORLD.maxRow;y++)for(let x=0;x<WORLD.cols;x++)if((player.held&&!washing||state.phase==='high')&&protectedAt(x,y))mark(x,y,'#168cff',state.phase==='high'?.3:.38);
