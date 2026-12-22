@@ -76,3 +76,6 @@
 #net-badge{position:absolute;left:50%;top:max(18px,var(--safe-top));transform:translateX(-50%);background:#fff9e9e8;color:#366b64;border-radius:10px;padding:7px 10px;font-size:11px;pointer-events:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 @container (max-height:600px){.modal{width:min(540px,94%);padding:12px 24px}.modal h1{font-size:27px;margin:0}.modal h2{margin-bottom:5px}.modal p{margin:6px 0}.modal-tag,.modal .intro-tips{display:none}.modal>small{font-size:9px;line-height:1.4}.room-panel{margin-top:8px;padding-top:8px}#room-setup{display:flex;gap:8px;align-items:center}#room-host{width:42%;flex:none}#room-join-form{margin:0;flex:1;min-width:0}#room-input{font-size:16px;padding:7px;letter-spacing:0}#room-join{width:52px}#room-code{font-size:23px}#net-badge{top:64px;font-size:10px;padding:5px 9px}}
+
+#gold{color:#967019;white-space:nowrap;font-weight:800}.gold-result{font-size:20px;color:#aa741e;line-height:1.8}#game.playing #net-badge{display:none}
+@container (max-height:600px){.status{gap:7px}#gold{font-size:12px}.gold-result{font-size:18px}}

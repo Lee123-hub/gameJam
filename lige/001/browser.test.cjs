@@ -59,19 +59,34 @@ async function prepare(context){
     const joy=await guest.locator('#joystick').boundingBox();
     await guest.mouse.move(joy.x+joy.width/2,joy.y+joy.height/2);await guest.mouse.down();await guest.mouse.move(joy.x+joy.width/2,joy.y+joy.height*.8);await guest.waitForTimeout(180);await guest.mouse.up();
     // Put both characters beside one resource, then compete via actual inputs.
-    await host.evaluate(()=>{const g=window.__coastTest;g.entities.splice(4);g.entities.push({kind:'item',type:'wood',x:6,y:7});for(const p of g.players)Object.assign(p,{x:6,y:8,dir:0,held:null});g.publish();});
+    await host.evaluate(()=>{const g=window.__coastTest;g.entities.splice(4);g.entities.push({kind:'item',type:'gold',x:6,y:7});for(const p of g.players)Object.assign(p,{x:6,y:8,dir:0,held:null});g.publish();});
     await guest.waitForFunction(()=>window.__coastTest.player.y===8);
     await guest.locator('#interact-action').dispatchEvent('pointerdown',{pointerId:7});
-    await host.waitForFunction(()=>window.__coastTest.players[1].held?.type==='wood');
+    await host.waitForFunction(()=>window.__coastTest.players[1].held?.type==='gold');
     await host.keyboard.press('j');
-    assert.equal(await host.evaluate(()=>window.__coastTest.players.filter(p=>p.held?.type==='wood').length),1);
+    assert.equal(await host.evaluate(()=>window.__coastTest.players.filter(p=>p.held?.type==='gold').length),1);
     await guest.locator('#interact-action').dispatchEvent('pointerdown',{pointerId:8});
     await host.waitForFunction(()=>!window.__coastTest.players[1].held);
-    await host.evaluate(()=>{window.__coastTest.players[0].x=7.2;window.__coastTest.publish();});
-    await host.waitForTimeout(150);
-    await host.screenshot({path:path.join(__dirname,'releases/coop-playing.png')});
-    await guest.screenshot({path:path.join(__dirname,'releases/coop-portrait.png')});
-    console.log('PASS separate movement, rotated joystick, shared pickup/drop, both 3D players');
+    // Move the same chest onto a raft, through a wave, and finally into the bow.
+    await guest.locator('#interact-action').dispatchEvent('pointerdown',{pointerId:9});
+    await host.waitForFunction(()=>window.__coastTest.players[1].held?.type==='gold');
+    await host.evaluate(()=>{const g=window.__coastTest;g.entities.push({kind:'item',type:'raft',x:6,y:8,placed:true});Object.assign(g.players[1],{x:7,y:8,dir:3});g.publish();});
+    await guest.waitForFunction(()=>document.getElementById('touch-label').textContent==='放到浮台上');
+    await guest.locator('#interact-action').dispatchEvent('pointerdown',{pointerId:10});
+    await host.waitForFunction(()=>window.__coastTest.entities.find(e=>e.type==='raft')?.cargo?.type==='gold');
+    await host.evaluate(()=>{const g=window.__coastTest;for(const p of g.players)p.x=9;Object.assign(g.state,{phase:'high',time:5,swept:false});g.update(.05);Object.assign(g.state,{phase:'low',time:30,swept:false});Object.assign(g.players[1],{x:7,y:8,dir:3});g.publish();});
+    await guest.waitForFunction(()=>document.getElementById('touch-label').textContent==='取金币箱');
+    assert.equal(await guest.locator('#gold').textContent(),'金币 0');
+    await guest.locator('#interact-action').dispatchEvent('pointerdown',{pointerId:11});
+    await host.waitForFunction(()=>window.__coastTest.players[1].held?.type==='gold');
+    await host.evaluate(()=>{const g=window.__coastTest;Object.assign(g.players[1],{x:5,y:0,dir:3});Object.assign(g.players[0],{x:6,y:2});g.publish();});
+    await guest.waitForFunction(()=>document.getElementById('touch-label').textContent==='装船 +10 金币');
+    await guest.locator('#interact-action').dispatchEvent('pointerdown',{pointerId:12});
+    await host.waitForFunction(()=>window.__coastTest.entities.find(e=>e.kind==='ship').gold===10);
+    await guest.waitForFunction(()=>document.getElementById('gold').textContent==='金币 10');
+    await host.screenshot({path:path.join(__dirname,'releases/treasure-playing.png')});
+    await guest.screenshot({path:path.join(__dirname,'releases/treasure-portrait.png')});
+    console.log('PASS separate movement, rotated joystick, chest pickup/drop, raft storage through a wave, shared gold deposit');
     // Guest requests a shared pause. Time must freeze on the host too.
     await guest.locator('#pause').click();await host.waitForFunction(()=>window.__coastTest.state.mode==='pause');
     const paused=await host.evaluate(()=>window.__coastTest.state.time);await host.waitForTimeout(250);
@@ -94,11 +109,11 @@ async function prepare(context){
     // Force a real losing wave, then restart and run a protected full three-round win.
     await host.evaluate(()=>{const g=window.__coastTest;g.entities.find(e=>e.kind==='ship').hp=1;Object.assign(g.state,{phase:'high',round:3,time:5,swept:false});g.update(.05);g.publish();});
     await guest.waitForFunction(()=>window.__coastTest.state.mode==='end');
-    assert.equal(await guest.evaluate(()=>window.__coastTest.state.won),false);
+    assert.equal(await guest.evaluate(()=>window.__coastTest.state.won),false);assert.equal(await guest.evaluate(()=>window.__coastTest.state.goldLost),10);assert.equal(await guest.locator('#gold').textContent(),'金币 0');
     await host.locator('#start').click();await guest.waitForFunction(()=>window.__coastTest.state.mode==='play');
-    await host.evaluate(()=>{const g=window.__coastTest;for(const e of g.entities)if(e.kind==='ship')e.raised=true;for(const p of g.players)Object.assign(p,{aboard:2,x:4,y:2});for(let i=0;i<2401;i++)g.update(.05);g.publish();});
+    await host.evaluate(()=>{const g=window.__coastTest;for(const e of g.entities)if(e.kind==='ship')e.gold=10;for(const p of g.players)Object.assign(p,{aboard:2,x:4,y:2});for(let r=0;r<3;r++){for(const y of [0,2,4])g.entities.push({kind:'item',type:'wall',x:2,y,placed:true,dir:1});for(let i=0;i<800;i++)g.update(.05);}g.publish();});
     await guest.waitForFunction(()=>window.__coastTest.state.won===true);
-    console.log('PASS synchronized loss, restart, three-round cooperative win');
+    assert.equal(await guest.evaluate(()=>window.__coastTest.state.escapedGold),30);assert.equal(await guest.evaluate(()=>window.__coastTest.state.stars),1);await guest.screenshot({path:path.join(__dirname,'releases/treasure-result.png')});console.log('PASS synchronized cargo loss, restart, rebuild each tide, cooperative win and gold star scoring');
     await guest.locator('#room-leave').click();assert.equal(await guest.evaluate(()=>window.__coastTest.players.length),1);
     assert.deepEqual(errors,[]);console.log('PASS no page errors, exit restores solo');
   }finally{await safari?.close();await browser.close();}

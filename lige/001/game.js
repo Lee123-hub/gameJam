@@ -5,8 +5,8 @@ const $=id=>document.getElementById(id);
 const canvas=$('world'),ctx=canvas.getContext('2d');
 const WORLD=window.TideWorld,{cols:COLS,minRow:MIN_ROW,maxRow:MAX_ROW}=WORLD;
 const AX=82,AY=4,BX=-8,BY=39,tideModel=window.TideCycle,TIDE_TIMING=window.TideTiming;
-const WASH_PENALTY=20,WALL_HP=4;
-const NAMES={wood:'木板',metal:'铁皮',ring:'救生圈',wall:'挡浪板',raft:'浮台'};
+const WASH_PENALTY=20,GOLD_PER_CHEST=10;
+const NAMES={wood:'木板',metal:'铁皮',ring:'救生圈',wall:'挡浪板',raft:'浮台',gold:'金币箱'};
 const RECIPES={'metal,wood':'wall','ring,wood':'raft'},DIRS=[[0,-1],[1,0],[0,1],[-1,0]],keys=new Set();
 let width=1280,height=760,scale=1,ox=0,oy=0,last=0,clock=0,toastTime=0,compact=false,portraitRotation=false;
 let labelTarget=null,labelUntil=0,state,player,entities,particles=[],joystick={x:0,y:0,id:null},audio,muted=false;
@@ -20,11 +20,11 @@ function aboardPart(){return shipParts().find(e=>e.id===player.aboard);}
 function reset(){
   players=[makePlayer(0),...(netRole==='solo'?[]:[makePlayer(1)])];player=players[netRole==='guest'?1:0];remoteInput={x:0,y:0};
   entities=[{kind:'bench',x:7,y:2,parts:[],job:0,output:null},
-    ...['船头','船舱','船尾'].map((name,i)=>({kind:'ship',id:i+1,name,x:4,y:i*2,hp:4,maxHp:4,raised:false,flash:0}))];
-  state={mode:'title',round:1,phase:'low',time:TIDE_TIMING.day,swept:false,saved:0,washed:0,timesSwept:0,builtWall:false,builtRaft:false,won:false};
+    ...['船头','船舱','船尾'].map((name,i)=>({kind:'ship',id:i+1,name,x:4,y:i*2,hp:4,maxHp:4,gold:0,flash:0}))];
+  state={mode:'title',round:1,phase:'low',time:TIDE_TIMING.day,swept:false,saved:0,washed:0,timesSwept:0,builtWall:false,builtRaft:false,won:false,goldLost:0,escapedGold:0,stars:0};
   particles=[];labelTarget=null;spawnLoot();updateHUD();
 }
-function item(type,x,y,dir=1){return {kind:'item',type,x,y,dir,placed:false,...(type==='wall'?{hp:WALL_HP,maxHp:WALL_HP}:{})};}
+function item(type,x,y,dir=1){return {kind:'item',type,x,y,dir,placed:false,...(type==='gold'?{value:GOLD_PER_CHEST}:{})};}
 function occupied(x,y){return entities.find(e=>Math.round(e.x)===x&&Math.round(e.y)===y);}
 function inBounds(x,y){return x>=0&&y>=MIN_ROW&&x<COLS&&y<=MAX_ROW;}
 function blocks(x,y){return entities.some(e=>(e.kind==='bench'||e.kind==='ship'||e.type==='wall')&&Math.abs(x-e.x)<.65&&Math.abs(y-e.y)<.65);}
@@ -35,20 +35,21 @@ function findOpen(x,y,r=2){
 }
 function spawnLoot(){
   const supplies=[['wood',6,0],['wood',6,4],['wood',5,5],['wood',5,-2],['metal',6,1],['metal',3,-2],['metal',2,5],['ring',6,3],['ring',3,6],['ring',2,-1],['wood',1,-3],['wood',2,8],['metal',1,-6],['ring',3,11],['wood',2,-7],['wood',5,8]];
+  const offset=state.round-1;supplies.push(['gold',2,-1-offset],['gold',1,3+offset],['gold',2,6+offset]);
   for(const [type,x,y]of supplies){const cell=findOpen(x,y,3);if(cell){entities.push(item(type,...cell));burst(...cell,'#fff3b4',5);}}
 }
-function protectedAt(x,y){
+function protectedAt(x,y,forShip=false){
   return entities.some(e=>{
-    if(e.kind==='ship')return e.raised&&e.hp>0&&e.x===x&&e.y===y;
     if(e.kind!=='item'||!e.placed)return false;
-    if(e.type==='raft')return Math.abs(e.x-x)+Math.abs(e.y-y)<=1;
-    return e.type==='wall'&&e.hp>0&&e.dir===1&&y===e.y&&x>e.x&&x<=e.x+3;
+    if(e.type==='raft')return !forShip&&e.x===x&&e.y===y;
+    return e.type==='wall'&&e.dir===1&&y===e.y&&x>e.x&&x<=e.x+3;
   });
 }
 function floodedAt(x,y){return state.phase==='high'&&x<tideModel(state).edge&&!protectedAt(Math.round(x),Math.round(y));}
 function canReceive(t,h){
   if(!t||!h||t.job>0)return false;
-  if(t.kind==='ship')return h.type==='raft'&&!t.raised&&t.hp>0;
+  if(t.kind==='ship')return h.type==='gold'&&t.hp>0;
+  if(t.type==='raft'&&t.placed)return !t.cargo&&['wood','metal','ring','gold'].includes(h.type);
   return t.kind==='bench'&&!floodedAt(t.x,t.y)&&!t.output&&['wood','metal','ring'].includes(h.type)&&(!t.parts.length||!!RECIPES[[t.parts[0],h.type].sort().join(',')]);
 }
 function target(){
@@ -67,9 +68,10 @@ function actionInfo(){
   const t=target(),h=player.held;
   if(h&&!canReceive(t,h)){const [x,y]=placement(),ok=inBounds(x,y)&&!occupied(x,y);return {label:ok?`放下${NAMES[h.type]}`:'换个空位',detail:'蓝色是保护范围',enabled:ok,kind:'drop'};}
   if(!t)return {label:'靠近物品',detail:'木板配铁皮或救生圈',enabled:false};
-  if(t.kind==='ship')return h?{label:`垫高${t.name}`,detail:'安装浮台，免受浪击；不恢复耐久',enabled:canReceive(t,h)}:{label:t.hp<=0?'船体已毁':'上船避潮',detail:`${t.name} ${t.hp}/${t.maxHp} · 无法维修`,enabled:boatReady()};
+  if(t.kind==='ship')return h?{label:'装船 +10 金币',detail:`存入${t.name}，两个人共享收益`,enabled:canReceive(t,h)}:{label:t.hp<=0?'船体已毁':'上船避潮',detail:`${t.name} ${t.hp}/${t.maxHp} · 金币 ${t.gold||0}`,enabled:boatReady()};
+  if(t.type==='raft'&&t.placed){if(h)return {label:'放到浮台上',detail:'退潮后再搬，浮台不保护船体',enabled:canReceive(t,h)};if(t.cargo)return {label:`取${NAMES[t.cargo.type]}`,detail:'拿走浮台上的物品',enabled:true};}
   if(t.kind==='bench'){
-    if(floodedAt(t.x,t.y))return {label:'进水停工',detail:'先用浮台或挡板保护工作台',enabled:false};
+    if(floodedAt(t.x,t.y))return {label:'进水停工',detail:'先用挡板保护工作台',enabled:false};
     if(t.job>0)return {label:'正在组合',detail:`${Math.ceil(t.job)} 秒`,enabled:false};
     if(h)return {label:`放入${NAMES[h.type]}`,detail:'两件材料自动组合',enabled:canReceive(t,h)};
     return t.output?{label:`取${NAMES[t.output]}`,detail:'拿去布防',enabled:true}:t.parts.length?{label:'取回材料',detail:'也可以再交另一种材料',enabled:true}:{label:'需要材料',detail:'木板 + 铁皮 / 救生圈',enabled:false};
@@ -78,6 +80,7 @@ function actionInfo(){
 }
 function updateControls(){
   if(!isLocal())return;
+  $('game').classList.toggle('playing',state.mode==='play');
   const a=actionInfo();$('touch-label').textContent=a.label;$('touch-detail').textContent=a.detail;
   $('interact-action').disabled=state.mode!=='play'||!a.enabled;
   $('rotate-action').hidden=player.held?.type!=='wall'||player.respawnTime>0||!!player.aboard;
@@ -90,13 +93,16 @@ function interact(){
   const t=target(),h=player.held;
   if(h&&!canReceive(t,h)){drop();return;}
   if(t?.kind==='ship'){
-    if(h?.type==='raft'&&canReceive(t,h)){t.raised=true;player.held=null;state.builtRaft=true;burst(t.x,t.y,'#a6eaff',12);say(`${t.name}已垫高，耐久不会恢复。`);}
+    if(h?.type==='gold'&&canReceive(t,h)){t.gold=(t.gold||0)+GOLD_PER_CHEST;player.held=null;burst(t.x,t.y,'#ffd765',14);beep(880,.12);say(`+10 金币装入${t.name}，记得挡浪保护它！`);}
     else if(!h&&boatReady()){player.aboard=t.id;player.x=t.x;player.y=t.y;player.walk=0;clearInput();beep(600,.1);}
   }else if(t?.kind==='bench'){
     if(t.job>0||floodedAt(t.x,t.y))return;
     if(h&&canReceive(t,h)){t.parts.push(h.type);player.held=null;beep(440,.06);if(t.parts.length===2){t.result=RECIPES[t.parts.slice().sort().join(',')];t.job=3.5;}}
     else if(!h&&t.output){player.held=item(t.output,0,0);t.output=null;beep(640,.08);}
     else if(!h&&t.parts.length)player.held=item(t.parts.pop(),0,0);
+  }else if(t?.type==='raft'&&t.placed&&(h||t.cargo)){
+    if(h&&canReceive(t,h)){t.cargo={...h};player.held=null;beep(440,.06);say('物品已放上浮台，浪不会冲走。');}
+    else if(!h&&t.cargo){player.held=t.cargo;t.cargo=null;beep(640,.08);}
   }else if(t?.kind==='item'&&!h){player.held={...t};entities.splice(entities.indexOf(t),1);beep(520,.05);}
   updateHUD();
 }
@@ -105,55 +111,75 @@ function drop(){
   if(state.mode!=='play'||player.respawnTime>0||player.aboard||!player.held)return;
   const [x,y]=placement();if(!inBounds(x,y)||occupied(x,y)){say('这里放不下。');return;}
   const h={...player.held,x,y,placed:true};entities.push(h);player.held=null;
-  if(h.type==='wall'){state.builtWall=true;say(h.dir===1?'挡住左侧来浪，保护右侧三格。':'箭头朝右才挡得住来浪，可拿起旋转。');}
-  if(h.type==='raft'){state.builtRaft=true;say('浮台保护自身和相邻一格，人可以站上去。');}
+  if(h.type==='wall'){state.builtWall=true;say(h.dir===1?'保护右侧三格，入水后将在退潮时消失。':'箭头朝右才挡得住来浪，可拿起旋转。');}
+  if(h.type==='raft'){state.builtRaft=true;say('浮台只保自身一格：人能站，能存一件物品，不保护船。');}
   burst(x,y,'#a6eaff',8);beep(300,.08);updateHUD();
 }
 function rotate(){if(state.mode!=='play'||player.respawnTime>0||player.aboard)return;if(player.held?.type==='wall'){player.held.dir=(player.held.dir+1)%4;beep(460,.04);}else if(!player.held)player.dir=(player.dir+1)%4;}
+function markWetWalls(){
+  if(state.phase!=='high')return;
+  const edge=tideModel(state).edge;
+  for(const e of entities)if(e.type==='wall'&&e.placed&&e.x<edge)e.spentRound=state.round;
+}
+function retireWalls(){
+  let removed=0;
+  entities=entities.filter(e=>{if(e.type==='wall'&&e.spentRound){burst(e.x,e.y,'#b7caca',8);removed++;return false;}return true;});
+  for(const p of players)if(p.held?.type==='wall'&&p.held.spentRound){p.held=null;removed++;}
+  return removed;
+}
+function goldAboard(){return shipParts().reduce((sum,e)=>sum+(e.hp>0?e.gold||0:0),0);}
+function washLooseGold(){
+  if(state.phase!=='high')return;
+  entities=entities.filter(e=>{
+    if(e.type!=='gold'||!floodedAt(e.x,e.y))return true;
+    state.goldLost+=GOLD_PER_CHEST;state.washed++;burst(e.x,e.y,'#ffdd79',8);return false;
+  });
+}
 function sweep(){
   if(state.swept)return;state.swept=true;
-  const moon=tideModel(state),sheltered=new Set();
-  for(let y=MIN_ROW;y<=MAX_ROW;y++)for(let x=0;x<COLS;x++)if(protectedAt(x,y))sheltered.add(`${x},${y}`);
-  const safe=e=>sheltered.has(`${e.x},${e.y}`)||e.x>=moon.reach;
+  const moon=tideModel(state);
+  // Spent barriers remain solid until the sea has completely receded.
+  for(const e of entities)if(e.type==='wall'&&e.placed&&e.x<moon.reach)e.spentRound=state.round;
+  const safe=e=>e.x>=moon.reach||protectedAt(e.x,e.y,e.kind==='ship');
   let lost=0,saved=0,hits=0;
-  // All targets use the same pre-impact protection snapshot. A breaking wall absorbs this hit.
-  for(const e of entities){
-    if(e.kind==='ship'&&!safe(e)){e.hp=Math.max(0,e.hp-moon.damage);e.flash=.7;hits++;burst(e.x,e.y,'#dfab72',10);}
-    if(e.type==='wall'&&e.placed&&!safe(e)){e.hp=Math.max(0,e.hp-moon.damage);e.flash=.7;}
+  for(const e of entities)if(e.kind==='ship'&&!safe(e)){
+    e.hp=Math.max(0,e.hp-moon.damage);e.flash=.7;hits++;burst(e.x,e.y,'#dfab72',10);
+    if(e.hp===0){state.goldLost+=e.gold||0;e.gold=0;}
   }
   entities=entities.filter(e=>{
-    if(e.type==='wall'&&e.hp<=0){burst(e.x,e.y,'#bac9cb',10);return false;}
-    if(e.kind!=='item'||['wall','raft'].includes(e.type)||e.x>=moon.reach)return true;
-    if(safe(e)){saved++;return true;}lost++;burst(e.x,e.y,'#d3ffef',6);return false;
+    if(e.kind!=='item')return true;
+    if(e.type==='raft'){if(e.cargo)saved++;return true;}
+    if(e.type==='wall'||e.x>=moon.reach)return true;
+    if(safe(e)){saved++;return true;}
+    lost++;if(e.type==='gold')state.goldLost+=GOLD_PER_CHEST;burst(e.x,e.y,'#d3ffef',6);return false;
   });
-  state.saved+=saved;state.washed+=lost;say(hits?`${hits} 段船体受损！耐久无法恢复。`:'防护扛住了这轮浪！');beep(150,.3);
+  state.saved+=saved;state.washed+=lost;say(hits?`${hits} 段船体受损！耐久无法恢复。`:'挡板扛住了这轮浪，退潮后要重建！');beep(150,.3);
   if(shipParts().some(e=>e.hp<=0))finish();else updateHUD();
 }
 function finish(){
-  state.won=boatReady()&&players.every(p=>!!p.aboard&&!p.respawnTime);state.mode='end';clearInput();showEnd();
+  state.won=boatReady()&&players.every(p=>!!p.aboard&&!p.respawnTime);state.escapedGold=state.won?goldAboard():0;state.stars=state.won?Math.min(3,Math.floor(state.escapedGold/30)):0;state.mode='end';clearInput();showEnd();
 }
 function showEnd(){
   const broken=shipParts().filter(e=>e.hp<=0).map(e=>e.name).join('、');
   $('overlay').classList.remove('hidden');
   document.querySelector('.modal h1').textContent=state.won?'今晚，有家了':'没能守住这艘船';
   document.querySelector('.modal h2').textContent=state.won?(players.length===2?'满月潮过去了，你们和避难船都还在。':'满月潮过去了，你和避难船都还在。'):broken?`${broken}被浪打穿，无法再修复。`:(players.length===2?'船还在，但两个人没有都上船。':'船还在，但你没能及时上船。');
-  $('modal-description').innerHTML=`${shipParts().map(e=>`${e.name} ${e.hp}/${e.maxHp}`).join(' · ')}<br>保护 ${state.saved} 件物资 · 被卷走 ${state.timesSwept} 次`;
+  $('modal-description').innerHTML=`<strong class="gold-result">${'★'.repeat(state.stars)}${'☆'.repeat(3-state.stars)} · 带走 ${state.escapedGold} 金币</strong><br>${shipParts().map(e=>`${e.name} ${e.hp}/${e.maxHp}`).join(' · ')}<br>被浪冲走 ${state.goldLost} 金币 · 落水 ${state.timesSwept} 次`;
   $('intro-tips').style.display='none';$('start').textContent=netRole==='guest'?'等待房主重新开始':'重新布防 →';$('start').disabled=netRole==='guest';
-  $('modal-help').textContent='浮台永久保护，挡板会损坏。船体不能维修，先保护最脆弱的一段。';$('start').focus();updateHUD();
+  $('modal-help').textContent='带走 30 / 60 / 90 金币可获一 / 二 / 三星。先活下来，再冒险搬箱。';$('start').focus();updateHUD();
 }
 function changePhase(){
   if(state.phase==='low'){state.phase='high';state.time=TIDE_TIMING.night;state.swept=false;const m=tideModel(state);say(`${m.name}升起：整片沙滩进水，浪击 ${m.damage} 点！`);beep(220,.22);}
-  else if(state.round===3)finish();
-  else{state.round++;state.phase='low';state.time=TIDE_TIMING.day;state.swept=false;spawnLoot();say('天亮了，抓紧补建防护。');}
+  else{const retired=retireWalls();if(state.round===3)finish();else{state.round++;state.phase='low';state.time=TIDE_TIMING.day;state.swept=false;spawnLoot();say(retired?'退潮了！用过的挡板已散架，先补防护再搬金币。':'新一批材料和金币箱上岸了。');}}
   updateHUD();
 }
 function clearInput(){if(!isLocal()){remoteInput={x:0,y:0};return;}keys.clear();joystick.x=joystick.y=0;joystick.id=null;$('stick').style.transform='';}
 function showPause(){
   $('overlay').classList.remove('hidden');document.querySelector('.modal h1').textContent='歇一口气';
   document.querySelector('.modal h2').textContent=state.pauseReason||'第三次月潮后，所有人都要在船上。';
-  $('modal-description').textContent=players.length===2?'两个人共享船体与物资。暂停时，潮汐与落水罚时都会停止。':'船体没有维修，赶在下一轮涨潮前搭好防护。';
+  $('modal-description').textContent=players.length===2?'两个人共享船与金币。搬箱赚钱、做挡板护船，也要给自己留退路。':'船体没有维修，赶在下一轮涨潮前搭好防护。';
   $('intro-tips').style.display='none';
-  $('modal-help').innerHTML='木板 + 铁皮 → 挡浪板（箭头朝右）<br>木板 + 救生圈 → 浮台（地面保护或垫高船体）<br>空手靠近船体互动上船；每轮 40 秒，落水罚时 20 秒。';
+  $('modal-help').innerHTML='木板 + 铁皮 → 挡浪板（箭头朝右，每潮重建）<br>木板 + 救生圈 → 浮台（保人，存一件物品）<br>空手靠近船体互动上船；每轮 40 秒，落水罚时 20 秒。';
   $('start').textContent=netRole==='guest'?'等待房主继续':'继续布防 →';$('start').disabled=netRole==='guest'||netRole==='host'&&(!netConnected||remoteAway||localAway);updateControls();
 }
 function pause(reason){
@@ -173,11 +199,12 @@ function start(){
 function say(t){if(netRole==='host')sendNet({type:'notice',text:t});$('toast').textContent=t;$('toast').classList.add('show');toastTime=2;}
 function beep(freq,duration){if(muted||!isLocal())return;try{audio??=new(window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(freq,audio.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.75,audio.currentTime+duration);g.gain.setValueAtTime(.07,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+duration);}catch{}}
 function burst(x,y,color,n){for(let i=0;i<n;i++)particles.push({x,y,z:10,vx:(Math.random()-.5)*1.8,vy:(Math.random()-.5)*1.8,vz:30+Math.random()*35,life:.7+Math.random()*.5,color});}
-function updateHUD(){if(!isLocal())return;$('round').textContent=`潮汐 ${state.round} / 3`;$('health').textContent=`船体 ${shipParts().reduce((n,e)=>n+e.hp,0)}/12`;updateControls();}
+function updateHUD(){if(!isLocal())return;$('gold').textContent=`金币 ${goldAboard()}`;$('round').textContent=`潮汐 ${state.round} / 3`;$('health').textContent=`船体 ${shipParts().reduce((n,e)=>n+e.hp,0)}/12`;updateControls();}
 function catchWave(){
   if(player.aboard&&aboardPart()?.hp>0)return;
   player.aboard=null;
   if(state.mode!=='play'||player.respawnTime>0||!floodedAt(player.x,player.y))return;
+  if(player.held?.type==='gold'){state.goldLost+=GOLD_PER_CHEST;player.held=null;say('金币箱被浪冲走了！下次先放浮台或装船。');}
   player.respawnTime=WASH_PENALTY;player.washAge=0;player.walk=0;state.timesSwept++;clearInput();burst(player.x,player.y,'#d8f6ff',18);beep(130,.3);
 }
 function returnToShore(){
@@ -187,12 +214,13 @@ function returnToShore(){
 }
 function update(dt){
   clock+=dt;if(toastTime>0){toastTime-=dt;if(toastTime<=0)$('toast').classList.remove('show');}networkTick(dt);if(netRole==='guest'){updateTimer();updateControls();return;}if(state.mode!=='play')return;
+  markWetWalls();
   for(const p of players)withPlayer(p,()=>stepPlayer(dt,p.slot===1&&netRole==='host'?(clock-remoteAt<.3?remoteInput:{x:0,y:0}):movementInput()));
   for(const e of entities){e.flash=Math.max(0,(e.flash||0)-dt);if(e.job>0&&!floodedAt(e.x,e.y)){e.job-=dt;if(e.job<=1e-7){e.job=0;e.output=e.result;e.parts=[];burst(e.x,e.y,'#ffe799',9);beep(790,.08);}}}
   state.time-=dt;
   if(state.phase==='high'&&!state.swept&&state.time<=TIDE_TIMING.night/2)sweep();
   if(state.mode==='play'&&state.time<=1e-7){const overflow=Math.max(0,-state.time);changePhase();if(state.mode==='play')state.time-=overflow;}
-  for(const p of players)withPlayer(p,catchWave);
+  markWetWalls();washLooseGold();for(const p of players)withPlayer(p,catchWave);
   for(const p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;p.vz-=95*dt;p.life-=dt;}particles=particles.filter(p=>p.life>0);
   updateTimer();updateControls();
 }
@@ -256,8 +284,8 @@ function configureNetwork(role,send){
   reset();clearInput();$('overlay').classList.remove('hidden');
   document.querySelector('.modal h1').textContent='潮来搭去';
   document.querySelector('.modal h2').textContent=role==='solo'?'海不再接受任何东西。':'两个人，一起守住这艘船。';
-  $('modal-description').textContent=role==='solo'?'满月潮过后，三段船体都要幸存，而你要及时上船。':'共同收集材料、组合防护。第三轮潮后，两个人都要在船上。';
-  $('intro-tips').style.display='';$('modal-help').textContent='每轮 40 秒。木板 + 铁皮 / 救生圈；船体不能维修。';
+  $('modal-description').textContent=role==='solo'?'把金币箱搬上船。撑过三轮潮水，活着带走尽可能多的金币。':'一起搬金币、搭挡板。撑过三轮潮水，两个人都要及时上船。';
+  $('intro-tips').style.display='';$('modal-help').textContent='金币箱靠船互动装船；浮台可暂存。入水挡板退潮消失，船体不能维修。';
   $('start').textContent=role==='solo'?'单人开始 →':role==='host'?'等待队友加入':'等待房主开始';$('start').disabled=role!=='solo';
 }
 function connectionChanged(connected){
@@ -295,7 +323,7 @@ function stepPlayer(dt,input){
   const {x:vx,y:vy}=input,len=Math.hypot(vx,vy);
   if(!player.aboard&&player.respawnTime<=0&&len>.1){
     player.dir=Math.abs(vx)>Math.abs(vy)?(vx>0?1:3):(vy>0?2:0);
-    const speed=player.held&&['wall','raft'].includes(player.held.type)?2.7:3.2,nx=player.x+vx*speed*dt,ny=player.y+vy*speed*dt;
+    const speed=player.held&&['wall','raft','gold'].includes(player.held.type)?2.7:3.2,nx=player.x+vx*speed*dt,ny=player.y+vy*speed*dt;
     if(nx>=WORLD.minX&&nx<=WORLD.maxX&&!blocks(nx,player.y))player.x=nx;
     if(ny>=WORLD.minY&&ny<=WORLD.maxY&&!blocks(player.x,ny))player.y=ny;player.walk+=dt*13;
   }else player.walk=0;
@@ -336,6 +364,11 @@ function drawItem(type,x,y,s=1,dir=0){
     poly([[12,-9],[28,-17],[25,0]],type==='fish'?'#5d9eaa':'#b56d43');
     ellipse(-2,-8,21,10,type==='fish'?'#83bfbd':'#d99a53');ellipse(-14,-10,2.5,2.5,'#304b53');
     for(let i=0;i<3;i++)line(-4+i*7,-12,-7+i*7,-5,type==='fish'?'#c4e2ce':'#9d603f',2);
+  }else if(type==='gold'){
+    box(0,-2,48,27,24,'#67452e','#9d683d','#80512f');
+    for(const x of [-15,15])line(x,-28,x,-2,'#ffce61',5);
+    for(let i=0;i<5;i++)ellipse((i%3-1)*11,-23-Math.floor(i/3)*5,7,4,i%2?'#ffdf75':'#eeb83e');
+    rounded(-5,-8,10,9,2,'#ffe084');
   }else if(type==='wall'){
     ctx.save();if(dir%2)ctx.transform(.28,-.5,.15,1,0,0);
     line(-29,8,-29,-33,'#805e43',7);line(29,11,29,-30,'#805e43',7);
@@ -377,9 +410,9 @@ function label(t,x,y,color='#fff5d8'){
 }
 function drawEntity(e){
   const p=project(e.x,e.y,elevation(e.y));const x=p.x,y=p.y;
-  if(e.kind==='ship'){box(x,y,112,64,18,e.hp>0?'#c89a63':'#665c54','#486e73','#375c64');if(e.raised)drawItem('raft',x,y+8,1.3);for(let i=0;i<4-e.hp;i++)line(x-30+i*17,y-12,x-17+i*15,y+7,'#554b43',4);return;}
+  if(e.kind==='ship'){box(x,y,112,64,18,e.hp>0?'#c89a63':'#665c54','#486e73','#375c64');if(e.gold>0)drawItem('gold',x-24,y-16,.65);for(let i=0;i<4-e.hp;i++)line(x-30+i*17,y-12,x-17+i*15,y+7,'#554b43',4);return;}
   ellipse(x,y+4,26,11,'#7f80552c');
-  if(e.kind==='item'){drawItem(e.type,x,y+Math.sin(clock*2+e.x)*1.3,1.15,e.dir);return;}
+  if(e.kind==='item'){drawItem(e.type,x,y+Math.sin(clock*2+e.x)*1.3,1.15,e.dir);if(e.cargo)drawItem(e.cargo.type,x,y-18,.8);return;}
   if(e.kind==='bench'){
     box(x,y,71,38,25,'#bd8f5f','#936848','#a57850');box(x,y-27,78,43,7,'#f0cf97','#b68c59','#d5a770');
     for(let i=-1;i<2;i++)line(x-29+i*12,y-31+i*6,x+5+i*12,y-45+i*6,'#d5ad78',1.5);
@@ -405,8 +438,8 @@ function render(){
     if(state.mode==='play'){
       if(t&&clock<labelUntil){
         const p=view.project(t.x,t.y,t.kind==='item'?.85:1.8);
-        label(t.kind==='ship'?`${t.name} ${t.hp}/${t.maxHp}${t.raised?' · 已垫高':''}`:t.kind==='bench'?'工作台':t.type==='wall'?`挡浪板 ${t.hp}/${t.maxHp}`:NAMES[t.type],p.x,p.y);
-        if(t.kind==='ship'||t.type==='wall'){rounded(p.x-24,p.y+22,48,5,2,'#735749');rounded(p.x-24,p.y+22,48*t.hp/t.maxHp,5,2,t.hp<=1?'#e27e68':'#a0d59a');}
+        label(t.kind==='ship'?`${t.name} ${t.hp}/${t.maxHp} · 金币 ${t.gold||0}`:t.kind==='bench'?'工作台':t.type==='wall'?(t.spentRound?'挡浪板 · 退潮消失':'挡浪板 · 可挡一轮'):NAMES[t.type],p.x,p.y);
+        if(t.kind==='ship'){rounded(p.x-24,p.y+22,48,5,2,'#735749');rounded(p.x-24,p.y+22,48*t.hp/t.maxHp,5,2,t.hp<=1?'#e27e68':'#a0d59a');}
       }
       for(const e of entities)if(e.job>0){const bar=view.project(e.x,e.y,1.2);rounded(bar.x-23,bar.y-3,46,6,3,'#5a7766');rounded(bar.x-22,bar.y-2,44*(1-e.job/(e.kind==='bench'?3.5:5)),4,2,'#ffda82');}
     }

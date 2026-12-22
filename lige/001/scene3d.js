@@ -96,6 +96,11 @@ export function createCoast(canvas) {
       const tail=mesh(g,coneGeo,type==='fish'?'#4a97a9':'#ad6b43',[.31,.17,0],[.18,.2,.1]);tail.rotation.z=Math.PI/2;
       ball(g,'#294953',[-.24,.23,.1],[.028,.028,.028]);
       for(let i=0;i<3;i++){const slash=box(g,type==='fish'?'#b3dcd1':'#9e633d',[-.1+i*.12,.29,0],[.025,.018,.18]);slash.rotation.y=.4;}
+    }else if(type==='gold'){
+      box(g,'#9d6638',[0,.18,0],[.68,.35,.5]);box(g,'#603e28',[0,.37,0],[.56,.035,.39]);
+      for(const x of [-.24,.24])box(g,'#ffd263',[x,.22,0],[.065,.4,.53]);
+      box(g,'#f5c250',[0,.2,.27],[.13,.15,.05]);
+      for(let i=0;i<7;i++)cylinder(g,i%2?'#ffdf75':'#eeb83e',[(i%3-1)*.15,.4+Math.floor(i/3)*.045,(i%2-.5)*.12],[.105,.035,.105]);
     }else if(type==='wall'){
       for(const z of [-.37,.37])box(g,'#986f47',[0,.45,z],[.13,.9,.13]);
       box(g,'#85aaa9',[0,.47,0],[.09,.6,.9]);for(let i=0;i<7;i++)box(g,'#c8d6c7',[-.065,.48,-.36+i*.12],[.035,.54,.035]);box(g,'#e1b071',[0,.81,0],[.18,.12,1]);
@@ -103,6 +108,7 @@ export function createCoast(canvas) {
       for(const x of [-.3,.3])torus(g,'#e79163',[x,.13,0],.25,.08);
       for(let i=0;i<4;i++)box(g,i%2?'#dfb479':'#e9c58b',[(i-1.5)*.21,.26,0],[.19,.1,.82]);
       for(const z of [-.27,.27])box(g,'#f5e3b9',[0,.32,z],[.9,.03,.045]);
+      const cargo=group();cargo.position.y=.35;g.add(cargo);g.userData.cargo=cargo;
     }
     return g;
   }
@@ -149,8 +155,8 @@ export function createCoast(canvas) {
       const roof=box(g,'#e0a875',[0,1.74,-.16],[1.85,.14,1.6]);roof.rotation.z=.08;patches.push(roof);
       const lamp=ball(g,'#ffe5a1',[.63,1.28,.72],[.12,.17,.12]);lamp.material=new THREE.MeshBasicMaterial({color:'#ffe5a1'});patches.push(lamp);
     }
-    const floats=group();for(const x of [-.6,.6])for(const z of [-.55,.55])torus(floats,'#e99565',[x,.12,z],.24,.085);g.add(floats);
-    g.userData={hull,planks,cracks,patches,floats};return g;
+    const treasure=Array.from({length:3},(_,i)=>{const chest=prop('gold');chest.scale.setScalar(.6);chest.position.set((i-1)*.42,.58,-.38);g.add(chest);return chest;});
+    g.userData={hull,planks,cracks,patches,treasure};return g;
   }
   const playerModels=[0,1].map(slot=>{const m=character(false,slot);m.name=`player-${slot}`;m.scale.setScalar(1.18);m.visible=false;scene.add(m);return m;});
   const washRing=new THREE.Mesh(new THREE.RingGeometry(.45,.59,32),new THREE.MeshBasicMaterial({color:'#d8f6ff',transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));washRing.rotation.x=-Math.PI/2;scene.add(washRing);
@@ -204,12 +210,16 @@ export function createCoast(canvas) {
       const base=e.kind==='item'?1.2:e.kind==='ship'?1:1.13;m.scale.set(base/Math.sqrt(entrance),base*entrance,base/Math.sqrt(entrance));
       if(e.kind==='item'){
         m.position.y=e.placed?0:Math.sin(clock*2+e.x)*.025;
-        if(e.type==='wall')m.rotation.y=(1-(e.dir||0))*Math.PI/2;
+        if(e.type==='wall'){m.rotation.y=(1-(e.dir||0))*Math.PI/2;m.rotation.z=e.spentRound?.045:0;}
+        if(e.type==='raft'){
+          const signature=e.cargo?.type||'';
+          if(m.userData.signature!==signature){clearChildren(m.userData.cargo);if(signature){const cargo=prop(signature);cargo.scale.setScalar(.72);m.userData.cargo.add(cargo);}m.userData.signature=signature;}
+        }
       }else if(e.kind==='ship'){
-        const u=m.userData;u.floats.visible=e.raised;
+        const u=m.userData;u.treasure.forEach((chest,i)=>chest.visible=e.hp>0&&i<Math.ceil((e.gold||0)/10));
         u.planks.forEach((p,i)=>p.visible=i<2+e.hp);u.cracks.forEach((p,i)=>p.visible=i>=e.hp-1);u.patches.forEach(p=>p.visible=e.hp>=2);
         u.hull.material=mat(e.flash>0?'#d58f73':e.hp<=1?'#5b6868':'#487980');
-        m.position.y=e.hp<=0?-.22:e.raised?.12:0;m.position.y+=night*Math.sin(clock*1.8+e.id)*.025;
+        m.position.y=e.hp<=0?-.22:0;m.position.y+=night*Math.sin(clock*1.8+e.id)*.025;
         m.rotation.z=(4-e.hp)*.016+(e.flash>0?Math.sin(clock*35)*.04:0);
       }else{
         const signature=`${e.output||''}/${(e.parts||[]).join(',')}/${e.job>0}`;
@@ -236,7 +246,7 @@ export function createCoast(canvas) {
       const x=actor.x-washed*4,z=actor.y;
       const blend=parts.lastActor!==actor||Math.hypot(x-m.position.x,z-m.position.z)>2||washing?1:1-Math.exp(-24*dt);
       parts.lastActor=actor;m.position.x+=(x-m.position.x)*blend;m.position.z+=(z-m.position.z)*blend;
-      m.position.y=Math.abs(Math.sin(actor.walk))*.055+(deck?.hp>0?.57+(deck.raised?.12:0):0)-washed*.55;
+      m.position.y=Math.abs(Math.sin(actor.walk))*.055+(deck?.hp>0?.57:0)-washed*.55;
       m.visible=!washing||washed<1;m.rotation.z=-washed*.9;
       parts.body.scale.set(1-bounce*.35,1+bounce,1-bounce*.35);
       const desired=[Math.PI,Math.PI/2,0,-Math.PI/2][actor.dir];let delta=desired-m.rotation.y;delta=Math.atan2(Math.sin(delta),Math.cos(delta));m.rotation.y+=delta*Math.min(1,dt*15);
@@ -253,7 +263,6 @@ export function createCoast(canvas) {
     if(target&&state.mode==='play')mark(target.x,target.y,'#fff0ab',.4);
     if(player.held&&!washing&&!player.aboard&&state.mode==='play'){
       const [x,y]=placement,ok=x>=0&&y>=WORLD.minRow&&x<WORLD.cols&&y<=WORLD.maxRow&&!entities.some(e=>e.x===x&&e.y===y);mark(x,y,ok?'#168cff':'#e88476',.62);
-      if(player.held.type==='raft')for(const [dx,dy] of [[0,-1],[1,0],[0,1],[-1,0]])mark(x+dx,y+dy,'#168cff',.45);
       if(player.held.type==='wall'&&player.held.dir===1)for(let d=1;d<=3;d++)mark(x+d,y,'#168cff',.45);
     }
     renderer.render(scene,camera);

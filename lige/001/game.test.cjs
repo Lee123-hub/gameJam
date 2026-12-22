@@ -8,16 +8,16 @@ function boot({width=1280,height=760}={}){
   vm.createContext(sandbox);
   vm.runInContext(fs.readFileSync(__dirname+'/world.mjs','utf8').replace('export const WORLD=','window.TideWorld='),sandbox);
   vm.runInContext(fs.readFileSync(__dirname+'/tide.mjs','utf8').replace(/export /g,'')+';window.TideCycle=tideModel;window.TideTiming=TIDE_TIMING;',sandbox);
-  const api='reset,start,interact,drop,rotate,update,render,sweep,protectedAt,floodedAt,pause,keys,placement,blocks,actionInfo,project,inputVector,shipParts,boatReady,target,canReceive,finish,catchWave,exitSpot,configureNetwork,connectionChanged,receive,snapshot,withPlayer,action,presence,get players(){return players}';
+  const api='reset,start,interact,drop,rotate,update,render,sweep,protectedAt,floodedAt,pause,keys,placement,blocks,actionInfo,project,inputVector,shipParts,boatReady,target,canReceive,finish,catchWave,exitSpot,retireWalls,goldAboard,configureNetwork,connectionChanged,receive,snapshot,withPlayer,action,presence,get players(){return players}';
   const source=fs.readFileSync(__dirname+'/game.js','utf8').replace(/\}\)\(\);\s*$/,`globalThis.testGame={${api},get camera(){return {scale,ox,oy,width,height,portraitRotation}},get state(){return state},get player(){return player},get entities(){return entities},set entities(v){entities=v}};})();`);
   vm.runInContext(source,sandbox);sandbox.testGame.start();return {g:sandbox.testGame,events,nodes};
 }
 function advance(g,seconds){let left=seconds;while(left>1e-9){const dt=Math.min(.05,left);g.update(dt);left-=dt;}}
 function beside(g,e){g.player.aboard=null;g.player.x=e.x+1;g.player.y=e.y;g.player.dir=3;}
-function give(g,type,dir=1){g.player.held={kind:'item',type,dir,...(type==='wall'?{hp:4,maxHp:4}:{})};}
-function protectBoat(g){for(const p of g.shipParts())p.raised=true;}
+function give(g,type,dir=1){g.player.held={kind:'item',type,dir,...(type==='gold'?{value:10}:{})};}
+function protectBoat(g){for(const p of g.shipParts())if(!g.entities.some(e=>e.type==='wall'&&e.x===2&&e.y===p.y))g.entities.push({kind:'item',type:'wall',x:2,y:p.y,placed:true,dir:1});}
 function removeLoose(g){g.entities=g.entities.filter(e=>e.kind!=='item');}
-function board(g){removeLoose(g);beside(g,g.shipParts()[1]);g.player.held=null;g.interact();assert.equal(g.player.aboard,2);}
+function board(g){g.entities=g.entities.filter(e=>e.kind!=='item'||e.placed);beside(g,g.shipParts()[1]);g.player.held=null;g.interact();assert.equal(g.player.aboard,2);}
 test('initial game is solo defense with three independent sections and no food or repair',()=>{
   const {g}=boot();assert.equal(g.shipParts().length,3);assert.ok(g.shipParts().every(p=>p.hp===4));
   assert.ok(!g.entities.some(e=>['buddy','stove'].includes(e.kind)||['fish','meal'].includes(e.type)));
@@ -27,21 +27,21 @@ test('pickup, two crafting recipes, timed output and invalid ingredients',()=>{
   for(const [second,result]of [['metal','wall'],['ring','raft']]){
     const {g}=boot(),wood=g.entities.find(e=>e.type==='wood'),bench=g.entities[0];beside(g,wood);g.interact();assert.equal(g.player.held.type,'wood');
     beside(g,bench);g.interact();assert.equal(bench.parts[0],'wood');give(g,second);g.interact();assert.ok(bench.job>0);advance(g,3.5);assert.equal(bench.output,result);
-    g.interact();assert.equal(g.player.held.type,result);if(result==='wall')assert.equal(g.player.held.hp,4);
+    g.interact();assert.equal(g.player.held.type,result);if(result==='wall')assert.equal(g.player.held.spentRound,undefined);
   }
   const {g}=boot(),bench=g.entities[0];beside(g,bench);give(g,'metal');g.interact();give(g,'ring');assert.equal(g.canReceive(bench,g.player.held),false);assert.equal(bench.parts.length,1);
 });
-test('one interaction key drops away from receivers and installs a raft without healing',()=>{
+test('one interaction key drops items; rafts cannot raise or repair a ship',()=>{
   const {g}=boot();g.player.x=6;g.player.y=8;g.player.dir=2;give(g,'wood');g.interact();assert.equal(g.player.held,null);assert.ok(g.entities.some(e=>e.type==='wood'&&e.x===6&&e.y===9));
-  const part=g.shipParts()[1];part.hp=1;beside(g,part);give(g,'raft');assert.equal(g.actionInfo().label,'垫高船舱');g.interact();assert.ok(part.raised);assert.equal(part.hp,1);assert.equal(g.player.held,null);
+  const part=g.shipParts()[1];part.hp=1;beside(g,part);give(g,'raft');assert.equal(g.canReceive(part,g.player.held),false);g.interact();assert.equal(part.hp,1);assert.equal(part.raised,undefined);assert.ok(g.player.held);
 });
-test('placing, rotating and moving a damaged barrier preserves durability',()=>{
-  const {g}=boot();removeLoose(g);g.player.x=2;g.player.y=8;g.player.dir=2;give(g,'wall');g.player.held.hp=2;g.rotate();assert.equal(g.player.held.dir,2);g.rotate();g.rotate();g.rotate();g.drop();
-  const wall=g.entities.find(e=>e.type==='wall');assert.equal(wall.hp,2);beside(g,wall);g.interact();assert.equal(g.player.held.hp,2);
+test('rotating and moving a wet barrier cannot refresh its lifetime',()=>{
+  const {g}=boot();removeLoose(g);g.player.x=2;g.player.y=8;g.player.dir=2;give(g,'wall');g.player.held.spentRound=1;g.rotate();assert.equal(g.player.held.dir,2);g.rotate();g.rotate();g.rotate();g.drop();
+  const wall=g.entities.find(e=>e.type==='wall');assert.equal(wall.spentRound,1);beside(g,wall);g.interact();assert.equal(g.player.held.spentRound,1);g.retireWalls();assert.equal(g.player.held,null);
 });
 test('raft is walkable and barriers only protect the shoreward direction',()=>{
   const {g}=boot();g.entities.push({kind:'item',type:'wall',x:1,y:8,dir:1,hp:4,placed:true},{kind:'item',type:'raft',x:5,y:8,placed:true});
-  assert.ok(g.protectedAt(4,8));assert.ok(!g.protectedAt(1,8));assert.ok(g.protectedAt(5,7));assert.ok(!g.blocks(5,8));
+  assert.ok(g.protectedAt(4,8));assert.ok(!g.protectedAt(1,8));assert.ok(g.protectedAt(5,8));assert.ok(!g.protectedAt(5,7));assert.ok(!g.blocks(5,8));
   g.entities.find(e=>e.type==='wall').dir=3;assert.ok(!g.protectedAt(3,8));
 });
 test('all waves flood the same beach and moon strength increases damage',async()=>{
@@ -50,21 +50,22 @@ test('all waves flood the same beach and moon strength increases damage',async()
   const {g}=boot();g.state.phase='high';g.state.time=5;assert.ok(g.floodedAt(8,8));assert.ok(!g.floodedAt(9,8));
 });
 test('ship segments take independent damage once per wave and cannot regenerate',()=>{
-  const {g}=boot(),parts=g.shipParts();parts[0].raised=true;
+  const {g}=boot(),parts=g.shipParts();g.entities.push({kind:"item",type:"wall",x:2,y:0,dir:1,placed:true});
   g.entities.push({kind:'item',type:'wall',x:2,y:2,dir:1,hp:4,placed:true});g.state.round=2;g.sweep();
   assert.deepEqual(Array.from(parts,p=>p.hp),[4,4,2]);const hp=parts[2].hp;g.sweep();assert.equal(parts[2].hp,hp);advance(g,2);assert.equal(parts[2].hp,hp);
 });
-test('a wall that breaks absorbs that impact, then its protection disappears',()=>{
-  const {g}=boot(),part=g.shipParts()[0];const wall={kind:'item',type:'wall',x:2,y:0,dir:1,hp:1,placed:true};g.entities.push(wall);g.state.round=3;g.sweep();
-  assert.equal(part.hp,4);assert.ok(!g.entities.includes(wall));assert.ok(!g.protectedAt(4,0));
+test('barriers hold through the whole night and disappear only after the tide recedes',()=>{
+  const {g}=boot(),part=g.shipParts()[0];const wall={kind:'item',type:'wall',x:2,y:0,dir:1,placed:true};g.entities.push(wall);g.state.round=3;g.state.phase='high';g.state.time=5;g.player.x=3;g.player.y=0;g.sweep();
+  assert.equal(part.hp,4);assert.ok(g.entities.includes(wall));assert.ok(g.protectedAt(4,0));assert.equal(wall.spentRound,3);
+  advance(g,4);assert.equal(g.player.respawnTime,0);assert.ok(g.entities.includes(wall));advance(g,1);assert.ok(!g.entities.includes(wall));assert.ok(!g.protectedAt(4,0));
 });
 test('loose supplies wash away while floating and sheltered supplies survive',()=>{
-  const {g}=boot();removeLoose(g);g.entities.push({kind:'item',type:'raft',x:6,y:8,placed:true},{kind:'item',type:'wood',x:7,y:8},{kind:'item',type:'metal',x:8,y:10},{kind:'item',type:'ring',x:9,y:10});g.sweep();
+  const {g}=boot();removeLoose(g);g.entities.push({kind:'item',type:'raft',x:6,y:8,placed:true,cargo:{kind:'item',type:'wood'}},{kind:'item',type:'metal',x:8,y:10},{kind:'item',type:'ring',x:9,y:10});g.sweep();
   assert.equal(g.state.saved,1);assert.equal(g.state.washed,1);assert.ok(g.entities.some(e=>e.type==='ring'));
 });
-test('workbench pauses when flooded and resumes under a floating platform',()=>{
+test('workbench pauses when flooded and resumes behind a barrier',()=>{
   const {g}=boot(),bench=g.entities[0];bench.job=3;bench.result='wall';bench.parts=['wood','metal'];g.state.phase='high';g.state.time=5;g.state.swept=true;g.player.x=9;
-  g.update(.1);assert.equal(bench.job,3);g.entities.push({kind:'item',type:'raft',x:8,y:2,placed:true});g.update(.1);assert.ok(bench.job<3);
+  g.update(.1);assert.equal(bench.job,3);g.entities.push({kind:'item',type:'wall',x:5,y:2,dir:1,placed:true});g.update(.1);assert.ok(bench.job<3);
 });
 test('player is safe on a raft, behind a working barrier and aboard a living section',()=>{
   for(const type of ['raft','wall']){const {g}=boot();g.player.x=6;g.player.y=8;g.state.phase='high';g.state.time=5;g.state.swept=true;g.entities.push({kind:'item',type,x:type==='wall'?4:6,y:8,dir:1,hp:4,placed:true});g.update(.1);assert.equal(g.player.respawnTime,0);}
@@ -87,17 +88,17 @@ test('board, stay aboard, and disembark with the shared action button',()=>{
 });
 test('three 40-second rounds win only when all sections survive and player is aboard',()=>{
   const {g}=boot();protectBoat(g);board(g);
-  for(let r=1;r<=3;r++){assert.equal(g.state.round,r);advance(g,30);assert.equal(g.state.phase,'high');advance(g,10);}
+  for(let r=1;r<=3;r++){assert.equal(g.state.round,r);protectBoat(g);advance(g,30);assert.equal(g.state.phase,'high');advance(g,10);}
   assert.equal(g.state.mode,'end');assert.equal(g.state.won,true);assert.ok(g.shipParts().every(e=>e.hp===4));
   g.start();assert.equal(g.state.mode,'play');assert.equal(g.player.aboard,null);assert.equal(g.player.respawnTime,0);assert.equal(g.state.time,30);
 });
 test('a destroyed section loses immediately and intact boat without player also loses',()=>{
   const first=boot().g;first.player.x=9;advance(first,115);assert.equal(first.state.mode,'end');assert.equal(first.state.won,false);assert.ok(first.shipParts().some(p=>p.hp===0));
-  const second=boot().g;protectBoat(second);second.player.x=9;advance(second,120);assert.equal(second.state.mode,'end');assert.equal(second.state.won,false);
+  const second=boot().g;second.player.x=9;for(let r=0;r<3;r++){protectBoat(second);advance(second,40);}assert.equal(second.state.mode,'end');assert.equal(second.state.won,false);
 });
 test('end during rescue cannot revive player; restart clears all previous construction',()=>{
   const {g}=boot();g.state.round=3;g.state.phase='high';g.state.time=5;g.shipParts()[0].hp=1;g.player.x=1;g.player.y=8;g.update(.01);assert.equal(g.state.mode,'end');const wait=g.player.respawnTime;advance(g,25);assert.equal(g.player.respawnTime,wait);
-  g.start();assert.ok(g.shipParts().every(e=>e.hp===4&&!e.raised));assert.equal(g.state.timesSwept,0);
+  g.start();assert.ok(g.shipParts().every(e=>e.hp===4&&!e.gold));assert.equal(g.state.timesSwept,0);
 });
 test('world expansion, invalid placement and camera limits remain aligned',async()=>{
   const {WORLD}=await import('./world.mjs');
@@ -152,11 +153,11 @@ test('guest can deliver materials, craft and rotate; host input is not cleared b
   Object.assign(p,{x:5,y:2,dir:3,held:null});h.keys.add('w');h.receive({type:'input',seq:104,move:{x:0,y:0},action:'interact'});assert.equal(p.aboard,2);assert.ok(h.keys.has('w'));
 });
 test('disconnect and background pause both peers; reconnect preserves construction and resumes by host',()=>{
-  const {host:h,guest:g}=coop();h.shipParts()[0].hp=2;h.shipParts()[1].raised=true;
+  const {host:h,guest:g}=coop();h.shipParts()[0].hp=2;h.shipParts()[1].gold=20;
   h.presence(true);assert.equal(g.state.mode,'pause');const time=h.state.time;advance(h,3);assert.equal(h.state.time,time);h.start();assert.equal(h.state.mode,'pause');
   h.presence(false);h.start();assert.equal(g.state.mode,'play');g.presence(true);h.start();assert.equal(h.state.mode,'pause');
   g.presence(false);h.connectionChanged(false);g.connectionChanged(false);h.start();assert.equal(h.state.mode,'pause');
-  g.connectionChanged(true);h.connectionChanged(true);h.start();assert.equal(g.state.mode,'play');assert.equal(g.shipParts()[0].hp,2);assert.ok(g.shipParts()[1].raised);
+  g.connectionChanged(true);h.connectionChanged(true);h.start();assert.equal(g.state.mode,'play');assert.equal(g.shipParts()[0].hp,2);assert.equal(g.shipParts()[1].gold,20);
 });
 test('each player has an independent wash penalty and both must board to win; host restarts both',()=>{
   const {host:h,guest:g}=coop();protectBoat(h);Object.assign(h.player,{x:9,y:2});Object.assign(h.players[1],{x:0,y:2});
@@ -164,7 +165,7 @@ test('each player has an independent wash penalty and both must board to win; ho
   h.state.phase='low';h.state.time=30;advance(h,20);assert.equal(h.players[1].respawnTime,0);
   h.player.aboard=2;h.finish();assert.equal(h.state.won,false);h.update(.05);assert.equal(g.state.mode,'end');
   h.start();assert.equal(g.state.mode,'play');assert.equal(g.shipParts()[0].hp,4);assert.equal(g.player.aboard,null);
-  protectBoat(h);for(const p of h.players){p.aboard=2;p.x=4;p.y=2;}advance(h,120);h.update(.05);assert.equal(h.state.won,true);assert.equal(g.state.won,true);
+  protectBoat(h);for(const p of h.players){p.aboard=2;p.x=4;p.y=2;}for(let r=0;r<3;r++){protectBoat(h);advance(h,40);}h.update(.05);assert.equal(h.state.won,true);assert.equal(g.state.won,true);
 });
 test('snapshots preserve object identity and ignore stale packets; invalid guest movement is rejected',()=>{
   const {host:h,guest:g}=coop();const actor=g.player,ship=g.shipParts()[0],old=JSON.parse(JSON.stringify(h.snapshot()));
@@ -172,4 +173,53 @@ test('snapshots preserve object identity and ignore stale packets; invalid guest
   g.receive(old);assert.equal(ship.hp,1);const x=h.players[1].x;
   h.receive({type:'input',seq:100,move:{x:NaN,y:0}});h.update(.05);assert.equal(h.players[1].x,x);
   h.receive({type:'input',seq:101,move:{x:1000,y:0}});h.update(.05);assert.ok(h.players[1].x-x<=.160001);
+});
+
+
+test('three treasure boxes arrive per round, occupy a hand and load into individual ship sections',()=>{
+  const {g,nodes}=boot();assert.equal(g.entities.filter(e=>e.type==='gold').length,3);removeLoose(g);
+  const bow=g.shipParts()[0];bow.hp=2;beside(g,bow);give(g,'gold');assert.equal(g.actionInfo().label,'装船 +10 金币');g.interact();
+  assert.equal(bow.gold,10);assert.equal(bow.hp,2);assert.equal(g.player.held,null);assert.equal(g.player.aboard,null);assert.equal(nodes.get('gold').textContent,'金币 10');
+  g.interact();assert.equal(g.player.aboard,1);assert.equal(bow.gold,10);
+  g.state.phase='high';g.state.time=.01;g.state.swept=true;g.update(.02);assert.equal(g.entities.filter(e=>e.type==='gold').length,3);
+  g.start();assert.equal(g.goldAboard(),0);assert.equal(g.state.goldLost,0);assert.equal(g.state.stars,0);
+});
+test('raft stores exactly one loose item, protects it through the flood and does not bank gold',()=>{
+  const {g}=boot();removeLoose(g);const raft={kind:'item',type:'raft',x:6,y:8,placed:true};g.entities.push(raft);beside(g,raft);give(g,'gold');g.interact();
+  assert.equal(raft.cargo.type,'gold');assert.equal(g.player.held,null);assert.equal(g.goldAboard(),0);
+  give(g,'wood');assert.equal(g.canReceive(raft,g.player.held),false);g.player.held=null;g.player.x=6;g.player.y=8;g.state.phase='high';g.state.time=5;g.update(.05);
+  assert.equal(g.player.respawnTime,0);assert.equal(g.state.goldLost,0);assert.equal(raft.cargo.type,'gold');
+  g.state.phase='low';beside(g,raft);g.interact();assert.equal(g.player.held.type,'gold');assert.equal(raft.cargo,null);
+  beside(g,g.shipParts()[2]);g.interact();assert.equal(g.goldAboard(),10);assert.equal(g.shipParts()[2].gold,10);
+});
+test('gold washes away as water reaches it, including boxes dropped after the wave peak',()=>{
+  const {g}=boot();removeLoose(g);g.player.x=9;g.entities.push({kind:'item',type:'gold',x:1,y:8},{kind:'item',type:'gold',x:9,y:8});
+  g.state.phase='high';g.state.time=9;g.state.swept=true;g.update(.05);assert.equal(g.state.goldLost,10);assert.equal(g.entities.filter(e=>e.type==='gold').length,1);
+  g.entities.push({kind:'item',type:'gold',x:2,y:8});g.state.time=4;g.update(.05);assert.equal(g.state.goldLost,20);assert.equal(g.entities.filter(e=>e.type==='gold').length,1);
+});
+test('being swept loses carried treasure but preserves ordinary building materials',()=>{
+  for(const type of ['gold','wood']){const {g}=boot();removeLoose(g);give(g,type);g.player.x=0;g.player.y=8;g.state.phase='high';g.state.time=5;g.state.swept=true;g.update(.05);
+    assert.equal(g.player.respawnTime,20);assert.equal(g.state.goldLost,type==='gold'?10:0);assert.equal(g.player.held?.type,type==='gold'?undefined:'wood');}
+});
+test('rafts never shield ship sections; destruction removes only that section cargo before failure',()=>{
+  const {g}=boot();removeLoose(g);const [bow,cabin]=g.shipParts();bow.hp=1;bow.gold=20;cabin.gold=10;
+  g.entities.push({kind:'item',type:'raft',x:bow.x,y:bow.y,placed:true});assert.equal(g.protectedAt(bow.x,bow.y,true),false);
+  g.sweep();assert.equal(bow.hp,0);assert.equal(bow.gold,0);assert.equal(cabin.gold,10);assert.equal(g.state.goldLost,20);assert.equal(g.state.won,false);assert.equal(g.state.escapedGold,0);
+});
+test('star rewards require everyone alive aboard and count shipped gold only',()=>{
+  for(const [gold,stars]of [[0,0],[20,0],[30,1],[60,2],[90,3]]){const {host:h,guest:g}=coop();h.shipParts()[0].gold=gold;for(const p of h.players)p.aboard=2;
+    give(h,'gold');h.finish();h.update(.05);assert.equal(h.state.escapedGold,gold);assert.equal(h.state.stars,stars);assert.equal(g.state.escapedGold,gold);assert.equal(g.state.stars,stars);}
+  const {host:h}=coop();h.shipParts()[0].gold=90;h.player.aboard=1;h.finish();assert.equal(h.state.won,false);assert.equal(h.state.escapedGold,0);assert.equal(h.state.stars,0);
+});
+test('two guests actions cannot duplicate deposited gold; bank and raft cargo survive reconnect',()=>{
+  const {host:h,guest:g}=coop();removeLoose(h);Object.assign(h.players[1],{x:5,y:0,dir:3,held:{kind:'item',type:'gold'}});
+  const packet={type:'input',seq:100,move:{x:0,y:0},action:'interact'};h.receive(packet);h.receive(packet);assert.equal(h.shipParts()[0].gold,10);assert.equal(g.shipParts()[0].gold,10);
+  const raft={kind:'item',type:'raft',x:7,y:8,placed:true,cargo:{kind:'item',type:'gold'}};h.entities.push(raft);h.update(.05);
+  h.connectionChanged(false);g.connectionChanged(false);g.connectionChanged(true);h.connectionChanged(true);
+  assert.equal(g.goldAboard(),10);assert.equal(g.entities.find(e=>e.type==='raft').cargo.type,'gold');assert.equal(h.state.mode,'pause');
+});
+test('dry reserves survive while walls used in water must be rebuilt every round',()=>{
+  const {g}=boot();removeLoose(g);g.player.x=9;const reserve={kind:'item',type:'wall',x:9,y:8,dir:1,placed:true};g.entities.push(reserve);give(g,'wall');protectBoat(g);
+  advance(g,40);assert.ok(g.entities.includes(reserve));assert.ok(g.player.held);assert.equal(g.entities.filter(e=>e.type==='wall'&&e.x===2).length,0);
+  protectBoat(g);advance(g,40);assert.ok(g.shipParts().every(e=>e.hp===4));assert.equal(g.entities.filter(e=>e.type==='wall'&&e.x===2).length,0);
 });

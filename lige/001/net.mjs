@@ -1,6 +1,6 @@
 // Only connection metadata goes through PeerServer; game data uses WebRTC.
-export const PROTOCOL='tide-coop-11';
-const PREFIX='lige-tide-11-',ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const PROTOCOL='tide-coop-12';
+const PREFIX='lige-tide-12-',ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function normalizeCode(value){return String(value||'').trim().toUpperCase().replace(/[\s-]/g,'');}
 export function validCode(value){return /^[A-HJ-NP-Z2-9]{8}$/.test(value);}
 export function roomCode(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return Array.from(bytes,b=>ALPHABET[b%32]).join('');}
