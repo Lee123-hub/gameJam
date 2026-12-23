@@ -9,7 +9,11 @@ import { run } from './jam.mjs'
 
 const open = Date.parse('2026-12-21T08:00:00+08:00')
 const deadline = Date.parse('2026-12-26T18:00:00+08:00')
-const next = Date.parse('2026-12-28T08:00:00+08:00')
+const restMonday = Date.parse('2026-12-28T08:00:00+08:00')
+const restSaturday = Date.parse('2027-01-02T18:00:00+08:00')
+const next = Date.parse('2027-01-04T08:00:00+08:00')
+const nextDeadline = Date.parse('2027-01-09T18:00:00+08:00')
+const third = Date.parse('2027-01-18T08:00:00+08:00')
 const read = path => readFileSync(path, 'utf8')
 const metadata = id => JSON.parse(read('themes/' + id + '.json'))
 
@@ -40,17 +44,25 @@ function project(t) {
   return { git, commit }
 }
 
-test('UTC+8 boundaries and total hours', () => {
+test('two-week cycle keeps the 130-hour deadline and skips the rest week across New Year', () => {
   assert.deepEqual(Jam.windowAt(open), {start:open, end:deadline, next})
+  assert.deepEqual(Jam.windowAt(next), {start:next, end:nextDeadline, next:third})
   assert.equal(Jam.state(open - 1, []).target, open)
   assert.equal(Jam.state(open + 5000, []).target, open)
   const round = { start: new Date(open), end: new Date(deadline), number:1 }
   assert.equal(Jam.state(open, [round]).playing, true)
-  assert.equal(Jam.state(deadline, [round]).target, next)
+  assert.equal(Jam.state(deadline - 1, [round]).playing, true)
+  const waiting = { number: 2, target: next, playing: false }
+  assert.deepEqual(Jam.state(deadline, [round]), waiting)
+  round.closed = true
+  for (const now of [deadline, restMonday, restSaturday, next - 1, next + 5000]) {
+    assert.deepEqual(Jam.state(now, [round]), waiting)
+  }
   assert.equal(Jam.clock(deadline - open), '130:00:00')
   assert.equal(Jam.clock(59_999), '00:01:00')
   assert.equal(Jam.clock(-1), '00:00:00')
-  assert.equal(Jam.clock(next - deadline), '38:00:00')
+  assert.equal(Jam.clock(next - deadline), '206:00:00')
+  assert.equal(Jam.clock(next - restMonday), '168:00:00')
 })
 
 test('open only once, publish cutoff snapshot and retain previous games', t => {
@@ -85,13 +97,18 @@ test('open only once, publish cutoff snapshot and retain previous games', t => {
   assert.equal(read('themes/001/sanjin/index.html'),'<title>飞呀</title><canvas></canvas>')
   assert.deepEqual([...readFileSync('themes/001/sanjin/assets/飞 翔.bin')], [0,255,42])
   assert.equal(existsSync('themes/001/lige'), false)
-  assert.match(read('AGENTS.md'), /主题生成中/)
+  assert.match(read('AGENTS.md'), /第 002 期主题生成中，预计 2027-01-04 08:00/)
   commit(deadline + 601000)
   run('close', deadline + 602000)
+  run('open', restMonday, '休赛周不出题')
+  run('close', restSaturday)
+  run('open', next - 1)
   assert.equal(git('status','--porcelain'), '')
   assert.throws(() => run('open', next, result.theme), /不重复/)
   run('open', next)
   assert.equal(metadata('002').number, 2)
+  assert.equal(metadata('002').start, new Date(next).toISOString())
+  assert.equal(metadata('002').end, new Date(nextDeadline).toISOString())
   assert.notEqual(metadata('002').theme, result.theme)
   assert.deepEqual(metadata('001'), result)
   assert.equal(read('sanjin/002/index.html'), '')

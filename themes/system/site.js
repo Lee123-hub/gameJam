@@ -63,6 +63,9 @@ function showPage() {
   const [day, time] = Jam.china(current.target).split(' ')
   el('date').textContent = day.replaceAll('-', '.') + (current.playing ? ' 周六 ' : ' 周一 ') + time
   el('date').dateTime = new Date(current.target).toISOString()
+  const nextTopic = current.playing ? Jam.windowAt(Date.parse(current.round.start)).next : current.target
+  el('next-topic').textContent = Jam.china(nextTopic)
+  el('next-topic').dateTime = new Date(nextTopic).toISOString()
   el('path').textContent = '<成员名>/' + id + '/index.html'
   Pixels.logo(el('logo'))
   el('icon').href = el('logo').toDataURL()

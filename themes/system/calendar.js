@@ -2,12 +2,12 @@
 const Jam = (() => {
   const members = ['jiange', 'sanjin', 'huzi', 'afa', 'meijie', 'lige']
   const hour = 3_600_000
-  const week = 168 * hour
+  const cycle = 14 * 24 * hour
   const first = Date.parse('2026-12-21T08:00:00+08:00')
   const number = n => String(n).padStart(3, '0')
   function windowAt(now) {
-    const start = first + Math.floor((now - first) / week) * week
-    return { start, end: start + 130 * hour, next: start + week }
+    const start = first + Math.floor((now - first) / cycle) * cycle
+    return { start, end: start + 130 * hour, next: start + cycle }
   }
   function clock(ms) {
     const s = Math.max(0, Math.ceil(ms / 1000))
