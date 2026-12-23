@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#fff9e9">
-  <meta name="description" content="六个人的每周 Web Game Jam。周一早八点公布新主题，周六晚六点一起玩。">
-  <title>Game Jam · 每周游戏挑战</title>
+  <meta name="description" content="六人 Web Game Jam，每两周一期。周一 08:00 公布主题，当周六 18:00 收集作品，接下来一周休赛。">
+  <title>Game Jam · 双周游戏挑战</title>
   <link id="icon" rel="icon" href="data:,">
   <link rel="stylesheet" href="themes/system/site.css">
   <script id="rounds" type="application/json">[{"number":1,"theme":"月亮正在退货","start":"2026-12-21T00:00:00.000Z","end":"2026-12-26T10:00:00.000Z","closed":false,"games":[]}]</script>
@@ -28,7 +28,7 @@
     <section class="sky" aria-labelledby="topic">
       <canvas id="scene" aria-hidden="true"></canvas>
       <div class="wrap intro">
-        <div class="issue"><span id="round"></span><span id="phase"></span></div>
+        <div class="issue"><span id="round"></span><span id="phase"></span><span>· 每两周一期</span></div>
         <h1><span id="topic"></span><span id="dots" aria-hidden="true"><i></i><i></i><i></i></span></h1>
         <div id="counter-label"></div>
         <div class="timer" role="timer" aria-labelledby="counter-label"><canvas id="clock" aria-hidden="true"></canvas><span class="sr" id="time"></span></div>
@@ -56,12 +56,13 @@
       <form method="dialog"><button aria-label="关闭指南" autofocus><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor"><path d="M208.49,191.51a12,12,0,0,1-17,17L128,145,64.49,208.49a12,12,0,0,1-17-17L111,128,47.51,64.49a12,12,0,0,1,17-17L128,111l63.51-63.52a12,12,0,0,1,17,17L145,128Z"/></svg></button></form>
     </div>
     <h3>周一 08:00 领题</h3>
-    <p>同步仓库的 main 分支。告诉开发助手你是哪位成员，它会在这份本地仓库里记住你的选择。</p>
+    <p>每两周一期。先同步 main 分支，再告诉开发助手你的成员名，它会在本地仓库记住你的选择。</p>
     <h3>用 130 小时做一款 Web 游戏</h3>
     <p>手机、电脑任选。把游戏和资源放在同一期目录，入口填写游戏名，资源使用相对路径。</p>
     <code id="path"></code>
-    <h3>周六 18:00 截止</h3>
-    <p>请提前将作品合入 main。截止后，去「往期作品」选择期数，点击作品就能在新标签页试玩。</p>
+    <h3>当周六 18:00 收集作品</h3>
+    <p>请在截止前将作品合入 main。接下来一周休赛，你可以去「往期作品」试玩。</p>
+    <p>下次出题 · <time id="next-topic"></time></p>
     <small>所有时间均为北京时间（UTC+8）</small>
   </dialog>
   <noscript>请启用 JavaScript 查看本期主题、倒计时和游戏。</noscript>
