@@ -4,7 +4,7 @@
 <style>
 *{box-sizing:border-box} body{margin:0;background:#19151a;color:#f8e6b8;overflow:hidden;user-select:none;font-family:system-ui}
 main{position:fixed;inset:0;display:grid;place-items:center}canvas{width:min(100vw,177.77778vh);height:min(100vh,56.25vw);outline:0;display:block;touch-action:none}
-</style></head><body><main><canvas id="screen" width="1280" height="720" tabindex="0" aria-label="退货勇者。电脑键盘操作。左右移动，空格跳跃，J 挥剑，K 翻滚，E 签收，R 退货，Tab 图鉴，Esc 暂停。">请在支持 WebGL 的电脑浏览器中游玩。</canvas></main>
+</style></head><body><main><canvas id="screen" width="1280" height="720" tabindex="0" aria-label="退货勇者。A 和 D 移动，S 翻滚，空格跳跃，F 调查。J 挥剑，K 签收，L 退货。U 轮换，I 换货，O 单退。Tab 手册，Esc 暂停。">请在支持 WebGL 的电脑浏览器中游玩。</canvas></main>
 <script>/* Three.js r174
 The MIT License
 
@@ -4159,7 +4159,7 @@ function hero(o={},big=false){
 const stoneCache=new WeakMap()
 function heroMotion(p){
  let a=p.slash?clamp((.21-p.slash)/.144):0
- const pose={wings:wingPose(p),phase:p.steps,load:p.bag.length,col:colors[p.bag[0]?.i],run:p.on?clamp(abs(p.vx)/300):0,air:!p.on,roll:p.roll/.285,attack:p.slash?max(.001,p.combo===2?1-a:a):0,aim:p.cast||p.catch||keys.KeyE||p.receipt&&clock-p.receipt.at<.43,mood:faceMood(p),pain:p.hurt>0,stagger:p.reaction?-.14*flinch(p)*p.reaction.side*p.dir:0}
+ const pose={wings:wingPose(p),phase:p.steps,load:p.bag.length,col:colors[p.bag[0]?.i],run:p.on?clamp(abs(p.vx)/300):0,air:!p.on,roll:p.roll/.285,attack:p.slash?max(.001,p.combo===2?1-a:a):0,aim:p.cast||p.catch||keys.KeyK||p.receipt&&clock-p.receipt.at<.43,mood:faceMood(p),pain:p.hurt>0,stagger:p.reaction?-.14*flinch(p)*p.reaction.side*p.dir:0}
  if(p.cast&&p.castKind&&!p.slash&&!p.hurt&&!p.stone){
   const up=['meteor','rain','ultimate','float','snow'].includes(p.castKind)
   const u=1-p.cast/.29,thrust=(1-ramp(u,.12,.78))*(reduced?.55:1)
@@ -5091,7 +5091,7 @@ function faceMood(p){
  if(p.slash)return 'angry'
  if(p.caught>.37)return 'focus'
  if(p.caught>.08)return 'proud'
- if(p.catch||keys.KeyE)return 'focus'
+ if(p.catch||keys.KeyK)return 'focus'
  return 'smile'
 }
 function flinch(o){
@@ -5201,7 +5201,7 @@ function paperFlight(f,p){
 }
 function parcelPose(p){
  const t=p.receipt?clock-p.receipt.at:10
- const active=(p.catch||keys.KeyE)&&!p.slash&&!p.cast&&!p.roll&&!p.hurt&&p.bag.length<4
+ const active=(p.catch||keys.KeyK)&&!p.slash&&!p.cast&&!p.roll&&!p.hurt&&p.bag.length<4
  if(p.stone||(!active&&t>.62))return
  let {x,y}=receiptSpot(p)
  const ready=active?ramp(t,.448,.613):0
@@ -6260,7 +6260,7 @@ const secondAfter=[
  [2,'阿月，你听见了吗？是我的脚步声！'],
  [0,'哈哈 听到了，两只耳朵都听到了。三年了，欢迎回到地面，莉娅。'],
  [2,'从天上看，这条路就一条细线。原来路边还长着这么小的花。'],
- [5,'魔王之翼已签收。跳起后再按一次空格可二段跳，空中按 K 可冲刺。','wingSkill'],
+ [5,'魔王之翼已签收。跳起后再按一次空格可二段跳，空中按 S 可冲刺。','wingSkill'],
  [2,'还差魔王之眼，对吧？我画地图时见过一片森林，里面的人全变成了石像。'],
  [0,'那就去那儿。要我捎你一程吗？'],
  [2,'不用，不用，你先过去吧，我想慢慢地走路。']
@@ -6324,11 +6324,11 @@ const finale=[[1,'来啊，杀了我。然后，你就知道我这一百年在�
 
 const restockSeconds=60,signHoldSeconds=2,sealReach=650
 const roadTalk=[
- {1:[[0,'刚才那扇门还得猜谜。下一扇也要？'],[5,'每扇门都认一种退货。木牌旁轻按 F 读诗，按 Tab 查手册。不想猜？长按 F '+signHoldSeconds+' 秒就能看谜底。'],[5,'材料都在这条路上。靠近带星的补给按 E，每处拿一件，过 '+restockSeconds+' 秒补回。'],[0,'那我要是挑错了呢？'],[5,'按 Q 轮换，S + R 单退第一件。把要用的两件排在最前面，到封印前按 R。别装满四格，会变成满月！']]},
+ {1:[[0,'刚才那扇门还得猜谜。下一扇也要？'],[5,'每扇门都认一种退货。木牌旁轻按 F 读诗，按 Tab 查手册。不想猜？长按 F '+signHoldSeconds+' 秒就能看谜底。'],[5,'材料都在这条路上。靠近带星的补给按 K，每处拿一件，过 '+restockSeconds+' 秒补回。'],[0,'那我要是挑错了呢？'],[5,'按 U 轮换，按 O 可以单退第一件。把要用的两件排在最前面，到封印前按 L。别装满四格，会变成满月！']]},
  {0:[[2,'到啦，云上牧场。还好吧？'],[0,'呼……刚才那座山，差点就把我的英俊的脸盘都削出坑来了。'],[2,'哈哈，你真有趣。穿过牧场就是去龙巢的路。祝你好运～']],
   1:[[2,'前面是糖霜瀑布。小心，下面深得很。'],[0,'先看看木牌吧。说不定我还能变出一座桥。'],[2,'你在原来的世界是个法师？'],[0,'我也希望我是一个法师，不过我只是在冷库上班的牛马。']]},
  {0:[[2,'这里有两百座石像。你看，他们都捂着眼睛。'],[0,'这孩子手里怎么还拿着个面碗？'],[2,'好像圣堂里那个人，每晚都会给石像煮面。']],
-  1:[[0,'为什么这里这么多奇怪的眼睛，还会发出奇怪的光线。'],[2,'它们会发射石化光束。被击中就点 E，把石化本身收下来！']]},
+  1:[[0,'为什么这里这么多奇怪的眼睛，还会发出奇怪的光线。'],[2,'它们会发射石化光束。被击中就点 K，把石化本身收下来！']]},
  {0:[[3,'往王宫走要过税关。钱我出吧。'],[0,'不用，我打算体验一下售后。嘿嘿嘿']],
   1:[[4,'弓弩队，开火！盯着那个戴红围巾的！'],[0,'真客气，生怕我一路上断货。']]},
  {0:[[2,'快看下面。每一扇窗户里都有人在向我们挥手。'],[3,'是那些石像！他们都变回来，回家了！'],[0,'走，天亮之前，咱们也回家。']],
@@ -6745,7 +6745,7 @@ function insert(i,power=1,source=null){
  takeParcel(i,power,source)
  label('＋'+items[i],P.x+60*P.dir,P.y-121,colors[i],.58,19)
  if(coach&&coach<5)coach=5
- if(P.bag.length===4&&coach!==5)notice('满月！'+(P.returnCd?'冷却后':'')+'按 R 退掉四件，落下九发爆弹并短暂无敌。',2.5)
+ if(P.bag.length===4&&coach!==5)notice('满月！'+(P.returnCd?'冷却后':'')+'按 L 退掉四件，落下九发爆弹并短暂无敌。',2.5)
  return true
 }
 function nearestDrop(){
@@ -6755,8 +6755,8 @@ function nearestDrop(){
 }
 function collect(){
  P.catch=.23
- if(P.bag.length>=4)return notice('月仓已满 · R 退货，S + R 单退',1.3)
- if(P.freeze>0){P.freeze=0;shatterStone(P,true);P.hurt=0;insert(14,1,{x:P.x,y:P.y-89});if(P.bag.length<4)notice('石化已签收 · 按 R 退回',1.25);return}
+ if(P.bag.length>=4)return notice('月仓已满 · L 退货，O 单退',1.3)
+ if(P.freeze>0){P.freeze=0;shatterStone(P,true);P.hurt=0;insert(14,1,{x:P.x,y:P.y-89});if(P.bag.length<4)notice('石化已签收 · 按 L 退回',1.25);return}
  let item=nearestDrop()
  if(item&&insert(item.i,1,item)){
   if(item.permanent)item.delay=restockSeconds
@@ -6875,7 +6875,6 @@ function workshopStep(dt){
  m.x=mix(d.from,d.to,entry);m.walk=entry>0&&entry<1?1:0;m.age+=dt*(m.walk?2.4:1);m.hit=max(0,m.hit-dt)
  if(press.Enter&&clock-d.began>.5){finishWorkshop();return}
  const next=()=>{d.part++;d.age=0;d.wrong=0;msgT=0}
- let single=held.KeyS||held.ArrowDown
  if(d.part===4){
   if(d.age>1.64&&!shots.length){
    p.bag=[4,0,6,2].map(i=>({i,power:1,t:clock}))
@@ -6890,13 +6889,13 @@ function workshopStep(dt){
  // 与实战一样，冷却中的按键不排队，不能在数秒后自动退货。
  if(d.part===2||d.part===3||d.part===5){
   if(d.part===3&&!d.sawRecipe)return
-  if(!press.KeyR||p.returnCd||entry<1||shots.length)return
-  if((d.part===2)!==!!single){d.wrong=1.45;return}
-  sendBack(d.part===2);next();return
+  if(!(press.KeyL||press.KeyO)||p.returnCd||entry<1||shots.length)return
+  if((d.part===2)!==!!press.KeyO){d.wrong=1.45;return}
+  sendBack(!!press.KeyO);next();return
  }
- if(d.part===0&&press.KeyX){exchangeFirst(p,4);next()}
- else if(d.part===1&&press.KeyQ){rotateBag(p);next()}
- else if(['KeyR','KeyE','KeyX','KeyQ','KeyJ','KeyK'].some(k=>press[k]))d.wrong=.95
+ if(d.part===0&&press.KeyI){exchangeFirst(p,4);next()}
+ else if(d.part===1&&press.KeyU){rotateBag(p);next()}
+ else if(['KeyL','KeyO','KeyK','KeyI','KeyU','KeyJ','KeyS'].some(k=>press[k]))d.wrong=.95
 }
 
 
@@ -6908,16 +6907,16 @@ function playerStep(dt){
  if(p.stone&&!p.freeze){shatterStone(p);if(msg.startsWith('石化！'))msgT=0}
  let dir=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)
  if(p.on)p.coyote=.11;else p.coyote=max(0,p.coyote-dt)
- if(pressed.KeyE)collect()
+ if(pressed.KeyK)collect()
  if(pressed.KeyF){interact();if(mode!=='play')return}
- if(pressed.KeyQ)rotateBag(p)
- if(pressed.KeyX)exchangeFirst(p)
- if(pressed.KeyR)sendBack(keys.KeyS||keys.ArrowDown)
+ if(pressed.KeyU)rotateBag(p)
+ if(pressed.KeyI)exchangeFirst(p)
+ if(pressed.KeyO||pressed.KeyL)sendBack(!!pressed.KeyO)
  if(pressed.Space||pressed.KeyW||pressed.ArrowUp)p.waitJump=.14
  if(pressed.KeyJ)p.waitAtk=.16
  if(!p.freeze){
  if(dir&&!p.roll&&!p.slash)p.dir=dir
- if((pressed.KeyK||pressed.ShiftLeft)&&p.dodge<=0&&(p.on||chapter>=2)){
+ if((pressed.KeyS||pressed.ArrowDown||pressed.ShiftLeft)&&p.dodge<=0&&(p.on||chapter>=2)){
  if(!p.on){p.wingStart=clock;p.wingDash=true}
  p.roll=.285;p.inv=max(p.inv,.31);p.dodge=has(7)?.81:1.25;p.vy=0;p.slash=0;p.dir=dir||p.dir
  thud(.18,.15,2000);if(coach>0&&coach<4)coach=4
@@ -6943,7 +6942,7 @@ function playerStep(dt){
  if(world.sign?.open&&!world.sign.answer&&abs(p.x-world.sign.x)>385)closeSign()
  if(coach<6&&coach>0)p.x=min(p.x,675)
  let last=p.y
- if(!p.roll)p.vy+=dt*(p.vy<0&&(keys.Space||keys.KeyW||keys.ArrowUp)?1690:2130)
+ if(!p.roll)p.vy+=dt*(p.vy<0&&heldKey('空格')?1690:2130)
  p.y+=p.vy*dt;p.on=false
  for(let floor of world.platforms){
  if(p.x+14<floor.x||p.x-14>floor.x+floor.w)continue
@@ -6954,9 +6953,9 @@ function playerStep(dt){
  }}
  if(p.y>723){
  p.x=p.lastSafe;p.y=floorY;p.vy=0;p.inv=0
- if(keys.KeyE&&p.bag.length<4){
- insert(6,1.5);notice('隐藏售后 · 坠落伤害已打包，按 R 砸回去！')
- }else{damage(12);notice('坠落也可以退！掉下去时按住 E。',2)}
+ if(keys.KeyK&&p.bag.length<4){
+ insert(6,1.5);notice('隐藏售后 · 坠落伤害已打包，按 L 砸回去！')
+ }else{damage(12);notice('坠落也可以退！掉下去时按住 K。',2)}
  }
  for(let t of world.traps)if(abs(p.x-t.x-t.w/2)<t.w/2+8&&p.y>floorY-53&&(clock+t.off)%3.1>1.72)damage(11)
  for(let a of world.prizes)if(!a.used&&dist(a.x-p.x,a.y-p.y+50)<67){
@@ -6987,7 +6986,7 @@ function damage(n,status=false,angle=P.dir<0?PI:0,source=null){
  if(game.challenge)n*=1.32
  if(coach&&coach<6)return
  if(has(2))insert(floor(Math.random()*9))
- if(status){petrify(P,.75);notice(P.bag.length===4?'石化！月仓已满，需等石化解除。':'石化！立刻按 E 收进月仓，恢复行动。',1.2)}
+ if(status){petrify(P,.75);notice(P.bag.length===4?'石化！月仓已满，需等石化解除。':'石化！立刻按 K 收进月仓，恢复行动。',1.2)}
  P.life=max(0,P.life-round(n));P.hurt=status?0:.68;P.inv=1.02
  if(!status)contact(P,angle,n>=16,source)
  impact(8,.063)
@@ -7002,7 +7001,7 @@ function damage(n,status=false,angle=P.dir<0?PI:0,source=null){
 // 退货结算、攻击时序与伤害
 function strike(m,amount,returned=false,hitAngle,projectile,melee=false){
  if(!m||m.hp<=0||mode!=='play')return
- if(m.teach&&coach<6&&!returned&&!testDamage){notice('先收下它的箭，再用 R 退给它',1.2);return}
+ if(m.teach&&coach<6&&!returned&&!testDamage){notice('先收下它的箭，再用 L 退给它',1.2);return}
  if(!returned&&m.t===1&&sign(P.x-m.x)===m.dir)amount*=.57
  if(m.b&&m.state==='leap')return
  if(m.elite&&!returned&&m.armor>0)amount*=.28
@@ -7104,7 +7103,7 @@ function bagRecipe(){
 function sendBack(single){
  const p=P,b=p.bag
  if(p.returnCd)return
- if(!b.length){notice('月仓是空的 · 在物品旁按 E 或按住 E 接招',1.3);return}
+ if(!b.length){notice('月仓是空的 · 在物品旁按 K 或按住 K 接招',1.3);return}
  const r=single?-1:bagRecipe(),count=single?1:b.length===4?4:b.length>1?2:1
  // 只认玩家真正放出的两件组合。木牌不动月仓，单退和满月照常结算。
  const aimSeal=count===2&&r>=0&&world.sign&&!world.cleared&&r===world.required&&abs(p.x-world.gate)<=sealReach
@@ -7202,7 +7201,7 @@ function shotsStep(dt){
  }
  }else{
  const dx=P.x-b.x,dy=P.y-54-b.y,halfW=20+b.r,halfH=45+b.r
- if((keys.KeyE||P.catch>0)&&!P.freeze&&(!P.slash||P.catch>0)&&P.bag.length<4&&incomingShot(b,dx,dy,halfW,halfH)){
+ if((keys.KeyK||P.catch>0)&&!P.freeze&&(!P.slash||P.catch>0)&&P.bag.length<4&&incomingShot(b,dx,dy,halfW,halfH)){
  insert(b.i,P.catch>.105?(has(3)?2:1.24):1,b);b.life=0
  }else if(abs(dx)<halfW&&abs(dy)<halfH){b.life=0;damage(b.n,b.i===14,P.guard?wardContact(b).a:atan2(-b.vy,-b.vx),b)}
  }
@@ -7218,7 +7217,7 @@ function tell(m){
 function muzzle(m){return attackPort(m)}
 function startWind(m){
  m.thrown=false;m.state='wind';m.skill=m.b?(m.idx++%(chapter===4&&m.hp<m.full*.54?5:4)):0
- if(m.b&&chapter===4&&m.hp<m.full*.53&&!m.changed){m.changed=true;m.skill=3;notice('强制转赠！按 E 收下伤势，再还给他',3)}
+ if(m.b&&chapter===4&&m.hp<m.full*.53&&!m.changed){m.changed=true;m.skill=3;notice('强制转赠！按 K 收下伤势，再还给他',3)}
  if(m.b&&chapter===0&&abs(P.x-m.x)<257&&m.skill===3)m.skill=0
  let type=tell(m)
  m.timer=m.total=m.b?(type==='drop'?.95:type==='eye'?.88:.65)*(m.hp<m.full*.46?.84:1):.62
@@ -7387,7 +7386,7 @@ function bossStep(m,dt){
  m.state='signature';m.timer=0;m.dir=sign(P.x-m.x)||1;m.a=1;shake=12
  accent('landing',m.x,m.y,.65,{actor:m.t})
  if(abs(P.x-m.x)<leapRadius&&P.y>490)damage(16,false,atan2(m.y-P.y,m.x-P.x))
- if(chapter===4&&low){notice('陨星可签收，集满四格按 R 爆发！',3.5)}
+ if(chapter===4&&low){notice('陨星可签收，集满四格按 L 爆发！',3.5)}
  }
  return true
  }
@@ -7508,7 +7507,7 @@ function drawExtras(){
 }
 function extraStep(dt){
  let w=world
- if(w.jet)for(let x of w.jet)if(abs(P.x-x)<43&&P.y>299&&P.vy> -510&&keys.Space){P.vy=-681;P.on=false;P.extra=true}
+ if(w.jet)for(let x of w.jet)if(abs(P.x-x)<43&&P.y>299&&P.vy> -510&&heldKey('空格')){P.vy=-681;P.on=false;P.extra=true}
  if(w.eyes)for(let e of w.eyes){e.wait-=dt;if(e.wait<0){e.wait=3.39;fields.push({x:e.x,y:211,X:e.x,Y:597,t:.48,type:'eye',a:PI/2})}}
  if(w.cannons&&floor(clock/1.95)>floor((clock-dt)/1.95))for(let x of w.cannons)if(abs(P.x-x)<840&&P.x<x){(w.ignited??={})[x]=clock;launch(8,11,x-66,538,-390,0,'powder')}
 }
@@ -9250,7 +9249,7 @@ function bar(x,y,w,h,k,col){
 // 开场教学和操作栏共用键帽。按键按下时下沉，当前教学用金色标出。
 function heldKey(k){
  if(k==='空格')return keys.Space||keys.KeyW||keys.ArrowUp
- return keys['Key'+k]||k==='K'&&keys.ShiftLeft||k==='A'&&keys.ArrowLeft||k==='D'&&keys.ArrowRight||k==='S'&&keys.ArrowDown
+ return keys['Key'+k]||k==='A'&&keys.ArrowLeft||k==='D'&&keys.ArrowRight||k==='S'&&(keys.ArrowDown||keys.ShiftLeft)
 }
 function keycap(k,x,y,w,h,focus=false,cool=false){
  const down=heldKey(k),red=down||cool,deep=h>50?6:4,r=h*.21
@@ -9260,7 +9259,7 @@ function keycap(k,x,y,w,h,focus=false,cool=false){
  box(left,top,w,h,face,INK,3,r)
  line(left+r,top+4,left+w-r,top+4,red?'#f4754a':MILK,2)
  const size=round(h*(k==='空格'?.54:.69))
- text(k,x,top+h/2+1,size,red?MILK:INK,900,'center',k==='空格'?fontCN:'Arial,sans-serif',.7,red?MILK:INK,w-7)
+ text(k,x,top+h/2+1,size,red?MILK:INK,900,'center',k==='空格'?fontCN:k==='I'?'Menlo,Consolas,monospace':'Arial,sans-serif',.7,red?MILK:INK,w-7)
 }
 function cooldownTime(seconds){
  return (Math.ceil(seconds*10)/10).toFixed(1)
@@ -9270,16 +9269,16 @@ function openingLesson(p){
  switch(coach){
  case 1:return '按住 [D] 向右走，靠近弓手'
  case 2:return '按住 [空格] 跳上平台，拾取金币'
- case 3:return p.on?'按 [K] 翻滚躲避':'落地后按 [K] 翻滚'
- case 4:return keys.KeyJ?'松开 [J] 再按住 [E] 接箭':'按住 [E] 接住射向你的箭'
- case 5:return p.bag.length===4?'按 [R] 发动满月退货':p.bag[0]?.i===4?'按 [R] 把箭退给弓手':'按 [R] 把物品退给弓手'
- case 6:if(!shots.some(b=>b.friendly))return !p.bag.length?'按住 [E] 再接一箭':p.returnCd?'退货冷却中，等 [R] 亮起':'按 [R] 继续退货'
+ case 3:return p.on?'按 [S] 翻滚躲避':'落地后按 [S] 翻滚'
+ case 4:return keys.KeyJ?'松开 [J] 再按住 [K] 接箭':'按住 [K] 接住射向你的箭'
+ case 5:return p.bag.length===4?'按 [L] 发动满月退货':p.bag[0]?.i===4?'按 [L] 把箭退给弓手':'按 [L] 把物品退给弓手'
+ case 6:if(!shots.some(b=>b.friendly))return !p.bag.length?'按住 [K] 再接一箭':p.returnCd?'退货冷却中，等 [L] 亮起':'按 [L] 继续退货'
   return
  }
- if(p.lessonEnd>clock)return '按住 [J] 连斩　按 [K] 翻滚'
+ if(p.lessonEnd>clock)return '按住 [J] 连斩　按 [S] 翻滚'
  if(p.x>938&&p.x<1740){
-  if(p.returnCd)return '冷却时可以按 [J] 挥剑，按 [E] 签收'
-  return p.bag.length===4?'按 [R] 发动满月退货':'按 [E] 收取物品　按 [R] 打包退货'
+  if(p.returnCd)return '冷却时可以按 [J] 挥剑，按 [K] 签收'
+  return p.bag.length===4?'按 [L] 发动满月退货':'按 [K] 收取物品　按 [L] 打包退货'
  }
 }
 function workshopCard(p){
@@ -9300,30 +9299,28 @@ function workshopCard(p){
   return
  }
  const [action,detail,shortcut]=[
-  ['换货','每件只能随机换一次。练习时把第一格的水珠换成箭矢。','X'],
-  ['轮换','把箭矢移到队尾，让要单独退掉的巨石排到最前。','Q'],
-  ['单件退货','按住 S 再按 R，只退巨石，留下火焰和箭矢。','SR'],
-  ['合并退货','试试刚查到的爆炎箭。松开 S，按 R 合并前两件。','R'],
+  ['换货','每件只能随机换一次。练习时把第一格的水珠换成箭矢。','I'],
+  ['轮换','把箭矢移到队尾，让要单独退掉的巨石排到最前。','U'],
+  ['单件退货','按 O 只退第一格的巨石，留下火焰和箭矢。','O'],
+  ['合并退货','按 L 合并前两件，把火焰和箭矢一起退回去。','L'],
   ['爆炎箭','火焰和箭矢合成爆炎箭。击中时还会炸到附近的敌人。',''],
-  ['满月退货','四格全满。按 R 退掉全部，落下九发爆弹，无敌 '+moonInvincibility+' 秒。','R']
+  ['满月退货','四格全满。按 L 退掉全部，落下九发爆弹，无敌 '+moonInvincibility+' 秒。','L']
  ][index]
  const cooling=(index===2||index===3||index===5)&&p.returnCd>0
- const tip=index===5?(d.wrong?'松开 S 再按 R。按住 S 只会退一件，无法发动满月。':detail):
-  cooling?'退货共用 '+returnCooldown+' 秒冷却。左上角 R 的阴影完全消失后才能再退。':
-  d.wrong>0?index===2?'先按住 S，再按 R。直接按 R 会退掉前两件。':index===3?'先松开 S，单独按 R 才能合并。':'按金色键帽上的键试一试。':detail
+ const tip=index===5?(d.wrong?'按 L 退掉四件才能发动满月。O 只退第一件。':detail):
+  cooling?'退货共用 '+returnCooldown+' 秒冷却。左上角 L 的阴影完全消失后才能再退。':
+  d.wrong>0?index===2?'按 O 单退巨石。按 L 会把火焰一起退掉。':index===3?'按 L 合并前两件。按 O 只会退第一件。':'按金色键帽上的键试一试。':detail
  const wide=736
  at(640,214,()=>{
   box(-wide/2,-118,wide,241,INK,INK,4,25)
   box(-wide/2+6,-112,wide-12,229,null,'#edbd6b',2.5,19)
-  let w=shortcut==='SR'?151:shortcut?61:0
+  let w=shortcut?61:0
   if(cooling){
    text((index===5?'满月退货':'退货冷却')+'　'+cooldownTime(p.returnCd)+' 秒',0,-78,30,GOLD,900)
    bar(-128,-52,256,12,1-p.returnCd/returnCooldown,GOLD)
   }else text(action,-w/2-7,-68,33,MILK,900)
   let center=action.length*17+10
-  if(!cooling&&shortcut==='SR'){
-   keycap('S',center-45,-65,56,49,true);text('+',center,-66,29,PAPER);keycap('R',center+45,-65,56,49,true)
-  }else if(!cooling&&shortcut)keycap(shortcut,center,-65,57,49,true)
+  if(!cooling&&shortcut)keycap(shortcut,center,-65,57,49,true)
   text('月仓练习   '+(index<3?index+1:index===5?6:5)+' / 6',-265,-80,20,GOLD)
   if(index!==4){
    let over=hot(840,110,148,52,finishWorkshop)
@@ -9378,9 +9375,9 @@ function drawLesson(lesson,p){
   return {s,key,w:key?(s==='空格'?111:66):s.trim().length*size}
  })
  const inner=parts.reduce((total,o)=>total+o.w,0)+(parts.length-1)*gap
- const sub=coach===4?'只能签收会打中你的飞弹，擦身而过的接不到':
-  coach===5?'退货冷却 '+returnCooldown+' 秒。左上角 R 的阴影退尽后才能再用':
-  p.lessonEnd>clock?'靠近带星物品按 E 拾取，每处限拿一件，'+restockSeconds+' 秒后补回同款':
+ const sub=coach===4?'右手中指按住 K，只能签收会击中你的飞弹':
+  coach===5?'右手无名指按 L 退货。冷却 '+returnCooldown+' 秒，等阴影退尽再用':
+  p.lessonEnd>clock?'靠近带星物品按 K 拾取，每处限拿一件，'+restockSeconds+' 秒后补回同款':
   !coach&&!p.returnCd?(p.bag.length===4?'退掉四件，落下九发爆弹并短暂无敌':'一次退两件，集满四件触发满月退货'):''
  const w=max(inner+114,sub?sub.length*23+68:0),h=sub?134:100
  // 从平台再次起跳时给阿月的头顶留位置。
@@ -9401,20 +9398,30 @@ function drawLesson(lesson,p){
 }
 function controlBar(p,lesson){
  const n=p.bag.length
- const focus=k=>lesson?lesson.includes('['+k+']'):k==='R'&&n>0
+ const focus=k=>lesson?lesson.includes('['+k+']'):k==='L'&&n>0
  box(0,633,W,87,'#211920f5')
- const data=[['AD','移动'],['空格',chapter>=2?'二段跳':'跳跃'],['J','连斩'],['K','翻滚'],['E','签收'],['R',n===4?'满月退货':'退货'],['Q','轮换'],['X','换货']]
- data.forEach(([key,label],i)=>{
-  const cd=key==='R'?p.returnCd:key==='K'?p.dodge:0
-  const duration=key==='R'?returnCooldown:has(7)?.81:1.25
-  let x=34+i*156,y=677,pair=key==='AD',w=pair?81:key==='空格'?72:51
-  if(i>0)line(x-18,657,x-18,694,'#e0b67642',1.6)
+ // 按移动、战斗、月仓分组，L 和 O 显示同一个退货冷却。
+ const data=[
+  ['AD','移动',156],['空格',chapter>=2?'二段跳':'跳跃',158],['S','翻滚',138],
+  ['J','连斩',123],['K','签收',123],['L',n===4?'满月退货':'退货',167],
+  ['U','轮换',123],['I','换货',123],['O','单退',123]]
+ let left=23
+ data.forEach(([key,label,span],i)=>{
+  const cd=key==='L'||key==='O'?p.returnCd:key==='S'?p.dodge:0
+  const duration=key==='S'?(has(7)?.81:1.25):returnCooldown
+  const pair=key==='AD',w=pair?79:key==='空格'?71:47,y=677
+  const caption=cd&&key!=='O'?cooldownTime(cd)+' s':label
+  const tw=min(span-w-22,caption.length*22,cd&&key!=='O'?57:96)
+  const x=left+(span-w-9-tw)/2
+  if(i===3||i===6)line(left,650,left,700,'#e8bb75',2)
+  else if(i)line(left,658,left,694,'#e0b67642',1.5)
   if(pair){
    keycap('A',x+19,y,38,44,focus('A'))
    keycap('D',x+62,y,38,44,focus('D'))
   }else keycap(key,x+w/2,y,w,44,focus(key),cd>0)
-  text(cd?cooldownTime(cd)+' s':label,x+w+10,y-1,22,cd?GOLD:PAPER,850,'left',fontCN,0,INK,137-w-10)
-  if(cd)bar(x,703,121,9,1-cd/duration,GOLD)
+  text(caption,x+w+9,y-1,22,cd?GOLD:PAPER,850,'left',fontCN,0,INK,tw)
+  if(cd)bar(left+12,703,span-24,9,1-cd/duration,GOLD)
+  left+=span
  })
 }
 function fieldKey(k,x,y,label=''){
@@ -9458,7 +9465,7 @@ function returnDial(p){
   }
   if(flash>0)alpha(flash,()=>circ(0,0,39+8*(1-flash),null,MILK,3))
   box(16,10,29,27,ready?GOLD:locked?'#713034':PAPER,INK,3,7)
-  text('R',30.5,24,20,locked?MILK:INK,900,'center','Arial,sans-serif')
+  text('L',30.5,24,20,locked?MILK:INK,900,'center','Arial,sans-serif')
  })
 }
 function damageTestButton(){
@@ -9525,7 +9532,7 @@ function hud(){
  if(!target&&world.cleared)badge('出口  ▶',1176,296,23,GOLD)
  }
  if(p.drill){
-  controlBar(p,p.drill.part===3&&!p.drill.sawRecipe?'查手册':['[X]','[Q]','[S][R]','[R]','合并','[R]','完成'][p.drill.part])
+  controlBar(p,p.drill.part===3&&!p.drill.sawRecipe?'查手册':['[I]','[U]','[O]','[L]','合并','[L]','完成'][p.drill.part])
   workshopCard(p);return
  }
  controlBar(p,lesson)
@@ -9538,13 +9545,13 @@ function hud(){
  }
  if(event)fieldKey('F',event.x,(event.y||floorY)-(event.kind==='cart'?155:128),event.kind==='cart'?'逛驿站':event.kind==='note'?'拆信':'调查')
  if(nearby&&!p.slash&&clock-(p.lastCut??-1)>.37&&!event&&!coach&&clock>=(p.lessonEnd||0)&&n<4)
-  fieldKey('E',nearby.x,nearby.y-60+sin(clock*4+nearby.x)*4,!arena&&nearby.permanent?items[nearby.i]:'')
+  fieldKey('K',nearby.x,nearby.y-60+sin(clock*4+nearby.x)*4,!arena&&nearby.permanent?items[nearby.i]:'')
  if(lesson)drawLesson(lesson,p)
  let note=''
- if(arena&&elapsed<5)note=chapter===0?'按住 E 接射向你的炮弹，R 退货后冷却 '+returnCooldown+' 秒。':'按住 E 接射向你的飞弹，按 K 躲开近战和光束。'
+ if(arena&&elapsed<5)note=chapter===0?'按住 K 接射向你的炮弹，L 退货后冷却 '+returnCooldown+' 秒。':'按住 K 接射向你的飞弹，按 S 躲开近战和光束。'
  if(world.sign&&!world.cleared&&!world.sign.open&&!world.sign.sending&&chapter===0&&room===0&&abs(world.sign.x-p.x)<670)
-  note='轻按 F 读诗，长按 F '+signHoldSeconds+' 秒看谜底。把材料排在前两格，按 R 破封。'
- let elite=mobs.find(m=>m.elite&&m.hp&&m.armor&&abs(m.x-p.x)<450);if(elite)note='金色护盾 · 用 R 退回物品可以击碎护盾。'
+  note='轻按 F 读诗，长按 F '+signHoldSeconds+' 秒看谜底。把材料排在前两格，按 L 破封。'
+ let elite=mobs.find(m=>m.elite&&m.hp&&m.armor&&abs(m.x-p.x)<450);if(elite)note='金色护盾 · 用 L 退回物品可以击碎护盾。'
  if(msgT>0&&(!lesson||p.y>423))strip(msg,107,20,GOLD)
  else if(note&&!lesson)strip(note,107,21)
  if(blast>.1)badge('满 月  ·  九 发 爆 弹',640,303,36,GOLD)
@@ -10869,7 +10876,7 @@ function recipeGuide(){
  const showClue=world?.sign?.read&&!world.cleared&&game
  const hint=P?.drill?.part===3?
   (first?'按 A 回到第一页，查找爆炎箭。':'看金色卡片。火焰与箭矢合成爆炎箭，命中会爆炸。按 Tab 返回练习。'):
-  'R 合并前两格，顺序不限。无配方时普通合并。四格全满触发满月，落下 '+moonShots+' 枚爆弹，无敌 '+moonInvincibility+' 秒。'
+  'L 合并前两格，顺序不限。无配方时普通合并。四格全满触发满月，落下 '+moonShots+' 枚爆弹，无敌 '+moonInvincibility+' 秒。'
  if(showClue)text(world.sign.lines.join('　'),157,156,24,'#893626',800,'left',SERIF)
  else text(hint,157,156,18,INK,800,'left',fontCN,0,INK,814)
  text('已发现  '+knownRecipes(book)+' / '+recipes.length,1123,156,18,JADE,900,'right')
@@ -10895,9 +10902,9 @@ function recipeGuide(){
 }
 function statusGuide(){
  const rows=[
-  ['满月','四格全满，按 R 一次退掉四件。','落下九发爆弹，无敌 '+moonInvincibility+' 秒。',-1],
-  ['退货冷却','单退、合并、满月共用 '+returnCooldown+' 秒冷却。','左上 R 阴影退尽即可再退，期间能签收。',-2],
-  ['石化','被石化后不能移动，持续 0.75 秒。','留一格按 E 解封，再退给普通敌人。',14],
+  ['满月','四格全满，按 L 一次退掉四件。','落下九发爆弹，无敌 '+moonInvincibility+' 秒。',-1],
+  ['退货冷却','单退、合并、满月共用 '+returnCooldown+' 秒冷却。','左上 L 阴影退尽即可再退，期间能签收。',-2],
+  ['石化','被石化后不能移动，持续 0.75 秒。','留一格按 K 解封，再退给普通敌人。',14],
   ['冰冻','退回冰霜能冻住普通敌人 1.65 秒。','冰霜与旋风合成暴雪，还能冻住首领。',1],
   ['护盾','单退盾牌，获得持续 8 秒的护盾。','它能挡一次伤害，挡住后立即破碎。',5],
   ['金色护盾','精英敌人有金盾时，剑击伤害大幅降低。','退货命中即可破盾，趁机贴身连斩。',-3],
@@ -10917,20 +10924,40 @@ function statusGuide(){
   if(j<6)line(x-28,y+56,x+415,y+56,'#cfa874',1.5)
  })
 }
+function controlGuide(){
+ // 左右手各占半页，右侧上下两行保持键盘上的相对位置。
+ box(155,152,970,123,'#efd5a1','#c18f55',2,17)
+ line(653,164,653,263,'#bc864b',2)
+ function keyLabel(k,s,x,y,main=false){
+  const wide=k==='空格'
+  keycap(k,x,y+2,wide?84:45,38,main)
+  text(s,x+(wide?54:32),y,20,INK,850,'left')
+ }
+ for(const [i,k] of ['A','S','D','F'].entries())keyLabel(k,['左移','翻滚','右移','调查'][i],199+117*i,187,i!==3)
+ keyLabel('空格','跳跃',288,242)
+ text('按住跳得更高',428,242,18,'#78452c',750,'left')
+ for(const [i,k] of ['U','I','O'].entries())keyLabel(k,['轮换','换货','单退'][i],724+139*i,187)
+ for(const [i,k] of ['J','K','L'].entries())keyLabel(k,['连斩','签收','退货'][i],740+139*i,242,true)
+ const rows=[
+  ['移动与闪避','S 翻滚，左 Shift 也可用。获得魔王之翼后可二段跳，空中按 S 冲刺。'],
+  ['J　连斩','按住 J 连斩，第三击更重。挥剑时点按 K 接招。'],
+  ['K　签收','按住接迎面飞来的攻击。靠近带星补给点按 K 拿一件，'+restockSeconds+' 秒后补货。'],
+  ['L / O　退货','L 合并前两件，满四格触发满月。O 只退第一件。共用 '+returnCooldown+' 秒冷却。'],
+  ['U / I　月仓','U 将第一件移到队尾，I 随机换掉第一件。每件只可换一次。'],
+  ['F　调查','拆信、逛驿站。木牌旁轻按 F 读诗，长按 F '+signHoldSeconds+' 秒看谜底。按 L 破封。'],
+  ['Tab / Esc','Tab 查手册，Esc 暂停。暂停后按 L 直达退货手册。进入新房间自动存档。']]
+ rows.forEach(([k,d],i)=>{
+  const y=304+i*40
+  text(k,171,y,20,RED,900,'left')
+  text(d,345,y,20,INK,700,'left',fontCN,0,INK,756)
+  if(i<rows.length-1)line(161,y+20,1110,y+20,'#cfa874',1)
+ })
+}
 function guide(){
  overlay(1064,606,['玩法手册','退货手册','随身权益','战斗状态'][page])
  iconButton(1120,107,'x',closeGuide)
  if(page===0){
- let rows=[
- ['A / D　空格','移动和跳跃。按住跳得更高。获得魔王之翼后可二段跳。'],
- ['J　K','按住 J 连斩，第三击更重。K 翻滚躲开近战和光束，有冷却。'],
- ['E　签收','按住只接会打中你的飞弹，挥剑时须点按。补给点按 E 拿一件，'+restockSeconds+' 秒补货。'],
- ['R　退货','自动瞄准，合并前两件，满四格全额退货。所有退货共用 '+returnCooldown+' 秒冷却。'],
- ['Q　X','Q 调整队列，X 随机换掉第一件。每件只可换一次。'],
- ['S + R','只退第一件。解谜时先腾出一格，避免四格全满触发满月。'],
- ['F　调查','拆信、逛驿站。木牌旁轻按 F 读诗，长按 F '+signHoldSeconds+' 秒看谜底。按 R 破封。'],
- ['Tab　Esc','手册与暂停。暂停后按 R 直达退货手册。进入新房间时自动存档。']]
- rows.forEach(([k,d],i)=>{let y=176+i*49;text(k,170,y,20,RED,900,'left');text(d,360,y,20,INK,700,'left',fontCN,0,INK,730);line(159,y+24,1110,y+24,'#cfa874',1)})
+ controlGuide()
  }else if(page===1){
  recipeGuide()
  }else if(page===3)statusGuide()
@@ -10997,8 +11024,8 @@ function materialHint(missing){
   const y=(overHero?P.y-200:d.y-46)+(reduced?0:sin(time*5)*3)
   at(x,y,()=>path('M-15 -11 Q-16 -15 -12 -14 L0 -9 L12 -14 Q16 -15 15 -11 L3 5 Q0 8 -3 5Z',GOLD,INK,3))
  }
- let action='靠近黄箭头按 E 拾取'
- if(!visible&&nearest)action=nearest.x<P.x?'向左找补给，按 E 拾取':'向右找补给，按 E 拾取'
+ let action='靠近黄箭头按 K 拾取'
+ if(!visible&&nearest)action=nearest.x<P.x?'向左找补给，按 K 拾取':'向右找补给，按 K 拾取'
  else if(!nearest&&wait<Infinity)action=Math.ceil(wait)+' 秒后补货'
  return '还缺 '+need+'　·　'+action
 }
@@ -11006,12 +11033,12 @@ function answerPanel(){
  const {pair,skill,owned,missing}=signMaterials()
  const full=P.bag.length===4,ready=!full&&bagRecipe()===world.required
  let tip=missing.length?materialHint(missing):''
- if(full)tip='月仓已满，用 Q 把多余的排到第一格，按 S + R 单退'
+ if(full)tip='月仓已满，用 U 把多余的排到第一格，按 O 单退'
  else if(!missing.length){
-  if(!ready)tip='按 Q 轮换，把这两件排到前两格'
-  else if(abs(P.x-world.gate)>sealReach)tip='材料已备齐，回到木牌旁按 R'
+  if(!ready)tip='按 U 轮换，把这两件排到前两格'
+  else if(abs(P.x-world.gate)>sealReach)tip='材料已备齐，回到木牌旁按 L'
   else if(P.returnCd>0)tip='退货冷却中　'+cooldownTime(P.returnCd)+' 秒'
-  else tip='材料已备齐，按 R 破封'
+  else tip='材料已备齐，按 L 破封'
  }
  // 回头找材料时将配方收到右上角，给高处的平台和信封留出空间。
  const away=ramp(abs(P.x-world.sign.x),185,405),scale=1-.18*away
@@ -11048,7 +11075,7 @@ function modal(){
  text(level[0]+'　·　房间入口已存档',640,213,18)
  pill(640,277,299,58,'继续冒险',unpause,true)
  pill(511,354,234,53,'玩法手册',manual)
- pill(769,354,234,53,'退货手册',returnManual)
+ pill(769,354,234,53,'L　退货手册',returnManual)
  pill(640,425,299,53,'重试房间',retry)
  pill(640,497,299,53,'回到标题',title)
  labelToggle();utilities(802,564)
@@ -11056,7 +11083,7 @@ function modal(){
  if(mode==='dead'){
  overlay(659,358,'月亮落下了')
  text('从「'+level[0]+'」的入口满状态再来一次。',640,320,23)
- text('挥剑时需点按 E 签收飞弹，翻滚躲开近战。',640,366,20)
+ text('挥剑时点按 K 签收飞弹，按 S 翻滚躲开近战。',640,366,20)
  pill(520,449,217,57,'重试房间',retry,true);pill(770,449,217,57,'回到标题',title)
  }
  if(mode==='choose'){
@@ -11109,7 +11136,7 @@ function victory(){
   text('皇家金币   × 1',640,385,37,MILK)
   text('原主　莱昂十三世　　　剩余生命　1',640,443,24,PAPER)
   text('退回时造成最初的 1 点伤害',640,483,22,GOLD)
-  pill(640,565,324,67,'E   原路退回',returnCoin,true)
+  pill(640,565,324,67,'L   原路退回',returnCoin,true)
  }
  if(mode==='end'){
  confetti();overlay(900,550,'退货成功')
@@ -11199,13 +11226,13 @@ window.addEventListener('keydown',e=>{
   else if(page===1&&(k==='KeyA'||k==='KeyD'))flipRecipes(k==='KeyD'?1:-1)
   else if(k==='ArrowLeft'||k==='ArrowRight')page=(page+(k==='ArrowRight'?1:-1)+guideTabs.length)%guideTabs.length
   break
- case 'pause':if(esc||ok)unpause();else if(k==='Tab')manual();else if(k==='KeyR')returnManual();break
+ case 'pause':if(esc||ok)unpause();else if(k==='Tab')manual();else if(k==='KeyL')returnManual();break
  case 'confirm':if(esc)title();else if(ok)startNew();break
  case 'escape':if(esc||ok&&screenTime>.42)beginSword();break
  case 'dialog':if(ok||k==='KeyJ')advance();else if(esc)advance(true);break
  case 'choose':if(/^Digit[123]$/.test(k))choose(Number(k[5])-1);break
  case 'dead':if(ok)retry();if(esc)title();break
- case 'coin':if(k==='KeyE')returnCoin();break
+ case 'coin':if(k==='KeyL')returnCoin();break
  case 'end':if(ok)startNew();if(esc)title();break
  }
 })
