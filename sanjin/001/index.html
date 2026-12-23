@@ -4038,6 +4038,38 @@ function moonFace(load=0,color=GOLD,mood='smile',blink=false){
  for(let [x,y,r]of [[-44,4,8],[-34,19,4],[-22,-35,5],[-32,-29,2.5],[38,31,4],[46,21,2.2],[-17,42,3]]){
  oval(x,y+2,r*.81,r,'#ffedaa');oval(x,y,r*.8,r,'#d59849',null,0,.35);oval(x+1,y+1,r*.58,r*.73,'#e7ae58',null,0,.35)}
  if(mood==='hurt'||mood==='wince')return bruisedFace(mood==='hurt')
+ if(mood==='terrified'){
+  // 脸色发白，额头泛青。瞳孔缩小，惊叫时露出一排牙齿。
+  circ(2,-2,55,grad(0,-53,0,47,'#71a9b4','#fff5cd9c','#ffe7aa7a'))
+  for(let i=0;i<3;i++)line(-38+i*6,-29-i*3,-38+i*6,-13-i*4,'#45718a',2.5)
+  for(const x of [0,31]){
+   oval(x,-6,15,21,MILK,INK,3.3)
+   circ(x+5,-5,3.5,INK)
+   squig(x-12,-30,x-3,-44,x+10,-34,INK,4)
+  }
+  oval(17,12,7,4.5,INK)
+  path('M-2 31Q-2 18 15 19Q33 18 33 34Q33 50 14 49Q-4 48 -2 31Z',INK,INK,2)
+  path('M2 28Q9 16 27 25L27 29Q15 26 2 31Z',MILK,null)
+  path('M3 41Q9 33 17 39Q24 35 28 42Q16 51 3 41Z',RED,null)
+  path('M-36 -4Q-51 14 -42 18Q-28 25 -36 -4Z','#b6efff',INK,2.5)
+  return
+ }
+ if(mood==='puzzled'||mood==='trance'){
+  const puzzled=mood==='puzzled'
+  for(let side of [-1,1]){
+   const x=16+16*side,brow=-29+side*5
+   if(puzzled&&!blink){
+    oval(x,-6,11-side*1.3,16-side*2,MILK,INK,3)
+    oval(x+4,-6,4,7,INK);circ(x+3,-9,1.7,MILK)
+   }else squig(x-9,-4,x,4,x+8,-5,INK,4)
+   if(puzzled)squig(x-9,brow+4,x,brow-6,x+8,brow+side*3,INK,4)
+   else squig(x-8,-19,x,-25,x+7,-21,INK,3)
+  }
+  oval(-15,13,11,5,'#ec915c');oval(45,11,6,4,'#ec915c');oval(20,10,7,5,INK)
+  if(puzzled){oval(14,26,7,8,INK);oval(13,30,4,2,RED)}
+  else squig(5,23,13,25,22,23,INK,3)
+  return
+ }
  let anger=mood==='angry'||mood==='focus',open=mood==='wow'||mood==='stone'
  if(mood==='focus'||mood==='proud')blink=false
  if(mood==='stone')blink=false
@@ -4067,7 +4099,9 @@ function moonFace(load=0,color=GOLD,mood='smile',blink=false){
 }
 function hero(o={},big=false){
  const ph=o.phase||0,run=o.run||0,air=o.air,hit=o.attack||0,aim=o.aim||0,sp=sin(ph),hop=big?0:air?0:run?abs(sp)*5:sin(ph)*2
+ const bend=o.crouch||0
  if(o.wings)moonWings(o.wings)
+ if(o.stowed)blade(-31,-77,2.65,.79)
  if(o.roll){
   at(0,-64,()=>{circ(0,0,61,'#ae2722',INK,5);path('M-8 0Q-75 43 -97 5Q-73 7 -95 -27Q-69 -20 -58 -33Z',RED,INK,4);moonFace(o.load,o.col,o.pain?o.mood:'angry',true)},.97,.97,o.roll*TAU);return
  }
@@ -4084,10 +4118,10 @@ function hero(o={},big=false){
  if(big){
  if(p===front)path('M-14 -58Q-37 -10 -66 -27',null,INK,12)
  else path('M14 -55Q28 -54 37 -24',null,INK,13)
- }else squig(p===front?-13:11,-57-hop,p[0]+18,-49-hop,p[0]+sin(p[2])*23,p[1]-21*cos(p[2]),INK,14)
+ }else squig(p===front?-13:11,-57-hop+32*bend,p[0]+18,-49-hop+17*bend,p[0]+sin(p[2])*23,p[1]-21*cos(p[2]),INK,14)
  shoe(...p)
  }
- c.translate(0,-hop)
+ c.translate(0,32*bend-hop)
  const wave=sin(time*6)*6+9*beat
  c.save()
  if(spread){c.translate(-8,-104);c.rotate(.075*spread-.31*beat);c.translate(8,104)}
@@ -4102,17 +4136,20 @@ function hero(o={},big=false){
  box(-31,-110,60,21,'#ea422c',INK,4,10)
  let a=hit?mix(-1.51,.48,hit):-.96+sin(ph)*.07,ax=big?71:hit?68+cos(a)*7:45+cos(ph)*run*7,ay=big?-72:hit?-76+sin(a)*21:-77+sin(ph)*3
  if(!hit&&!aim){a+=.20*beat-.06*spread;ay+=10*beat-6*spread;ax+=4*spread}
- let rear=-67+(o.pain?13:0)-run*(10+cos(ph)*11)+9*beat-6*spread
+ let rear=-67+(o.pain?13:0)-run*(10+cos(ph)*11)+9*beat-6*spread-29*(o.shrug||0)
  if(big)path('M-20 -88Q-38 -52 -59 -78',null,INK,12);else squig(-16,-92,-55,-71,-57,rear,INK,14)
  if(big){blade(-66,-93,-2.05,.92);glove(-60,-78,.92,-.84)}
+ else if(o.shrug>.3)openGlove(-57,rear,.85,-.81)
  else glove(-53,rear,.85,-1.1)
- at(2+(run?6:0),-156,()=>moonFace(o.load,o.col,o.mood,(!hit&&time%3.7>3.56)),1,1,big?.13:.025*sp+(o.stagger||0))
+ at(2+(run?6:0)+22*bend,-156,()=>moonFace(o.load,o.col,o.mood,(!hit&&time%3.7>3.56)),1,1,big?.13:.025*sp+(o.stagger||0))
  if(!big&&aim&&!hit){ax=79;ay=-75}
  if(o.pain&&!hit){ax=39;ay=-64;a=-.12}
  if(o.toss){ax=o.toss.x;ay=o.toss.y}
- if(big)path('M21 -89Q41 -39 71 -72',null,INK,13);else squig(11,-88,27,-53,ax,ay,INK,15)
+ if(o.gripAngle!=null)a=o.gripAngle
+ if(big)path('M21 -89Q41 -39 71 -72',null,INK,13);else squig(11,-88,27+48*(o.hang||0),-53-41*(o.hang||0),ax,ay,INK,15)
  if(big){glove(ax,ay,1.06,-.81)}
  else if(aim&&!hit&&!o.pain)openGlove(ax,ay,.91,o.toss?.a??.42)
+ else if(o.empty||o.stowed)glove(ax,ay,.87,a+1.08)
  else{let h=a;blade(ax+15*cos(h),ay+15*sin(h),h,.87,o.col);glove(ax,ay,.87,h+1.08)}
  if(o.load===4)for(let i=0;i<5;i++){let a=time*1.8+i*1.25;star(70*cos(a),-155+70*sin(a),6+3*sin(time*7+i),PAPER)}
 }
@@ -4122,7 +4159,15 @@ function hero(o={},big=false){
 const stoneCache=new WeakMap()
 function heroMotion(p){
  let a=p.slash?clamp((.21-p.slash)/.144):0
- return {wings:wingPose(p),phase:p.steps,load:p.bag.length,col:colors[p.bag[0]?.i],run:p.on?clamp(abs(p.vx)/300):0,air:!p.on,roll:p.roll/.285,attack:p.slash?max(.001,p.combo===2?1-a:a):0,aim:p.cast||p.catch||keys.KeyE||p.receipt&&clock-p.receipt.at<.43,mood:faceMood(p),pain:p.hurt>0,stagger:p.reaction?-.14*flinch(p)*p.reaction.side*p.dir:0}
+ const pose={wings:wingPose(p),phase:p.steps,load:p.bag.length,col:colors[p.bag[0]?.i],run:p.on?clamp(abs(p.vx)/300):0,air:!p.on,roll:p.roll/.285,attack:p.slash?max(.001,p.combo===2?1-a:a):0,aim:p.cast||p.catch||keys.KeyE||p.receipt&&clock-p.receipt.at<.43,mood:faceMood(p),pain:p.hurt>0,stagger:p.reaction?-.14*flinch(p)*p.reaction.side*p.dir:0}
+ if(p.cast&&p.castKind&&!p.slash&&!p.hurt&&!p.stone){
+  const up=['meteor','rain','ultimate','float','snow'].includes(p.castKind)
+  const u=1-p.cast/.29,thrust=(1-ramp(u,.12,.78))*(reduced?.55:1)
+  pose.mood='focus';pose.stagger=-.14*thrust
+  pose.toss={x:79+(up?5:26)*thrust,y:-75-(up?59:10)*thrust,a:.42-(up?.94:.12)*thrust}
+  pose.hang=.8*thrust
+ }
+ return pose
 }
 function petrify(o,duration){
  let player=o===P
@@ -4250,6 +4295,7 @@ const shieldColors=[
 ]
 function giveGuard(o,seconds){
  o.guard=seconds;o.guardBorn=clock
+ if(o===P)stateTip('guard','蓝色护盾能抵挡下一次伤害，挡住一次就会破碎。')
  tone(415,.22,'triangle',.13,830);tone(1245,.43,'sine',.08,1245,.075)
 }
 function escutcheon(foe){
@@ -4759,37 +4805,55 @@ function crown(x,y,s=1){
 }
 function king(demon,k,z={}){
  let sting=z.hurt
- if(demon){
+ if(demon&&!z.hideWings){
  royalWings(-6,-100,1.045,clock)
  }
  path('M-29 -135Q-53 -125 -84 -13Q-30 -39 42 -22L32 -127Z',demon?'#872535':RED,INK,5)
  shoe(-23,0,.12,1);shoe(19,-1,-.05,1)
  path('M-33 -125L-47 -42Q-5 -21 46 -42L29 -126Z',demon?'#47324b':RED,INK,5)
  path('M-28 -110L10 -44L31 -107Z',GOLD,INK,4)
- if(demon){for(let i of [-1,1])at(i*28,-177,()=>path('M0 19Q44 13 29 -56Q22 -10 -18 -14Z',PAPER,INK,5),i,1)}
+ if(demon){
+  const horn=z.horn??1
+  if(horn>0)for(let i of [-1,1])at(i*28,-177,()=>path('M0 19Q44 13 29 -56Q22 -10 -18 -14Z',PAPER,INK,5),i*horn,horn)
+ }
  if(z.claw){nailWake(kingRip,z.claw.sec);nailWake(kingRake,z.claw.sec)}
- let flesh=demon?'#ad3431':'#efb67d'
+ let flesh=demon?'#ad3431':z.order?'#ed7150':'#efb67d'
  circ(1,-143,51,flesh,INK,5)
  for(let i=-2;i<=2;i++)oval(4+i*18,-106+cos(i*1.5)*10,18,26,demon?'#422439':'#ffefcb',INK,2)
  if(sting){
  tightEye(0,-155,-1,GOLD);tightEye(28,-155,1,GOLD)
  path('M-1 -97Q9 -108 24 -97L20 -92L2 -93Z',MILK,INK,2)
  }else if(z.stare){
+  const glance=ramp(z.still,.18,.49)*(1-ramp(z.still,1.08,1.29))
   for(let x of [1,27]){
-   if(abs(z.still-.72)<.086||abs(z.still-1.09)<.069)line(x-9,-154,x+9,-154,INK,3.5)
-   else{oval(x,-155,12,15,MILK,INK,2.5);circ(x+5,-155,3.6,INK)}
+   if(abs(z.still-.74)<.082||abs(z.still-1.17)<.072)line(x-9,-154,x+9,-154,INK,3.5)
+   else{oval(x,-155,12,x===1?12:16,MILK,INK,2.5);circ(x+5,-155+7*glance,3.6,INK)}
   }
+  squig(-10,-166,-2,-174,10,-167,INK,4)
+  squig(16,-176,28,-186,39,-172,INK,4)
+  oval(17,-109,6,7,INK)
  }else if(z.order){
   for(let [x,d] of [[1,1],[27,-1]]){
    oval(x,-155,11,13,MILK,INK,3);oval(x+5,-154,4.5,8,INK)
    line(x-13,-169-d*6,x+12,-169+d*6,INK,6)
   }
-  oval(12,-108,13,15,INK);oval(13,-101,9,5,RED)
+  const shout=z.shout??0
+  oval(13,-108,16,11+5*shout,INK)
+  path('M0 -113Q13 -123 26 -113L23 -110Q13 -114 3 -110Z',MILK,null)
+  oval(13,-103+3*shout,9,4,RED)
+  path('M-36 -168Q-34 -160 -26 -161M-35 -150Q-33 -157 -26 -157M-21 -161L-20 -167M-21 -157L-18 -152',null,'#8c2624',3)
+ }else if(z.command){
+  for(const [x,d] of [[1,1],[27,-1]]){
+   oval(x,-155,11,13,MILK,INK,3);oval(x+5,-154,4,7,INK)
+   line(x-13,-169-d*5,x+12,-169+d*5,INK,5)
+  }
+  const talk=.5+.5*sin(time*18)
+  oval(14,-108,12,5+8*talk,INK);oval(15,-106+5*talk,8,2+2*talk,RED)
  }else{eye(1,-155,1,demon?GOLD:MILK,1);eye(27,-155,.94,demon?GOLD:MILK,-1)}
  if(z.alarm&&!sting){
   for(let j=0;j<3;j++)at(46+11*j,-163-12*j,()=>path('M0 0Q-12 9 -6 16Q3 19 0 0Z','#b8efe8',INK,2.2),z.alarm,z.alarm,-.5)
  }
- if(demon){if(sting)line(2,-177,20,-177,INK,5);else{oval(12,-177,10,8,GOLD,INK,3);oval(13,-177,2,6,INK)}}
+ if(demon){if(sting)line(2,-177,20,-177,INK,5);else if(z.open!==0)at(12,-177,()=>{oval(0,0,10,8,GOLD,INK,3);oval(1,0,2,6,INK)},1,z.open??1)}
  path('M11 -137Q-6 -120 -35 -143Q-27 -105 12 -121Q46 -99 61 -137Q37 -120 11 -137Z',demon?INK:'#b06a38',INK,4)
  oval(16,-138,14,10,flesh,INK,3)
  const bounce=sting?sin(clamp(z.age/.26)*PI):0
@@ -4797,7 +4861,15 @@ function king(demon,k,z={}){
  if(demon)monsterHands(true,k,z)
  else for(let i of [-1,1]){
  let x=i*(53+32*k+17*(z.prep||0)),y=-72-42*k-53*(z.prep||0)+(sting?12:0)
- if(z.order&&i===1){
+ if(z.signing&&i===-1)continue
+ if(z.receive&&i===1){
+  const palmX=mix(x,104,z.receive),palmY=mix(y,-75,z.receive)
+  squig(28,-104,56,-46,palmX,palmY,INK,14)
+  openGlove(palmX-5,palmY,1.02,1.28*z.receive)
+ }else if(z.stare&&i===1){
+  squig(28,-98,78,-48,44,-92,INK,13)
+  glove(42,-92,1,-1.19)
+ }else if(z.order&&z.point!==false&&i===1){
   squig(28,-107,77,-78,105,-90,INK,15)
   at(105,-89,()=>{
    path('M-12 -7Q-4 -18 3 -11L34 -12Q44 -9 34 -4L14 -2Q21 4 15 8Q15 17 2 14L-10 10Z',PAPER,INK,3)
@@ -4866,10 +4938,16 @@ function person(type,a,wind,phase,walk,z=null){
  }else if(type===7){
  path('M-34 -146Q-86 -75 -64 -27L-36 -42Q-34 -10 32 -46L23 -125Z','#392f49',INK,4)
  circ(5,-145,43,'#bd7553',INK,5);path('M-35 -138Q-32 -80 27 -72L20 -96L41 -111L27 -132Z','#e8d9b7',INK,4)
- path('M-41 -164L-96 -175L-68 -149L-101 -136L-45 -141L-40 -118L48 -142L43 -164Z',RED,INK,4)
+ const loose=z?.unbound||0
+ if(loose>0)for(let j of [0,26]){
+  const h=(z.eyesOpen??1)*(time%3.3>3.18?0:1)
+  if(h>.04){oval(j,-141,5.6,10*h,INK);oval(j+2,-144,1.6,2.5*h,MILK)}
+  else squig(j-7,-141,j,-135,j+7,-141,INK,3)
+ }
+ redBlindfold(loose)
  path('M-74 -156Q-65 -166 -10 -212L5 -219L80 -177C61 -160 -32 -147 -74 -156Z','#dda14d',INK,5)
  for(let i=-2;i<=2;i++)line(4,-211,i*27,-166-i*3,'#854533',2)
- line(-22,-142,31,-151,'#ffd065',2);oval(21,-123,10,6,'#c57d62',INK,3);if(ouch){
+ oval(21,-123,10,6,'#c57d62',INK,3);if(ouch){
  path('M-6 -117Q12 -126 27 -116L24 -110L-5 -111Z',MILK,INK,2.6)
  line(-24,-153,3,-147,'#7e251c',4)
  }else squig(-2,-115,8,-111,26,-118,INK,3);path('M-31 -100L-43 -60L-16 -65L-20 -47',null,'#854c49',4)
@@ -4886,47 +4964,50 @@ function person(type,a,wind,phase,walk,z=null){
  }else{let rear=-67+(ouch?14:0);squig(-26,-109,-62,-90,-46,rear,INK,15);glove(-44,rear,1)}
  let slash=z?.angle??(-1.01-wind*.55+a*1.69)
  squig(21,-103,42,-110,x,y,INK,16)
- if(type===0||type===8||type===7)blade(x,y,slash,1,red?GOLD:'#b6dee3')
+ if(!z?.peace&&(type===0||type===8||type===7))blade(x,y,slash,1,red?GOLD:'#b6dee3')
  if(type===8)brassShield(z?.type==='rush'&&z.act?54:-25,-75,true,z?.punch||0)
  if(type===1&&!(z?.type==='far'&&z?.act))brassShield(x,y,false,z?.punch||0)
  if(type===2)magicStaff(x,y,z?.angle??a*.8,wind)
- if(type===3)fittedBow(x,y,z?.angle||0,bowDraw,z?.act?z.punch:0)
+ if(type===3&&!z?.peace)fittedBow(x,y,z?.angle||0,bowDraw,z?.act?z.punch:0)
  if(type===5)at(x,y,()=>{
  handline(-29,0,110,0,10,'#945331')
  path('M76 0Q107 -14 111 -42L145 -24L121 -8L123 9L148 38Q119 78 65 39Q86 17 76 0Z','#bdc6ad',INK,5)
  path('M69 34Q121 63 145 34L148 40Q115 79 65 39Z',MILK,INK,3);circ(101,0,12,GOLD,INK,4)
  },1,1,z?.angle??(-.93-wind*.55+a*1.47))
- if(type!==1||z?.type==='far'&&z?.act)glove(x,y,1,.1)
+ if(z?.peace)openGlove(x,y,.94,.51+z.offer*.64)
+ else if(type!==1||z?.type==='far'&&z?.act)glove(x,y,1,.1)
  if(z?.tube)blunderbuss(z)
 }
 function actor(type,t=0,w=0,k=0,r=0,z=null){
  if(type===6)return dragon(t,w,z||{})
  if(type===9||type===10)return king(type===9,t,z||{})
- if(type===11)return lia(chapter===0||speech===before[1]||speech===after[1]&&dialogAt<2)
+ if(type===11)return lia(liaFlying())
+ if(type===7&&chapter>2&&mode==='dialog')z={unbound:1,peace:true,offer:0}
  person(type,t,w,k,r,z)
 }
 // 莉娅的双脚落在地平线上，手套随腕部走。带翼和落地各有自己的姿势。
-function lia(air){
+function lia(air,pose={}){
  const cycle=time*4,q=sin(cycle),bob=air?3*q:1.5*q,blink=(time+.21)%3.14<.11
  const hair='#a0352e',trim='#ffc258',dress='#287570'
- if(air)royalWings(-4,-105+bob,.90,time)
+ const hold=pose.carry||0,float=air?1-(pose.settle||0):0
+ if(air&&!pose.noWings)royalWings(-4,-105+bob,.90,pose.wingTime??time)
  // 扣带鞋、白短袜和两条独立的小腿
  for(let side of [-1,1]){
- const x=side*(air?21:17),y=air?(side<0?-7+4*q:-2-3*q):0
+ const x=side*(17+4*float),y=(side<0?-7+4*q:-2-3*q)*float-(side>0?13*(pose.toe||0):0)
  squig(side*12,-53,side*18,-33,x,y-14,INK,13)
  at(x,y,()=>{
  box(-7,-25,15,14,MILK,INK,2.6,4)
  path('M-12 -14Q-6 -23 6 -16Q20 -17 25 -6Q28 3 4 2H-11Z','#943630',INK,3.6)
  path('M-11 -3Q8 0 25 -5L24 0Q10 5 -11 2Z','#c78147',INK,2.8)
  path('M2 -16L6 -7',null,trim,3);oval(15,-10,5,2.1,'#ffb783',null,0,.34)
- },side,1,air?side*.24:0)
+ },side,1,side*.24*float)
  }
  at(0,bob,()=>{
  // 发束放在肩膀后面，手臂根部不与头发相连。
  path('M-52 -147Q-67 -176 -28 -193Q-13 -213 28 -191Q65 -179 53 -135Q50 -98 72 -98Q62 -78 34 -89L17 -82L-39 -89Q-64 -66 -80 -93Q-57 -92 -52 -147Z',hair,INK,4.3)
  path('M-48 -126Q-51 -88 -67 -90M48 -122Q46 -99 58 -94',null,'#df5940',3)
- const left=air?[-69,-81+5*q]:[-45,-63+2*q]
- const right=air?[79,-103-9*q]:[60+5*q,-81+5*q]
+ const left=[mix(-45,-69,float),mix(-63+2*q,-81+5*q,float)]
+ const right=[mix(60+5*q,79-hold,float),mix(-81+5*q,mix(-103-9*q,-42-bob,hold),float)]
  function arm(side,pos){
  const [x,y]=pos,elbow=side*(air?51:62),wrist=y+6
  squig(side*22,-96,elbow,air?-58:-52,x,wrist,INK,13)
@@ -4955,19 +5036,19 @@ function lia(air){
  path('M-38 -28Q-21 -48 -3 -46M12 -45L25 -40',null,'#ff8b53',4)
  for(let side of [-1,1]){
  let x=12+side*16
- if(blink)squig(x-7,2,x,-5,x+7,2,INK,3.6)
+ if(blink||pose.joy)squig(x-7,2,x,-5,x+7,2,INK,3.6)
  else{oval(x,-3,6.6,13,INK);oval(x-2,-9,2.2,3.4,MILK);line(x+side*5,-10,x+side*9,-14,INK,2.6)}
  oval(8+side*29,13,7.2,4.2,'#ec845b')
  }
- if(air){squig(3,19,11,12,20,19,INK,3);path('M-13 -24L-1 -29',null,INK,2.9)}
+ if(air&&!pose.smile){squig(3,19,11,12,20,19,INK,3);path('M-13 -24L-1 -29',null,INK,2.9)}
  else{path('M-2 14Q11 22 26 14Q17 36 4 27Z',INK,INK,2);squig(5,25,11,21,16,25,'#ea674d',3.4)}
  oval(-37,-33,16,17,trim,INK,3.6);star(-37,-33,12,MILK,5,-PI*.5,'#b46022',1,.52)
- },1,1,.045*q+(air?-.045:.075))
+ },1,1,.045*q+(air?-.045:.075)+(pose.tilt||0))
  // 悬空时张开手指，落地后放松手腕
  at(left[0],left[1]+5,()=>box(-11,-5,21,12,trim,INK,3,5),1,1,-.64)
  glove(left[0]-2,left[1],.73,-.8)
  at(right[0],right[1]+6,()=>box(-10,-4,21,13,trim,INK,3,5),1,1,.53)
- if(air)openGlove(right[0],right[1]-5,.72,.17*q)
+ if(air&&hold<1)openGlove(right[0],right[1]-5,.72,.17*q+hold*1.93)
  else glove(right[0],right[1],.78,.42+.13*q)
  })
 }
@@ -6009,16 +6090,26 @@ function shotCore(b){
 // 物品、配方和关卡。数字是道具编号，每张图都有确定的初始种子。
 const items=['火焰','冰霜','雷电','旋风','箭矢','盾牌','巨石','水珠','火药弹','毒液','金币','骷髅','铁剑','羽毛','石化']
 const colors=['#ff683a','#7cd8ef','#fada4a','#abefc6','#f4cd80','#57bbad','#95837b','#54b8ea','#d55431','#97d557','#ffc440','#e7d7bc','#bcc3cf','#f4d5ab','#9d81db']
+// 最后一列是存档中的固定配方编号。更改手册排序不改变玩家已发现的配方。
 const recipes=[
- [0,8,'爆炸弹','大范围爆炸','blast'],[0,3,'烈焰龙卷','持续席卷整条街','storm'],[0,6,'熔岩陨石','从空中撞击目标','meteor'],
- [1,7,'巨型冰锥','冻结敌人，也能造桥','ice'],[2,7,'电流扩散','连锁全场目标','zap'],[2,12,'雷霆飞剑','三道追踪剑','swords'],
- [4,4,'箭雨','七箭齐发','rain'],[5,5,'铁甲冲锋','护盾和冲锋','dash'],[6,3,'高速炮弹','穿透整列敌人','pierce'],
- [7,9,'吸血毒雾','命中回复生命','vamp'],[10,10,'金钱爆炸','金币和爆破','money'],[11,0,'幽灵骑士','召唤一位剑士','ghost'],
- [8,8,'超级炸弹','超大范围爆破','blast'],[6,13,'反重力岩','升空并重击','float'],[9,2,'弹跳闪电','连锁全场目标','zap'],
- [4,0,'爆炎箭','点燃一片敌人','blast'],[0,1,'蒸汽炮','穿透并击退','pierce'],[1,3,'暴雪','冻结全场','snow'],
- [3,13,'借风起飞','向上飞跃','float'],[2,5,'磁暴盾','格挡一次并放电','guard'],[14,6,'巨像','重砸并石化','ice'],
- [12,12,'剑舞','三剑追踪','swords'],[9,0,'鬼焰','吸取生命','vamp'],[5,12,'荆棘护甲','格挡一次并冲刺','dash']]
+ [4,0,'爆炎箭','命中爆炸，波及附近敌人。','blast',15],
+ [0,3,'烈焰龙卷','宽幅火龙卷缓慢推进，穿透沿途敌人。','storm',1],
+ [0,6,'熔岩陨石','陨石从天而降，落点产生溅射伤害。','meteor',2],
+ [0,1,'蒸汽炮','高速射出蒸汽，沿直线穿透整排敌人。','pierce',16],
+ [4,4,'箭雨','从空中落下 7 箭，追击目标。','rain',6],
+ [2,12,'雷霆飞剑','放出 3 把飞剑，追踪同一目标。','swords',5],
+ [2,7,'电流扩散','向周围敌人放电，再射出雷弹。','zap',4],
+ [10,10,'金钱爆炸','立即获得 12 G，金币命中后爆炸。','money',10],
+ [1,7,'巨型冰锥','冻结小怪 1.65 秒，在糖霜瀑布造桥。','ice',3],
+ [1,3,'暴雪','范围冻结，小怪 2 秒，首领 0.85 秒。','snow',17],
+ [14,6,'巨像','石化命中的小怪 1.65 秒。','stone',20],
+ [7,9,'吸血毒雾','毒雾命中时恢复 17 点生命。','vamp',9],
+ [5,5,'铁甲冲锋','向前冲锋，获得一次护盾，持续 8 秒。','dash',7],
+ [2,5,'磁暴盾','向周围放电，获得一次护盾，持续 8 秒。','guard',19],
+ [3,13,'借风起飞','借上升气流跃起，同时射出风弹。','float',18],
+ [11,0,'幽灵骑士','召唤骑士，自动攻击附近敌人 7 秒。','ghost',11]]
 function recipe(a,b){return recipes.findIndex(r=>(a===r[0]&&b===r[1])||(b===r[0]&&a===r[1]))}
+const knownRecipes=ids=>recipes.filter(r=>ids.includes(r[5])).length
 const perks=[
  ['假一赔三','每次普通退货追加两枚小飞剑。',12],
  ['仅退款','每三次退货，保留第一件商品。',10],
@@ -6034,39 +6125,46 @@ const perks=[
  ['月光剑术','挥剑伤害增加 35%，攻击范围扩大。',12],
  ['打包优惠','所有组合技伤害增加 30%。',6],
  ['月食保险','每个房间可自动退回一次致命伤。',11],
- ['批量召回','签收范围扩大，能吸走更远的投射物。',9]]
+ ['批量召回','扩大签收范围，能提前接住射向你的飞弹。',9]]
 const titles=['王宫大逃亡','永远不能落地的少女','老乡见老乡','陛下，您的快递到了','请给五星好评']
 const bosses=['黄金处刑者','风暴巨龙','蒙眼剑圣','皇家骑士团长','永恒之王 · 莱昂']
 const bossHP=[2220,3350,4310,5600,7280]
 const names=['铁剑兵','盾卫','咒术师','十字弓手','史莱姆',...bosses]
+// 默认只读诗。玩家主动长按后，才按本关实际配方显示材料。
+const gateClues={
+ rain:['七羽穿云下，孤身绕柱旋。','明明千百客，只落我跟前。'],
+ blast:['离弦星一点，落地火花扬。','本讨张三债，缘何李四伤？'],
+ float:['肩头无两翼，足下有长风。','一跃凌云去，青丸向敌冲。'],
+ ice:['飞泉凝玉笋，倒挂半山腰。','直刺能封敌，横陈可作桥。'],
+ stone:['松林藏古像，昨夜又添新。','莫赞雕工巧，方才是活人。'],
+ snow:['长廊风雪急，转眼寂无声。','百卒凝成阵，千刀止半程。'],
+ money:['两锭金相撞，惊雷震九天。','囊中多十二，倒赚过关钱。'],
+ swords:['夜半军仓静，雷催剑匣鸣。','三锋分巷出，尽逐一人行。'],
+ ghost:['雪上无蹄印，刀头有血流。','钟声才七响，客去不言酬。'],
+ pierce:['宫厨新揭盖，釜内起云龙。','莫列长蛇阵，须臾贯百重。']
+}
 const acts=[
- // 名称 / 敌人出场顺序 / 环境商品 / 封印配方或机关
+ // 每幕依次为普通、精英、首领。名称 / 守卫 / 补给 / 木牌谜底（首领无门）/ 奖励与事件。
+ // 保留原来的金币分配。gateGold 是旧封印或支线订单的报酬，clear 是清场奖。
  [
- ['王城长廊','03034',[4,4,6,8],-1],
- ['钟表庭院','314032',[0,4,8,6],15],
- ['皇家仓库','01231430',[8,8,0,10],12],
- ['处刑广场','',[4,8,0],-1]
+ ['王城长廊','03034',[4,4,6,8],recipe(4,4),{}],
+ ['钟表庭院','31401230',[0,4,8,6],recipe(4,0),{guards:14,gold:9,heal:5,elites:1,note:true,shop:true,parcel:true,gateGold:8}],
+ ['处刑广场','',[4,8,0,6],-1]
  ],[
- ['云上牧场','4323430',[3,0,13,6],1],
- ['糖霜瀑布','23414023',[1,7,6,3],3],
- ['风车小镇','032414213',[2,7,5,4],4],
- ['翻滚峡谷','3412342132',[6,3,8,0],8],
+ ['云上牧场','4323430',[3,0,13,6],recipe(3,13),{guards:15,gold:10,heal:5,note:true,event:'wind',shop:true,clear:8}],
+ ['糖霜瀑布','2341102312',[1,7,6,3],recipe(1,7),{guards:19,gold:12,heal:6,elites:2,shop:true,parcel:true,clear:8,gateGold:8}],
  ['雷鸣之巢','',[3,0,2,7],-1]
  ],[
- ['石像森林','404233142',[11,0,6,9],11],
- ['沉睡水渠','0213240432',[7,9,1,5],9],
- ['无声回廊','1230413230',[1,3,12,2],17],
- ['双生钟塔','20342130312',[2,12,1,6],5],
+ ['石像森林','404233142',[11,0,6,9],recipe(14,6),{guards:19,gold:10,heal:7,note:true,event:'box',shop:true,parcel:true,clear:8}],
+ ['无声回廊','12301132312',[1,3,12,2],recipe(1,3),{guards:21,gold:13,heal:7,elites:2,shop:true,gateGold:25,clear:8}],
  ['月光圣堂','',[14,6,11,0],-1]
  ],[
- ['通行税关','0314210313',[10,10,12,0],10],
- ['兵器作坊','21302410123',[5,5,2,12],7],
- ['皇家军械库','13232014314',[12,12,8,0],21],
- ['圣剑拱门','231420301231',[2,5,12,5],19],
+ ['通行税关','0314210313',[10,10,12,0],recipe(10,10),{guards:21,gold:14,heal:4,note:true,event:'tax',shop:true,parcel:true,gateGold:8}],
+ ['皇家军械库','132310143114',[12,12,8,0],recipe(2,12),{guards:23,gold:15,heal:6,elites:2,shop:true,parcel:true,clear:8}],
  ['白金王阶','',[12,2,8,8],-1]
  ],[
- ['红月之下','223041230412',[6,0,11,5],2],
- ['最后的阶梯','1203232130423',[0,1,4,4],16],
+ ['红月之下','223041230412',[6,0,11,5],recipe(11,0),{note:true,event:'box',shop:true,clear:8}],
+ ['最后的阶梯','1203212130413',[0,1,4,4],recipe(0,1),{elites:2,gateGold:25}],
  ['崩坏王座','',[6,0,3,1],-1]
  ]]
 const attacks=[
@@ -6078,42 +6176,162 @@ const attacks=[
 const scenes=[
  ['阿月','国王','莉娅','周平','骑士团长','月亮售后处','新勇者'],
  [null,10,11,7,8,-1,-2]]
+// 空台词是独立镜头，只播动作。对白继续沿用点击 / 空格，整段可跳过。
 const intro=[
- [1,'以王冠之名，开启异界之门！来吧，朕的第三百位勇者！','summon'],
- [0,'等一下！我叫阿月，我只是下楼拿个快递……','lost'],
- [1,'魔王今夜就要复活。朕召你来，是要你在午夜前杀了他。'],
- [0,'我？我上辈子连只蚊子都没打中过。','lost'],
- [1,'拿着！一枚皇家金币，算你头一个月的军饷。','coin'],
- [0,'哎哟！发工资还带伤害的？','ouch'],
- [1,'这颗「勇者之心」也赐给你。说吧，它让你觉醒了什么天赋？','heart'],
- [5,'「万物退货」已激活。签收过的东西，都能退回原主。','ability'],
- [0,'退货。陛下，刚才砸我那枚金币，您还要吗？','receipt'],
- [1,'……','stare'],
- [1,'这是个废物，别留着占名额。来人，杀了他！','order']]
+ [1,'','ritual'],
+ [1,'以王冠之名，开启异界之门。出来吧，我的勇士！','summon'],
+ [0,'','arrival'],
+ [0,'……我就下楼拿个快递。快递柜呢？您又是哪位？','lost'],
+ [1,'国王！朕是国王！你们异世界的人就没人认得王冠吗？','impatient'],
+ [1,'听好了。今晚十二点，魔王就会复活。朕召你来，就是要你杀了他。','explain'],
+ [0,'我？我叫阿月，在冷库上班。您是不是召错人了？','panic'],
+ [1,'啧，又得从头教。拿着，一枚皇家金币，算你这个月的军饷。','coin'],
+ [0,'嘶……这工资怎么还扣我一点血？','ouch'],
+ [1,'手伸出来。等这颗「勇者之心」认了主，你就能觉醒天赋。','heart'],
+ [0,'','merge'],
+ [0,'','awaken'],
+ [5,'','delivery'],
+ [5,'恭喜宿主觉醒「万物退货」天赋！','ability'],
+ [0,'……退货？这算哪门子天赋？','confused'],
+ [5,'凡是您签收过的东西，都能退回原主。刚才那枚金币也行哦。','rules'],
+ [1,'喂！嘀咕什么呢？快说，你觉醒了什么天赋？','question'],
+ [0,'是……好像是「退货」。刚才那金币，能退给你了吗？','receipt'],
+ [1,'……？','stare'],
+ [1,'废物！这是个废物！快杀了他，把勇者的名额释放出来！','order'],
+ [0,'不好，快跑！','flee']]
+const pointCue=1.13 // 国王喊到“快杀了他”时挥手指向阿月
+// [允许推进的最早时刻，自动切镜时刻]，单位为秒。
+const introBeats={
+ ritual:[1.52,1.52],summon:[1.25,2.85],arrival:[2.32,2.32],
+ coin:[1.02],heart:[.62],merge:[1.86,1.86],awaken:[2.34,2.34],
+ delivery:[1.06,1.06],question:[.45],receipt:[.65],
+ stare:[2.05,2.05],order:[1.75,3.85],flee:[1.4,1.4]
+}
+function introLocked(tag){
+ return screenTime<(introBeats[tag]?.[0]??.16)
+}
+// 有时长的无对白镜头自动收尾，整段仍可跳过。
+const sceneBeats={pickup:2.53,ready:.72,arrivalLia:1.76,soar:5.16,gift:3.08,touchdown:2.28,
+ passEye:3.82,sendSet:4.16,signSet:1.62,reign:4.72,chestPull:3.86,taxPay:3.24,chestGold:2.83,taxGold:2.83,mailGift:3.05}
+const firstSword=[
+ [0,'','pickup'],
+ [0,'还好捡到一把剑，希望能靠它活下去。','armed'],
+ [0,'','ready']
+]
+const firstAfter=[
+ [2,'','arrivalLia'],
+ [2,'喂，下面那个小月亮！你连处刑者的炮弹都能退？'],
+ [0,'能啊。对了系统，要是拿它的炮弹炸死它，经验算谁的？'],
+ [5,'退回的东西仍属原主。击杀算处刑者的，经验也归它。','ownership'],
+ [0,'……我就不该问这问题。'],
+ [2,'那，你能帮我退一对翅膀吗？'],
+ [0,'得是我签收过的才行。你要退的……就是背上这对？'],
+ [2,'嗯。我叫莉娅，以前是个绘图师。','hello'],
+ [2,'三年前，我正画到海的尽头，一眨眼，就到了这里的王宫。'],
+ [0,'让我猜猜。国王说，你是他召来打倒魔王的勇者？'],
+ [2,'连台词都没换啊。他送我一对翅膀，说这样就能游历完整个世界了。'],
+ [2,'三年了，我连一座小岛都没漏掉。但是我没法落地，只能一直飞。'],
+ [0,'我叫阿月，在月球的冷库上班。下楼取个快递，也被他召来了。'],
+ [0,'他送我的倒没那么显眼。喏，一颗「勇者之心」。'],
+ [5,'警告！「勇者之心」实为魔王之心。午夜一到，宿主将变成魔王。','warning'],
+ [0,'退退退！现在就退货！系统，我要退货！','panicReturn'],
+ [5,'套装不可拆退。请补齐魔王之翼、魔王之眼。','missing'],
+ [2,'所以，为了不变成魔王，你得先……'],
+ [0,'……把魔王凑齐。莉娅，我得去找剩下的魔王套件。你有线索吗？'],
+ [2,'等等。云海上有座雷鸣之巢，我见过刻着「魔王之翼」的石碑。'],
+ [2,'你要找的东西可能就在那儿。国王就是在那儿给我戴上翅膀的。'],
+ [0,'走，去看看！要是能退，我也帮你把这对翅膀退了。','soarNext'],
+ [2,'成交！手给我，抓紧了。','soarNext'],
+ [0,'等一下，你们这儿飞行有安全带吗——','soarNext'],
+ [2,'','soar']
+]
+const secondAfter=[
+ [2,'龙不在了……可我怎么还没法落地？'],
+ [0,'莉娅，你背上有行字！刚刚我才看清。'],
+ [5,'识别成功。魔王之翼，已绑定莉娅。原主可以自愿转赠。','binding'],
+ [0,'原来我要找的翅膀，一直在带我找翅膀。'],
+ [2,'转给你，那你也得一辈子飘在天上吗？'],
+ [5,'阿月已持有魔王之心。套件合用时，双翼可自由收放。','binding'],
+ [0,'给我吧。等我找齐三件，就把它们一起退给国王。'],
+ [2,'好。魔王之翼，转赠给阿月。'],
+ [0,'','gift'],
+ [2,'','touchdown'],
+ [2,'……我落地了。'],
+ [2,'阿月，你听见了吗？是我的脚步声！'],
+ [0,'哈哈 听到了，两只耳朵都听到了。三年了，欢迎回到地面，莉娅。'],
+ [2,'从天上看，这条路就一条细线。原来路边还长着这么小的花。'],
+ [5,'魔王之翼已签收。跳起后再按一次空格可二段跳，空中按 K 可冲刺。','wingSkill'],
+ [2,'还差魔王之眼，对吧？我画地图时见过一片森林，里面的人全变成了石像。'],
+ [0,'那就去那儿。要我捎你一程吗？'],
+ [2,'不用，不用，你先过去吧，我想慢慢地走路。']
+]
+const sanctuaryAfter=[
+ [3,'你也是穿越过来的？'],
+ [0,'这你都看得出来？'],
+ [3,'你刚才挨打，喊的是「哎哟我的月球脸蛋」……我隔壁就住着个月亮人。吃面不？'],
+ [3,'我叫周平，原来开面馆的。来这儿以后，那国王给了我一只眼睛，可是我看啥都会被石化，后面我才知道是魔王之眼，连汤里的葱花都让我看成石头了。'],
+ [0,'你蒙着眼睛，每天还给外面那些石像煮面？'],
+ [3,'他们是来吃面的。总不能让客人饿着，等我想办法吧。'],
+ [0,'我叫阿月。我能把魔王之眼退给国王，得先请你把它转给我。'],
+ [3,'给了你，你岂不是要和我一样受罪了？那可不行。'],
+ [0,'没事的，我有一个特殊的退货系统，我要集齐所有魔王的东西，一起退货给国王。'],
+ [3,'还有这神奇的事情，那就相信你吧。阿月，接好了！'],
+ [0,'','passEye'],
+ [3,'……你围巾是红的啊。','sight'],
+ [5,'魔王之眼已回收。洞察敌人，所有进攻伤害提升。','insight'],
+ [3,'先别急着走。有件事，国王肯定没告诉你。'],
+ [3,'百年前，莱昂亲手杀死魔王，才发现杀死魔王的人，会成为下一任魔王。'],
+ [3,'他把诅咒拆成三件礼物，送给我们。宿主撑不住了，就召唤下一批。'],
+ [3,'我是第七十三个。你看看自己的胸口。'],
+ [0,'一百。这莱昂不干人事啊，看我去教训他。']
+]
+const throneBefore=[
+ [1,'想回家吗？把遗物交给那三个新来的勇者，我就送你走。'],
+ [6,'请问……这里是哪里？'],
+ [0,'这句台词我熟。陛下，就不麻烦别人了。系统，发起退货！'],
+ [5,'已集齐魔王套装。退货原因　商家存在欺诈行为。','claim'],
+ [0,'麻烦您，亲自签收。','return'],
+ [0,'','sendSet'],
+ [1,'','signSet'],
+ [1,'可恶，为什么我当初没有继续追杀你！','rage'],
+ [1,'','reign'],
+ [5,'退货成功！赠品保留。翅膀、洞察和生命恢复继续生效。','retained']
+]
 const before=[
- [[5,'第一件大件商品到了。收下炮弹，再退还给它。'],[0,'这大家伙的运费算谁的？'],[5,'到付。']],
- [[2,'它来了！只要我试着落地，这条龙就会把我抓回天上。'],[0,'正好。我这里还有几份龙息等着它签收。']],
- [[3,'别过来。上一个摘我眼罩的人还在外面站着呢。'],[0,'我们没有恶意。'],[3,'我也没有。但这双眼睛有。']],
- [[4,'一旦陛下收回那三件东西，魔王就会复活！'],[0,'所以你们就一直抓倒霉蛋替他去死？'],[4,'……拔剑吧。']],
- [[1,'想回家吗？把遗物交给那三个新来的勇者，我就送你走。'],[6,'请问……这里是哪里？'],[0,'这句台词我熟。陛下，就不麻烦别人了。'],[5,'已集齐魔王套装。退货原因　商家存在欺诈行为。'],[0,'麻烦您，亲自签收。','return'],[5,'退货成功！赠品保留。翅膀、洞察和生命恢复继续生效。']]]
+ [[5,'前面就是第一个大家伙了，好好使用你的退货天赋吧。'],[0,'这都能退货？'],[5,'那当然，我可是大名鼎鼎的天才退货员。']],
+ [[2,'就是这条风暴巨龙。每次我想落地，它就把我卷回天上！'],[0,'那我就把这大绿龙退给它。莉娅，离远些！']],
+ [[3,'别过来。上一个摘我眼罩的人还在外面站着呢。'],[0,'我们没有恶意。'],[3,'我也没有。但这双眼睛有！']],
+ [[4,'一旦陛下收回那三件东西，魔王就会复活！'],[0,'所以你们就一直抓倒霉蛋替他去死？'],[4,'人在屋檐下，不得不低头……拔剑吧。']],
+ throneBefore]
 const after=[
- [[5,'黄金处刑者已报废。击杀者是黄金处刑者自己。经验归它。'],[0,'等一下，我经验呢？'],[5,'退回的东西仍属于原主，击杀也算原主的。另赠穿甲剑气。'],[5,'警告！「勇者之心」实际为魔王之心。午夜过后，持有者将变成魔王。'],[0,'退退退！现在就退！'],[5,'套装不可拆退。缺少魔王之翼、魔王之眼。'],[0,'合着为了不变成魔王，我得先把魔王凑齐？'],[2,'喂，下面那个小月亮！你能帮我退一对翅膀吗？']],
- [[2,'三年前国王赏了我这对翅膀。我飞遍了全世界，却连一次地都没落过。'],[0,'魔王之翼，支持转赠。给我吧，我接着你。'],[2,'……这就是踩在泥巴上的感觉啊。'],[2,'太好了。今晚终于可以睡床了。'],[5,'收下魔王之翼。跳起后再按一次空格，空中按 K 可冲刺。'],[2,'我知道眼睛在哪儿。那家伙脾气可差了！']],
- [[3,'你也是穿越过来的？'],[0,'这你都看得出来？'],[3,'你刚才挨打，喊的是「哎哟我的月球」……我隔壁就住着个月亮人。吃面不？'],[3,'我叫周平，原来开面馆的。来这儿以后，连汤里的葱花都让我看成石头了。'],[5,'魔王之眼已回收。洞察敌人，所有进攻伤害提升。'],[3,'百年前，莱昂亲手杀死魔王，才发现杀死魔王的人，会成为下一任魔王。'],[3,'他把诅咒拆成三件礼物，送给我们。宿主撑不住了，就召唤下一批。'],[3,'我是第七十三个。你看看自己的胸口。'],[0,'一百。'],[2,'东西齐了。你要退给谁？'],[0,'谁送的，退给谁。']],
- [[4,'你杀了他，就会成为他。你逃不开的。'],[0,'那我就研究研究，怎么让他自己动手。'],[2,'月亮快变红了，走吧。最后一单！']],
- [[5,'正在确认击杀归属……魔王，击杀了魔王本人。'],[5,'继承对象已死亡。三件遗物已解除绑定。'],[0,'行了！这次谁也别捡！'],[3,'三天后，王都。遗物封进了圣堂，我给新面馆挂上了招牌。'],[2,'阿月，你要回家了吗？'],[5,'检测到「异世界单程召唤服务」。是否退货？'],[0,'能不能……换个货？'],[5,'换货成功。获得「异世界永久往返通行证」。'],[0,'回去拿点东西，顺便辞个职。'],[2,'带这么多泡面？给你拿个袋子吧。'],[0,'不用。我有仓库。']]]
+ firstAfter,
+ secondAfter,
+ sanctuaryAfter,
+ [[4,'你杀了他，就会成为他。你逃不开的。'],[0,'那我就研究研究，怎么让他自己动手。'],[2,'月亮快变红了，走吧！']],
+ [
+ [5,'正在确认击杀归属……魔王，击杀了魔王本人。'],
+ [5,'继承对象已死亡。三件遗物已解除绑定。'],
+ [0,'终于结束了...真是一场惊心动魄的冒险啊。'],
+ [3,'三天后，王都。遗物封进了圣堂，我给新面馆挂上了招牌。'],
+ [2,'阿月，你要回家了吗？'],
+ [5,'检测到「异世界单程召唤服务」。是否退货？'],
+ [0,'能不能……换个货？'],
+ [5,'换货成功。获得「异世界永久往返通行证」。'],
+ [0,'回去拿点东西，顺便辞个职。我发现在这里真的很有趣哈哈哈....']
+]]
 const finale=[[1,'来啊，杀了我。然后，你就知道我这一百年在怕什么了。'],[3,'阿月，别动手！谁杀了他，谁就是下一任魔王！'],[0,'……陛下，还记得刚见面的时候，你送了我什么吗？'],[5,'贵重品　皇家金币一枚。原主　莱昂十三世。初次伤害　1。'],[1,'等一下……']]
 
 
+const restockSeconds=60,signHoldSeconds=2,sealReach=650
 const roadTalk=[
- {1:[[0,'这儿的门也得收货？'],[5,'门口有两种商品。走近，分别按 E。凑齐火焰和箭矢，按 R 打包寄给它。'],[0,'那我要是挑错了呢？'],[5,'按 Q 把不要的转到第一格，按住 S 再按 R，单件退回。门口的商品会补货。']]},
- {0:[[2,'抓紧啦！你怀里的心跳了三下，我们就飞过了三座山。'],[0,'你一直住在云上？'],[2,'最早是想住。后来……走吧，先把我那封信找回来。它落在高台上了。']],
-  1:[[2,'前面是糖霜瀑布。小心，下面深得很。'],[0,'冰霜和水珠合起来，应该能冻出一条路。'],[2,'你在原来的世界是个法师？'],[0,'我在冷库上班。']]},
- {0:[[2,'这里有两百座石像。你看，他们都捂着眼睛。'],[0,'这孩子手里怎么还拿着个面碗？'],[2,'圣堂里那个人，每晚都会给石像煮面。']],
-  2:[[0,'谁把眼睛挂到天上去了？'],[2,'石化光束接不住。被击中就点 E，把石化本身收下来！']]},
- {0:[[3,'往王宫走要过税关。钱我出，算你下回请我吃面。'],[0,'不用，我打算体验一下售后。']],
-  2:[[4,'弓弩队，开火！盯着那个戴红围巾的！'],[0,'真客气，生怕我一路上断货。']]},
- {0:[[2,'快看下面。每一扇窗户里都有人在向我们挥手。'],[3,'是那些石像！他们都回家了！'],[0,'走，天亮之前，咱们也回家。']],
+ {1:[[0,'刚才那扇门还得猜谜。下一扇也要？'],[5,'每扇门都认一种退货。木牌旁轻按 F 读诗，按 Tab 查手册。不想猜？长按 F '+signHoldSeconds+' 秒就能看谜底。'],[5,'材料都在这条路上。靠近带星的补给按 E，每处拿一件，过 '+restockSeconds+' 秒补回。'],[0,'那我要是挑错了呢？'],[5,'按 Q 轮换，S + R 单退第一件。把要用的两件排在最前面，到封印前按 R。别装满四格，会变成满月！']]},
+ {0:[[2,'到啦，云上牧场。还好吧？'],[0,'呼……刚才那座山，差点就把我的英俊的脸盘都削出坑来了。'],[2,'哈哈，你真有趣。穿过牧场就是去龙巢的路。祝你好运～']],
+  1:[[2,'前面是糖霜瀑布。小心，下面深得很。'],[0,'先看看木牌吧。说不定我还能变出一座桥。'],[2,'你在原来的世界是个法师？'],[0,'我也希望我是一个法师，不过我只是在冷库上班的牛马。']]},
+ {0:[[2,'这里有两百座石像。你看，他们都捂着眼睛。'],[0,'这孩子手里怎么还拿着个面碗？'],[2,'好像圣堂里那个人，每晚都会给石像煮面。']],
+  1:[[0,'为什么这里这么多奇怪的眼睛，还会发出奇怪的光线。'],[2,'它们会发射石化光束。被击中就点 E，把石化本身收下来！']]},
+ {0:[[3,'往王宫走要过税关。钱我出吧。'],[0,'不用，我打算体验一下售后。嘿嘿嘿']],
+  1:[[4,'弓弩队，开火！盯着那个戴红围巾的！'],[0,'真客气，生怕我一路上断货。']]},
+ {0:[[2,'快看下面。每一扇窗户里都有人在向我们挥手。'],[3,'是那些石像！他们都变回来，回家了！'],[0,'走，天亮之前，咱们也回家。']],
   1:[[1,'勇者，我可以让你比任何人都富有。'],[0,'陛下，你发我的第一笔军饷，我一直没舍得花呢。']]}
 ]
 
@@ -6201,54 +6419,151 @@ document.addEventListener('visibilitychange',()=>document.hidden?music():audioOn
 window.addEventListener('pageshow',e=>{if(e.persisted)audioOn()})
 
 let game=null,chapter=0,room=0,level,arena=false,P,world,boss,camX=0,keys={},pressed={},pausedFrom='home',guideBack='home',page=0
+let testDamage=false // 只在当前页面生效，不写入存档。
 let speech,onDone,dialogAt=0,choice=[],elapsed=0,fin=0,coach=0,msg='',msgT=0,screenTime=0
 let shots=[],drops=[],mobs=[],fields=[],fx=[],labels=[],shake=0,freeze=0,white=0,blast=0,gateFX=0
 const has=i=>game.skills.includes(i),maxHP=()=>100+(has(6)?30:0)+(game.post||0)*5,nextRoom=()=>room+1===acts[chapter].length
-function setMode(m){mode=m;screenTime=0;pressed={};buttons=[]}
+function setMode(m){
+ if(world?.sign)world.sign.hold=null
+ mode=m;screenTime=0;pressed={};buttons=[]
+}
 function say(lines,done){speech=lines;dialogAt=0;onDone=done;setMode('dialog');speak()}
-function speak(){screenTime=0;let t=speech[dialogAt][2];if(t==='coin')ding(true);else if(t==='order'){thud(.29,.31,730);tone(119,.18,'triangle',.17,45)}else if(t!=='stare')tone(270+speech[dialogAt][0]*35,.093,'triangle',.058);if(t==='return')impact(16,.09)}
+function speak(){
+ screenTime=0
+ const [who,line,tag]=speech[dialogAt]
+ if(!line)return
+ if(tag==='coin')ding(true)
+ else if(tag==='order'){thud(.29,.31,730);tone(119,.18,'triangle',.17,45)}
+ else if(tag==='flee'){thud(.11,.14,2200);tone(452,.16,'triangle',.083,846)}
+ else if(tag!=='stare')tone(270+who*35,.093,'triangle',.058)
+ if(tag==='return')tone(534,.18,'triangle',.097,252)
+ if(tag==='rage'){thud(.26,.27,930);tone(192,.28,'triangle',.125,54)}
+}
 function advance(skip=false){
  if(mode!=='dialog')return
+ if(!skip&&screenTime<(sceneBeats[speech[dialogAt][2]]??0))return
  if(speech===intro){
-  const tag=speech[dialogAt][2]
   if(skip){onDone=null;play();return}
-  if(tag==='stare'&&screenTime<1.56||tag==='summon'&&screenTime<1.1)return
+  if(introLocked(speech[dialogAt][2]))return
  }
+ collectEventReward(skip)
  if(!skip&&++dialogAt<speech.length)speak()
  else{let done=onDone;onDone=null;done()}
 }
+function introStep(dt){
+ const tag=speech[dialogAt][2],t=screenTime,passed=mark=>t-dt<mark&&t>=mark
+ if(tag==='ritual'){
+  if(passed(.15))thud(.83,.095,600)
+  if(passed(.54))tone(392,.93,'sine',.066,523)
+  if(passed(1.12))tone(784,.9,'sine',.08)
+ }else if(tag==='arrival'){
+  if(passed(.1))thud(.68,.19,1560)
+  if(passed(.42)){tone(523,.7,'sine',.12);tone(1046,.85,'sine',.062)}
+  if(passed(1.53))thud(.21,.29,920)
+ }else if(tag==='coin'&&passed(.36)){
+  thud(.11,.21,2200);tone(1270,.38,'sine',.18,815)
+ }else if(tag==='merge'){
+  if(passed(.23))thud(.58,.093,1700)
+  for(const beat of [1.02,1.27,1.64])if(passed(beat)){
+   thud(.12,.2,380);tone(129,.22,'sine',.27,52)
+  }
+ }else if(tag==='awaken'){
+  if(passed(.18))thud(1,.093,950)
+  const notes=[523,659,784,1047,1319]
+  for(let i=0;i<notes.length;i++)if(passed(.25+i*.19))tone(notes[i],.69,'sine',.083)
+  if(passed(1.02))thud(.51,.14,2400)
+ }else if(tag==='delivery'){
+  if(passed(.19))thud(.31,.17,2100)
+  if(passed(.62))ding(true)
+ }else if(tag==='order'&&passed(pointCue)){
+  thud(.22,.27,830);tone(145,.19,'triangle',.13,52)
+ }
+ if(t>=introBeats[tag]?.[1])advance()
+}
 function notice(s,t=2.4){msg=s;msgT=t}
-function manual(){guideBack=mode;page=0;setMode('guide')}
+function stateTip(id,line){
+ if(!game||P?.drill||coach)return
+ const seen=game.stateLessons??={}
+ if(seen[id])return
+ seen[id]=true
+ notice(line,3.1)
+}
+let recipePage=0
+function manual(){
+ guideBack=mode
+ const part=P?.drill?.part
+ page=part===3?1:part>=5?3:0
+ recipePage=0;setMode('guide')
+ if(part===3)P.drill.sawRecipe=true
+}
+function returnManual(){
+ manual();page=1
+ recipePage=floor(max(0,bagRecipe())/8)
+}
+function closeGuide(){
+ if(P?.drill?.part===3&&P.drill.sawRecipe)P.drill.age=0
+ setMode(guideBack)
+}
 function confirmNew(){setMode('confirm')}
 function startNew(challenge=false){
  audioOn();ding(true)
- game={chapter:0,room:0,skills:[],coins:0,kills:0,seconds:0,returned:0,found:[],deaths:0,challenge,post:0,polish:0,completed:false}
- save();loadRoom(true)
+ game={route:2,chapter:0,room:0,skills:[],coins:0,kills:0,seconds:0,returned:0,found:[],deaths:0,challenge,post:0,polish:0,completed:false}
+ enterRoom()
 }
 function save(){saved=structuredClone(game);write(SAVE,saved)}
-function resumeRun(){if(!saved)return;game=structuredClone(saved);if(saved.completed){setMode('end');return}loadRoom(true)}
+function enterRoom(){
+ // 只在首次进入驿站所在关卡时进货。更换一家驿站，至少换掉一件商品。
+ if(acts[game.chapter][game.room][4]?.shop){
+  const ids=shopItems.map((_,i)=>i),omit=pick(game.stock||ids)
+  game.stock=ids.filter(i=>i!==omit)
+ }
+ save();loadRoom(true)
+}
+function resumeRun(){
+ if(!saved)return
+ game=structuredClone(saved)
+ if(game.completed){setMode('end');return}
+ if(!game.route){
+  // 旧版在每幕第二间房出门时已经发过权益，后面的房间合入精英关时不能重发。
+  const old=game.room,last=[3,4,4,4,2][game.chapter]
+  game.room=old>=last?2:old===0?0:1
+  if(old>=2&&old<last)game.elitePaid=true
+  game.route=2
+  enterRoom()
+ }else loadRoom(true)
+}
 function retry(){let died=game.deaths,seconds=game.seconds;game=structuredClone(saved);game.deaths=died;game.seconds=seconds;save();loadRoom(false)}
 function title(){focusIndex=0;setMode('home');arena=false;game=null;P=null;boss=null;white=freeze=shake=0}
 function pause(){if(!['play','dialog','coin'].includes(mode))return;pausedFrom=mode;setMode('pause')}
 function unpause(){setMode(pausedFrom)}
 function learn(n){
  if(n<0)return
- if(!book.includes(n)){book.push(n);write(LEX,book);notice('图鉴新发现 · '+recipes[n][2])}
- if(!game.found.includes(n))game.found.push(n)
+ const id=recipes[n][5]
+ if(!book.includes(id)){book.push(id);write(LEX,book);notice('手册新发现 · '+recipes[n][2])}
+ if(!game.found.includes(id))game.found.push(id)
 }
 function play(){setMode('play');keys={};P.inv=.55}
 function rewards(){
  choice=perks.map((_,i)=>i).filter(i=>!has(i)).sort(()=>Math.random()-.5).slice(0,3)
- if(!choice.length)return proceed()
+ if(!choice.length)return afterReward()
  setMode('choose');ding(true)
 }
 function choose(i){
  if(mode!=='choose'||!Number.isInteger(choice[i]))return
- game.skills.push(choice[i]);ding(true);proceed()
+ game.skills.push(choice[i]);ding(true);afterReward()
+}
+function afterReward(){
+ if(arena&&chapter===0){
+  game.boarding=true;save();boardClouds()
+ }else proceed()
+}
+function boardClouds(){
+ say(firstAfter,()=>{delete game.boarding;proceed()})
 }
 function proceed(){
+ delete game.elitePaid
  if(arena){game.chapter++;game.room=0}else game.room++
- save();loadRoom(true)
+ enterRoom()
 }
 function completeBoss(){
  if(chapter===4){game.completed=true;save();setMode('end');ding(true)}
@@ -6258,10 +6573,13 @@ function finishBoss(){
  if(mode!=='play')return
  shots=[];fields=[];drops=[];freeze=0;fin=0;setMode('win');ding(true);shake=16;white=.27
 }
-function winTalk(){say(after[chapter],completeBoss)}
+function winTalk(){
+ if(chapter===0)rewards()
+ else say(after[chapter],completeBoss)
+}
 function advanceDoor(){
  if(arena)return
- if(room===1)rewards();else proceed()
+ if(room===1&&!game.elitePaid)rewards();else proceed()
 }
 function impact(amount,stop=.04){freeze=max(freeze,stop);shake=max(shake,amount);white=max(white,min(.17,amount*.008));tone(110,.16,'triangle',.32,27);thud(.09,.29,1950)}
 function label(s,x,y,col=MILK,life=.8,size=22){labels.push({s,x,y,col,life,t:life,size})}
@@ -6297,8 +6615,12 @@ function loadRoom(story){
  P={x:140,y:floorY,vx:0,vy:0,dir:1,on:true,life:maxHP(),inv:0,combo:0,age:0,cd:0,slash:0,chain:0,roll:0,dodge:0,wind:0,catch:0,cast:0,caught:0,bag:[],ret:0,freeze:0,guard:0,auto:0,regen:0,ghost:0,insure:true,lastSafe:140,extra:true,coyote:.1,waitJump:0,waitAtk:0,steps:0,returnCd:0,hurt:0}
  coach=first?1:0
  seed=100*chapter+17*room+224
- let pattern=level[1],len=arena?W:(first?3670:2360+pattern.length*435)
- world={len,platforms:[],traps:[],prizes:[],events:[],cleared:level[3]<0,gate:len-370,required:level[3],paid:false,goal:0,bridge:null}
+ const pattern=level[1],len=arena?W:first?4870:2360+pattern.length*435,loot=level[4]||{}
+ world={len,platforms:[],traps:[],prizes:[],events:[],cleared:arena,gate:len-370,required:level[3],goal:0,bridge:null}
+ if(!arena){
+  world.sign={x:world.gate-221,lines:gateClues[recipes[level[3]][4]],read:false,open:false,answer:false,hold:null,sending:false}
+  world.seal={x:world.gate,y:floorY,s:131/78,hp:1}
+ }
  if(arena){
  plat(-70,floorY,W+140,0)
  boss=addMob(chapter+5,966,floorY,true)
@@ -6324,28 +6646,55 @@ function loadRoom(story){
  }else if(!first&&i>0&&(i+chapter)%3===0)world.traps.push({x:x-265,w:79,off:rand()*3})
  addMob(t,x,y)
  if(i===0&&first){mobs[0].t=3;mobs[0].teach=true}
- if((i+room)%2===0)supply(x-178,y-44,level[2][(i+chapter)%4],true)
- if(i===1&&!first&&room===0)world.events.push({x:x-132,kind:['box','wind','box','tax','box'][chapter],taken:false})
+ if(i===1&&loot.event)world.events.push({x:x-132,kind:loot.event,taken:false})
  if(i===pattern.length-2)world.prizes.push({x:x-70,y:y-42,k:'heal'})
  }
- if(world.required===3){plat(cursor,floorY,world.gate-60-cursor,0);cursor=world.gate+172;world.bridge=world.gate-60}
+ if(world.required===recipe(1,7)){plat(cursor,floorY,world.gate-60-cursor,0);cursor=world.gate+172;world.bridge=world.gate-60}
  plat(cursor,floorY,len-cursor+100,0)
  world.goal=mobs.length
  if(first){plat(364,477,200);world.prizes.push({x:469,y:433,k:'gold'})}
  else{
- let pair=recipes[world.required]
- supply(world.gate-354,548,pair[0],true);supply(world.gate-190,548,pair[1],true)
  plat(world.gate-712,444,205,2);world.prizes.push({x:world.gate-614,y:402,k:'gold'})
  }
  }
- if(!arena)designRoom(first); scenery(chapter,false)
- if(!story)play()
+ if(!arena&&!first)designRoom(loot)
+ if(!arena)roadSupplies(first)
+ scenery(chapter,false)
+ if(game.boarding&&arena&&chapter===0){boss.hp=0;boardClouds()}
+ else if(!story)play()
  else if(first)say(intro,()=>{keys={};setMode('escape')})
  else if(arena)say(before[chapter],play)
  else if(roadTalk[chapter][room])say(roadTalk[chapter][room],play)
  else play()
 }
 function onBase(x,y){return world.platforms.some(p=>x>=p.x&&x<=p.x+p.w&&abs(p.y-y)<5)}
+function roadSupplies(first){
+ // 两段路各放足一份完整配方。同种材料要两件时各占一个补给点，和其他材料混放。
+ const [a,b]=recipes[world.required],extras=level[2].filter(i=>i!==a&&i!==b)
+ function mixStock(count){
+  const stock=[a,b]
+  while(stock.length<count)stock.push(extras[(stock.length-2)%extras.length])
+  for(let i=count-1;i>0;i--){
+   const j=floor(rand()*(i+1))
+   ;[stock[i],stock[j]]=[stock[j],stock[i]]
+  }
+  return stock
+ }
+ const points=mobs.filter((_,i)=>(i+room)%2===0)
+ const stock=mixStock(points.length)
+ if(first&&stock[0]!==4)stock.reverse()
+ points.forEach((m,i)=>{
+  // 沿敌人所在的实地找位置，避开坑边、尖刺和可调查物。
+  const safe=x=>[x-37,x,x+37].every(v=>onBase(v,floorY))&&
+   world.traps.every(t=>x<t.x-52||x>t.x+t.w+52)&&
+   world.events.every(e=>e.y||abs(e.x-x)>125)&&
+   !world.cannons?.some(v=>abs(v-x)<130)&&!world.eyes?.some(e=>abs(e.x-x)<93)
+  const x=[-178,-103,31,110,172,-352,-430].map(dx=>m.x+dx).find(safe)
+  supply(x??m.x,floorY-44,stock[i],true)
+ })
+ // 最后一段在守卫和驿站之间。左右都能原路走回，不靠敌人掉落、随机换货或跨关库存。
+ mixStock(4).forEach((id,i)=>supply(world.gate-1580+200*i,floorY-44,id,true))
+}
 function nearMob(x,y,maxRange=1030){
  let best=null,bestD=maxRange
  for(let m of mobs)if(m.hp>0){
@@ -6359,7 +6708,7 @@ function insert(i,power=1,source=null){
  takeParcel(i,power,source)
  label('＋'+items[i],P.x+60*P.dir,P.y-121,colors[i],.58,19)
  if(coach&&coach<5)coach=5
- if(P.bag.length===4&&coach!==5)notice('满月！按 R 发动无条件全额退货',1.8)
+ if(P.bag.length===4&&coach!==5)notice('满月！'+(P.returnCd?'冷却后':'')+'按 R 退掉四件，落下九发爆弹并短暂无敌。',2.5)
  return true
 }
 function nearestDrop(){
@@ -6372,24 +6721,76 @@ function collect(){
  if(P.bag.length>=4)return notice('月仓已满 · R 退货，S + R 单退',1.3)
  if(P.freeze>0){P.freeze=0;shatterStone(P,true);P.hurt=0;insert(14,1,{x:P.x,y:P.y-89});if(P.bag.length<4)notice('石化已签收 · 按 R 退回',1.25);return}
  let item=nearestDrop()
- if(item&&insert(item.i,1,item)){item.delay=arena?5.2:1.2;if(!item.permanent)item.life=0;return}
+ if(item&&insert(item.i,1,item)){
+  if(item.permanent)item.delay=restockSeconds
+  else item.life=0
+  return
+ }
  tone(314,.19,'sine',.09,740)
 }
 function crossed(e){return abs(P.x-e.x)<82&&abs(P.y-(e.y||floorY))<94&&!e.taken}
+function atSign(){
+ return world.sign&&!world.cleared&&!world.sign.sending&&abs(P.x-world.sign.x)<185&&abs(P.y-floorY)<100
+}
+function closeSign(){
+ const board=world.sign
+ board.hold=null;board.open=board.answer=false
+}
+function readSign(holding=false){
+ const board=world.sign
+ if(board.answer||(!holding&&board.open)){
+  closeSign();tone(442,.13,'triangle',.085,320);return
+ }
+ // 按下立刻读诗。已在读诗时，等松键再决定是收起还是揭晓。
+ if(holding)board.hold={start:performance.now(),wasOpen:board.open,progress:0}
+ if(!board.open)tone(442,.13,'triangle',.085,652)
+ board.read=board.open=true;msgT=0
+}
+function updateSignHold(){
+ const board=world?.sign,hold=board?.hold
+ if(!hold)return
+ if(mode!=='play'||document.hidden||!atSign()){board.hold=null;return}
+ const ms=performance.now()-hold.start
+ hold.progress=clamp(ms/(signHoldSeconds*1000))
+ if(hold.progress>=1){
+  board.hold=null;board.answer=true
+  tone(554,.14,'triangle',.075,830);tone(830,.15,'triangle',.05,1108,.08)
+ }else if(!keys.KeyF){
+  board.hold=null
+  if(hold.wasOpen&&ms<260)readSign()
+ }
+}
 function solve(r){
- if(world.paid||!recipes[r]||r!==world.required||abs(P.x-world.gate)>650)return
- world.cleared=true;world.paid=true;gateFX=1.1;game.coins+=world.optional?25:8;ding(true);impact(7)
+ if(world.cleared||!world.sign?.sending||r!==world.required)return
+ world.sign.sending=false
+ const coins=level[4].gateGold||0
+ world.cleared=true;gateFX=1.1;game.coins+=coins;ding(true);impact(7)
  if(world.bridge)plat(world.bridge,floorY,234,3)
- notice(world.optional?'支线包裹已寄出   +25 G':(world.bridge?'冰桥已架好':'封印已解除')+'   +8 G')
+ if(coins)label('+'+coins+' G',world.gate,floorY-229,GOLD,1.2,25)
  shower(world.gate,453,GOLD,32,520)
 }
+const chestTalk=[
+ [0,'免费宝箱？还有这种好事？','box'],
+ [0,'','chestPull'],
+ [5,'您已被宝箱怪签收。自动发起退货！'],
+ [5,'','chestGold'],
+ [0,'呸呸呸！咦，它把以前吃的金币也吐出来了。']
+]
+const taxTalk=[
+ [4,'入城交十枚金币。','tax'],
+ [0,'','taxPay'],
+ [0,'交了。系统介入，申请个仅退款！'],
+ [5,'','taxGold'],
+ [4,'喂！回来！连我的零钱也被退走了！']
+]
 function interact(){
+ if(atSign())return readSign()
  let e=world.events.find(crossed)
- if(!e)return
+ if(!e){if(world.sign?.answer)readSign();return}
  if(e.kind==='cart'||e.kind==='note')return visit(e)
  e.taken=true
- if(e.kind==='box')say([[0,'免费宝箱？王国还有这种好事？'],[5,'您已被宝箱怪签收。自动发起退货！'],[0,'呸呸呸！咦，它把以前吃的金币也吐出来了。']],()=>{game.coins+=15;P.life=min(maxHP(),P.life+20);play();shower(P.x,P.y-71,GOLD,25);notice('宝箱退款 +15 G   生命 +20')})
- else if(e.kind==='tax')say([[4,'入城交十枚金币。'],[0,'交了。再申请个仅退款。'],[4,'喂！回来！连我的零钱也被退走了！']],()=>{game.coins+=10;play();notice('通行服务 · 仅退款 +10 G')})
+ if(e.kind==='box')say(chestTalk,play)
+ else if(e.kind==='tax')say(taxTalk,play)
  else{P.vy=-1030;P.on=false;insert(3);game.coins+=10;notice('上升气流 · 云顶拾金 +10 G')}
 }
 // 月仓练习借用三件货，完成或跳过时归还玩家原有库存。轮换、换货、单退和配方都走实战函数。
@@ -6411,17 +6812,19 @@ function startWorkshop(p){
  const foe=mobs.find(m=>m.hp>0)
  if(!foe||game.practiceDone)return
  const reserve=p.bag
- p.drill={part:0,age:0,wrong:0,reserve,foe,from:foe.x,to:max(p.x+425,camX+890),began:clock}
+ p.drill={part:0,age:0,wrong:0,reserve,foe,hp:foe.hp,full:foe.full,from:foe.x,to:max(p.x+425,camX+890),began:clock}
  p.bag=[7,6,0].map(i=>({i,power:1,t:clock}))
  shots=[];fields=[];msgT=0;p.vx=p.waitAtk=p.waitJump=p.slash=p.roll=p.hurt=0
  p.dir=1;foe.state='rest';foe.dir=-1;foe.walk=0;foe.timer=1.32;foe.a=0
- foe.hp=max(66,foe.hp)
+ // 同一个练习靶承受单退、合并和满月。跳过时移除额外练习血量。
+ foe.hp=foe.full=400
 }
 function finishWorkshop(){
  const d=P.drill
  if(!d)return
  P.bag=d.reserve;P.drill=null
  P.lessonEnd=clock+3.7;P.inv=max(P.inv,.95);msgT=0;pressed={}
+ d.foe.full=d.full;d.foe.hp=min(d.hp,d.foe.hp)
  if(d.foe.hp>0){d.foe.walk=0;d.foe.timer=1.13}
  game.practiceDone=true
  if(saved?.chapter===0&&saved?.room===0){saved.practiceDone=true;write(SAVE,saved)}
@@ -6437,33 +6840,39 @@ function workshopStep(dt){
  const next=()=>{d.part++;d.age=0;d.wrong=0;msgT=0}
  let single=held.KeyS||held.ArrowDown
  if(d.part===4){
-  if(d.age>1.64&&!shots.length)finishWorkshop()
+  if(d.age>1.64&&!shots.length){
+   p.bag=[4,0,6,2].map(i=>({i,power:1,t:clock}))
+   ding(true);next()
+  }
   return
  }
- if(d.part===2&&press.KeyR&&!single){d.wrong=1.45;return}
- if(d.part===3&&press.KeyR&&single){d.wrong=1.45;return}
+ if(d.part===6){
+  if(d.age>2.24&&!shots.length)finishWorkshop()
+  return
+ }
+ // 与实战一样，冷却中的按键不排队，不能在数秒后自动退货。
+ if(d.part===2||d.part===3||d.part===5){
+  if(d.part===3&&!d.sawRecipe)return
+  if(!press.KeyR||p.returnCd||entry<1||shots.length)return
+  if((d.part===2)!==!!single){d.wrong=1.45;return}
+  sendBack(d.part===2);next();return
+ }
  if(d.part===0&&press.KeyX){exchangeFirst(p,4);next()}
  else if(d.part===1&&press.KeyQ){rotateBag(p);next()}
- else if(d.part===2&&press.KeyR&&!p.returnCd){
-  if(entry<1){d.buffered=true;return}
-  sendBack(true);next()
- }else if(d.part===2&&d.buffered&&entry===1){sendBack(true);next()}
- else if(d.part===3&&press.KeyR){
-  if(p.returnCd||shots.length){d.bufferedPair=true;return}
-  sendBack(false);next()
- }else if(d.part===3&&d.bufferedPair&&!p.returnCd&&!shots.length){sendBack(false);next()}
  else if(['KeyR','KeyE','KeyX','KeyQ','KeyJ','KeyK'].some(k=>press[k]))d.wrong=.95
 }
 
 
 function playerStep(dt){
  const p=P
+ const cooling=p.returnCd>0
  for(let k of ['cd','slash','chain','inv','roll','dodge','freeze','catch','cast','caught','returnCd','guard','hurt','waitJump','waitAtk','ghost','auto','regen','wind'])p[k]=max(0,p[k]-dt)
+ if(cooling&&!p.returnCd)p.readyAt=clock
  if(p.stone&&!p.freeze){shatterStone(p);if(msg.startsWith('石化！'))msgT=0}
  let dir=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)
  if(p.on)p.coyote=.11;else p.coyote=max(0,p.coyote-dt)
  if(pressed.KeyE)collect()
- if(pressed.KeyF)interact()
+ if(pressed.KeyF){interact();if(mode!=='play')return}
  if(pressed.KeyQ)rotateBag(p)
  if(pressed.KeyX)exchangeFirst(p)
  if(pressed.KeyR)sendBack(keys.KeyS||keys.ArrowDown)
@@ -6494,6 +6903,7 @@ function playerStep(dt){
  if(coach===1&&p.x>210)coach=p.on?2:3; if(coach>=1&&coach<=3&&p.x>460)coach=4
  p.x=clamp(p.x,39,world.len-38)
  if(!world.cleared&&p.x>world.gate-60)p.x=world.gate-60
+ if(world.sign?.open&&!world.sign.answer&&abs(p.x-world.sign.x)>385)closeSign()
  if(coach<6&&coach>0)p.x=min(p.x,675)
  let last=p.y
  if(!p.roll)p.vy+=dt*(p.vy<0&&(keys.Space||keys.KeyW||keys.ArrowUp)?1690:2130)
@@ -6513,7 +6923,14 @@ function playerStep(dt){
  }
  for(let t of world.traps)if(abs(p.x-t.x-t.w/2)<t.w/2+8&&p.y>floorY-53&&(clock+t.off)%3.1>1.72)damage(11)
  for(let a of world.prizes)if(!a.used&&dist(a.x-p.x,a.y-p.y+50)<67){
- a.used=true;ding(true);if(a.k==='gold'){game.coins+=6;label('+6 G',a.x,a.y,GOLD)}else{p.life=min(maxHP(),p.life+26);label('+26',a.x,a.y,'#b2ffa3')}
+ a.used=true;ding(true)
+ if(a.k==='parcel'){
+  game.coins+=25;label('+25 G',a.x,a.y,GOLD,1,27);shower(a.x,a.y,GOLD,16);notice('收到支线包裹  +25 G')
+ }else if(a.k==='gold'){
+  const coins=6*(a.count||1);game.coins+=coins;label('+'+coins+' G',a.x,a.y,GOLD)
+ }else{
+  p.life=min(maxHP(),p.life+26);label('+26',a.x,a.y,'#b2ffa3')
+ }
  }
  if(p.ghost&&p.auto<=0){
  let m=nearMob(p.x,p.y,750);if(m){p.auto=.44;strike(m,23,true);accent('spectral',m.x,m.y-72*m.s,.3,{dir:sign(m.x-p.x)||p.dir})}
@@ -6533,7 +6950,7 @@ function damage(n,status=false,angle=P.dir<0?PI:0,source=null){
  if(game.challenge)n*=1.32
  if(coach&&coach<6)return
  if(has(2))insert(floor(Math.random()*9))
- if(status){petrify(P,.75);notice('石化！按 E 签收石化',1.2)}
+ if(status){petrify(P,.75);notice(P.bag.length===4?'石化！月仓已满，需等石化解除。':'石化！立刻按 E 收进月仓，恢复行动。',1.2)}
  P.life=max(0,P.life-round(n));P.hurt=status?0:.68;P.inv=1.02
  if(!status)contact(P,angle,n>=16,source)
  impact(8,.063)
@@ -6548,22 +6965,33 @@ function damage(n,status=false,angle=P.dir<0?PI:0,source=null){
 // 退货结算、攻击时序与伤害
 function strike(m,amount,returned=false,hitAngle,projectile,melee=false){
  if(!m||m.hp<=0||mode!=='play')return
- if(m.teach&&coach<6&&!returned){notice('先收下它的箭，再用 R 退给它',1.2);return}
+ if(m.teach&&coach<6&&!returned&&!testDamage){notice('先收下它的箭，再用 R 退给它',1.2);return}
  if(!returned&&m.t===1&&sign(P.x-m.x)===m.dir)amount*=.57
  if(m.b&&m.state==='leap')return
  if(m.elite&&!returned&&m.armor>0)amount*=.28
  const broken=m.elite&&returned&&m.armor>0
  if(broken){breakWard(m,hitAngle??atan2(P.y-m.y,P.x-m.x));m.armor=0;m.stun=.58}
  if(m.b&&m.stun>0)amount*=1.25
- let n=max(1,round(amount*(chapter>=3?1.23:1)*(m.b?(returned?.71:.83):1)))
- if(m.b&&m.phase<2&&m.hp-n<=m.full*(.68-.34*m.phase)){
+ const n=testDamage?9999:max(1,round(amount*(chapter>=3?1.23:1)*(m.b?(returned?.71:.83):1)))
+ if(!testDamage&&m.b&&m.phase<2&&m.hp-n<=m.full*(.68-.34*m.phase)){
  m.hp=round(m.full*(.68-.34*m.phase));startLeap(m);return
  }
  if(m.t===9&&m.hp-n<=1){
  m.hp=1;shots=[];fields=[];P.inv=6;fin=0;impact(16);say(finale,()=>setMode('coin'));return
  }
- m.hp=max(0,m.hp-n);m.hit=.105;m.aggro=true
- label((broken?'破盾  ':'')+n,m.x+Math.random()*39-19,m.y-(broken?176:melee?max(152,154*m.s):133*m.s),returned?GOLD:MILK,.63,returned?29:22)
+ // 练习靶留到满月演示，避免测试伤害提前清空教学目标。
+ const training=P.drill?.foe===m&&P.drill.part<6
+ m.hp=max(training?1:0,m.hp-n);m.hit=.105;m.aggro=true
+ // 追踪剑、箭雨和满月对同一目标沿用一个跳字。伤害及破盾仍逐颗结算。
+ const volley=projectile?.volley
+ let number=volley&&labels.find(l=>l.volley===volley&&l.target===m.id)
+ if(number){
+  number.total+=n;number.t=number.life
+  number.s=(number.broken?'破盾  ':'')+number.total
+ }else{
+  label((broken?'破盾  ':'')+n,m.x+Math.random()*39-19,m.y-(broken?176:volley?max(151,169*m.s):melee?max(152,154*m.s):133*m.s),returned?GOLD:MILK,.63,returned?29:22)
+  if(volley)Object.assign(labels[labels.length-1],{volley,target:m.id,total:n,broken})
+ }
  const incoming=hitAngle??(projectile?atan2(-projectile.vy,-projectile.vx):atan2(P.y-55-(m.y-m.s*80),P.x-m.x))
  if(melee){
   const r=m.s*(m.t===4?104:170),y=clamp(P.y-62,m.y-r+10,m.y-15)
@@ -6576,12 +7004,16 @@ function strike(m,amount,returned=false,hitAngle,projectile,melee=false){
  }
  if(!m.hp){
  if(m.stone)shatterStone(m)
- game.kills++;game.coins+=m.b?45:3;if(m.b)accent('parting',m.x,m.y-106,.82,{actor:m.t})
+ game.kills++;game.coins+=m.b?45:3*(m.count||1);if(m.b)accent('parting',m.x,m.y-106,.82,{actor:m.t})
  shower(m.x,m.y-60,m.t===4?'#78ce88':GOLD,m.b?22:7,310,8);impact(8,.058)
  if(!m.b){
  if(m.elite){game.coins+=12;notice('破阵成功  +12 G')}
  if(m.teach){coach=0;if(!game.practiceDone)P.drillPending=true;else P.lessonEnd=clock+4}
- if(P.life<maxHP())P.life=min(maxHP(),P.life+4)
+ if(P.life<maxHP())P.life=min(maxHP(),P.life+4*(m.count||1))
+ if(level[4].clear&&!live()){
+  game.coins+=level[4].clear
+  label('清场奖励  +'+level[4].clear+' G',m.x,m.y-85,GOLD,1.3,24)
+ }
  }else finishBoss()
  }
 }
@@ -6609,48 +7041,77 @@ function launch(i,n,x,y,vx,vy,kind='',friendly=false,target=null,life=4){
  let b={i,n,x,y,vx,vy,kind,friendly,target,life,age:0,sx:x,sy:y,r:friendly?17:shotRadius,hits:new Set}
  shots.push(b);return b
 }
+const returnCooldown=5,moonInvincibility=1.15,moonShots=9
+const catchRange=120,extendedCatchRange=200
+// 按当前弹道预判：飞弹必须正在接近，且在消失前会穿过阿月的受击框。
+// 横、纵两个方向进入受击范围的时段必须有重叠。垂直落弹和水平箭单独处理零速度轴。
+function incomingShot(b,dx,dy,halfW,halfH){
+ const range=has(14)?extendedCatchRange:catchRange
+ if(dx*dx+dy*dy>range*range||dx*b.vx+dy*b.vy<=0)return false
+ let enter=0,exit=b.life
+ if(b.vx){
+  const mid=dx/b.vx,span=halfW/abs(b.vx)
+  enter=max(enter,mid-span);exit=min(exit,mid+span)
+ }else if(abs(dx)>=halfW)return false
+ if(b.vy){
+  const mid=dy/b.vy,span=halfH/abs(b.vy)
+  enter=max(enter,mid-span);exit=min(exit,mid+span)
+ }else if(abs(dy)>=halfH)return false
+ return enter<exit
+}
+// 月仓只预览玩家自己的组合，不根据谜底自动挑料或改变顺序。
+function bagRecipe(){
+ const b=P?.bag
+ return b?.length>=2?recipe(b[0].i,b[1].i):-1
+}
 function sendBack(single){
  const p=P,b=p.bag
  if(p.returnCd)return
  if(!b.length){notice('月仓是空的 · 在物品旁按 E 或按住 E 接招',1.3);return}
- let r=!single&&b.length>1?recipe(b[0].i,b[1].i):-1
- let count=single?1:b.length===4?4:b.length>1?2:1
- if(world.required>=0&&(!world.cleared||world.optional)&&!world.paid&&abs(p.x-world.gate)<=650&&!single){
- let [a,z]=recipes[world.required],a1=b.findIndex(o=>o.i===a),a2=b.findIndex((o,j)=>o.i===z&&j!==a1)
- if(a1>=0&&a2>=0){let goods=[b[a1],b[a2]],rest=b.filter((_,j)=>j!==a1&&j!==a2);b.splice(0,b.length,...goods,...rest);r=world.required}
- }
+ const r=single?-1:bagRecipe(),count=single?1:b.length===4?4:b.length>1?2:1
+ // 只认玩家真正放出的两件组合。木牌不动月仓，单退和满月照常结算。
+ const aimSeal=count===2&&r>=0&&world.sign&&!world.cleared&&r===world.required&&abs(p.x-world.gate)<=sealReach
+ if(aimSeal){closeSign();world.sign.sending=true}
  let arr=b.splice(0,count),i=arr[0].i,ult=count===4
  let type=r>=0?recipes[r][4]:'',s=ult?'满月 · 全额退货':r>=0?recipes[r][2]:count===2?'合并退货':items[i]+' · 原路退回'
- if(r>=0){learn(r);solve(r)}
+ if(r>=0&&!ult)learn(r)
  let dmg=arr.reduce((v,q)=>v+q.power*((has(10)&&clock-q.t>4)?1.4:1),0)*47*(1+.08*(game.polish||0))
  if(count>1){dmg*=r>=0?1.65:1.16;if(has(12))dmg*=1.3;if(has(8))p.life=min(maxHP(),p.life+6)}
- if(ult){dmg*=1.46;blast=1;type='ultimate';p.inv=max(p.inv,1.15);white=.29}
+ if(ult){dmg*=1.46;blast=1;type='ultimate';p.inv=max(p.inv,moonInvincibility);p.moonUntil=clock+moonInvincibility;white=.29}
  if(coach===5){coach=6;dmg=max(dmg,125)}
- p.ret++;game.returned++;p.cast=.29;p.returnCd=.38
+ p.ret++;game.returned++;p.cast=.29;p.returnCd=returnCooldown
  if(has(1)&&p.ret%3===0&&b.length<4)b.push(arr[0])
  let x=p.x,y=p.y-70,target=nearMob(x,y,1200)
- if(target)p.dir=sign(target.x-x)||p.dir
- label(s,x,y-87,GOLD,1.02,ult?32:24);accent('return',x,y,.38,{col:colors[i],dir:p.dir,full:ult,sky:ult||type==='rain'||type==='meteor'})
- let many=type==='rain'?7:type==='swords'?3:ult?9:1
+ if(aimSeal){p.dir=1;target=world.seal}
+ else if(target)p.dir=sign(target.x-x)||p.dir
+ const pack=count>1?(type||'bundle'):''
+ p.castKind=pack
+ label(s,x,type==='float'?max(73,y-310):y-104,GOLD,1.02,ult?32:24)
+ if(pack){
+  accent('packed',x+p.dir*58,p.y-51,.48,{pack,dir:p.dir,a:i,b:arr[1].i})
+  packageSound(pack,false)
+ }else accent('return',x,y,.38,{col:colors[i],dir:p.dir})
+ let many=type==='rain'?7:type==='swords'?3:ult?moonShots:1
  if(type==='dash'||type==='guard'||(i===5&&count===1)){giveGuard(p,8);if(type==='dash'){p.roll=.32;p.inv=.44}}
  if(type==='float'){p.vy=-935;p.on=false}
- if(type==='ghost')p.ghost=7
+ if(type==='ghost'){p.ghost=7;stateTip('ghost','幽灵骑士会跟随你 7 秒，自动攻击附近的敌人。')}
  if(type==='money'){game.coins+=12;ding(true)}
- if(type==='snow')for(let m of mobs)if(abs(m.x-p.x)<840){m.stun=m.b?.85:2;m.frostTime=clock||.0001}
+ if(type==='snow')for(let m of mobs)if(abs(m.x-p.x)<840){m.stun=m.b?.85:2;m.frostTime=clock||.0001;stateTip('ice','冰冻会让敌人暂时停下，趁机贴近连斩。')}
  if(type==='zap'||type==='guard')for(let m of mobs)if(m.hp>0&&abs(m.x-p.x)<820){lightning(p.x+p.dir*48,p.y-46,m.x,m.y-76);strike(m,22,true);accent('spark',m.x,m.y-75,.39)}
- let destX=target?target.x:x+p.dir*500,destY=target?target.y-target.s*76:y
+ let destX=target?target.x:x+p.dir*500,destY=aimSeal?floorY-131:target?target.y-target.s*76:y
  for(let j=0;j<many;j++){
  let sky=type==='meteor'||type==='rain'||ult
  let X=sky?destX+(j-(many-1)*.5)*88:x,Y=sky?32-(j%3)*56:y
- let a=atan2(destY-Y,destX-X)+(sky?0:(j-(many-1)/2)*.34)
+ let a=atan2(destY-Y,destX-X)+(type==='swords'?(j-1)*.52:0)
  let shot=launch(i,dmg/many,X,Y,cos(a)*885,sin(a)*885,type,true,target,2)
- shot.fusedArrow=r===15
- shot.stony=i===14||type==='ice'&&arr.some(item=>item.i===14)
+ if(aimSeal)shot.seal=r
+ if(pack){shot.pack=pack;shot.trail=[];shot.volley=p.ret;shot.lane=j;shot.face=p.dir}
  shot.r=ult?26:type==='meteor'?40:count>1?26:17
  if(type==='storm'){shot.vx*=.5;shot.vy*=.5;shot.r=56}
  }
- if(has(0)&&!ult)for(let j of [-1,1])launch(12,16,x,y+j*46,p.dir*680,0,'swords',true,target,1.8)
- impact(ult?16:count===2?9:5,ult?.114:.045);tone(170,.24,'sawtooth',.054,700)
+ if(has(0)&&!ult)for(let j of [-1,1])launch(12,16,x,y+j*46,p.dir*680,0,'swords',true,aimSeal?null:target,1.8)
+ impact(ult?16:count===2?9:5,ult?.114:pack?.068:.045)
+ if(!pack)tone(170,.24,'sawtooth',.054,700)
 }
 function shotsStep(dt){
  for(let b of shots){
@@ -6658,9 +7119,25 @@ function shotsStep(dt){
  b.age+=dt;b.life-=dt
  let x=b.target
  if(b.friendly&&x&&x.hp>0&&b.kind!=='pierce'&&b.kind!=='storm'){
- let a=atan2(x.y-x.s*78-b.y,x.x-b.x)
- b.vx=mix(b.vx,cos(a)*970,min(1,dt*15));b.vy=mix(b.vy,sin(a)*970,min(1,dt*15))}
+ const dx=x.x-b.x,dy=x.y-x.s*78-b.y,a=atan2(dy,dx)
+ // 外侧两把剑先分开，再交叉追踪。贴身出手时直接收束。
+ const fan=b.pack==='swords'&&b.lane!==1&&b.age<.175&&abs(dx)>208
+ const turn=min(1,dt*(fan?1.5:15))
+ b.vx=mix(b.vx,cos(a)*970,turn);b.vy=mix(b.vy,sin(a)*970,turn)}
+ if(b.pack){
+  b.trail.push([b.x,b.y])
+  if(b.trail.length>18)b.trail.shift()
+ }
  b.x+=b.vx*dt;b.y+=b.vy*dt
+ if(b.seal!=null){
+  if(dist(b.x-world.gate,b.y-floorY+131)<44||b.age>1.25){
+   b.life=0
+   solve(b.seal)
+   packageContact(b,world.seal)
+   if(b.kind==='blast'||b.kind==='money')accent(b.kind,world.gate,floorY-131,.57,{r:135,seed:.19})
+  }
+  continue
+ }
  if(b.friendly){
  for(let m of mobs){
  if(m.hp<=0||b.hits.has(m.id))continue
@@ -6669,11 +7146,11 @@ function shotsStep(dt){
  let n=b.n*(has(4)?1+min(.8,dist(b.x-b.sx,b.y-b.sy)/840):1)
  strike(m,n,true,m.armor&&b.target===m?wardContact(b).a:undefined,b)
  if(m.hp&&!m.b){
- if(b.stony||b.i===14)petrify(m,1.65)
- else if(b.kind==='ice'||b.i===1){m.stun=1.65;m.frostTime=clock||.0001}
+ if(b.kind==='stone'||b.i===14&&b.pack!=='bundle'){petrify(m,1.65);stateTip('stone','石化已退给敌人，趁它动不了时追击。')}
+ else if(b.kind==='ice'||b.i===1&&(!b.pack||b.kind==='ultimate')){m.stun=1.65;m.frostTime=clock||.0001;stateTip('ice','冰冻会让敌人暂时停下，趁机贴近连斩。')}
  }
  if(b.kind==='vamp')P.life=min(maxHP(),P.life+17)
- if(['blast','money','meteor','ultimate'].includes(b.kind)||b.i===8){
+ if(['blast','money','meteor','ultimate'].includes(b.kind)||b.i===8&&!b.pack){
  let radius=b.kind==='blast'?232:157
  // 同一帧的满月弹幕共用一团爆烟，不叠加遮住人物，伤害仍逐颗结算。
  let merged=b.kind==='ultimate'&&fx.some(f=>f.kind===b.kind&&f.t>.40&&dist(f.x-b.x,f.y-b.y)<118)
@@ -6682,14 +7159,15 @@ function shotsStep(dt){
  for(let z of mobs)if(z!==m&&dist(z.x-b.x,z.y-b.y)<radius)strike(z,n*.7,true)
  }
  if(!['pierce','storm','wave'].includes(b.kind))b.life=0
- impact(b.kind==='ultimate'?9:6,.029)
+ if(b.pack)packageContact(b,m)
+ else impact(6,.029)
  if(!b.life||mode!=='play')break
  }
  }else{
- let d=dist(P.x-b.x,P.y-56-b.y)
- if((keys.KeyE||P.catch>0)&&!P.freeze&&(!P.slash||P.catch>0)&&d<(has(14)?236:144)&&P.bag.length<4){
+ const dx=P.x-b.x,dy=P.y-54-b.y,halfW=20+b.r,halfH=45+b.r
+ if((keys.KeyE||P.catch>0)&&!P.freeze&&(!P.slash||P.catch>0)&&P.bag.length<4&&incomingShot(b,dx,dy,halfW,halfH)){
  insert(b.i,P.catch>.105?(has(3)?2:1.24):1,b);b.life=0
- }else if(abs(P.x-b.x)<20+b.r&&abs(P.y-54-b.y)<45+b.r){b.life=0;damage(b.n,b.i===14,P.guard?wardContact(b).a:atan2(-b.vy,-b.vx),b)}
+ }else if(abs(dx)<halfW&&abs(dy)<halfH){b.life=0;damage(b.n,b.i===14,P.guard?wardContact(b).a:atan2(-b.vy,-b.vx),b)}
  }
  if(b.y>694||b.x<camX-380||b.x>camX+1670)b.life=0
  }
@@ -6838,7 +7316,10 @@ function mobsStep(dt){
 function step(dt){
  if(mode!=='play')return
  clock+=dt;elapsed+=dt;game.seconds+=dt;msgT=max(0,msgT-dt);gateFX=max(0,gateFX-dt)
- for(let d of drops){d.life-=dt;d.delay-=dt}
+ for(let d of drops){
+  d.life-=dt
+  if(d.delay>0)d.delay=d.delay<=dt+1e-8?0:d.delay-dt
+ }
  drops=drops.filter(d=>d.life>0)
  if(P.drillPending)startWorkshop(P)
  if(P.drill)workshopStep(dt)
@@ -6922,7 +7403,7 @@ function bossStep(m,dt){
  thud(.14,.18,2500)
  }
  }
- if(q>3.93){m.y=m.base;m.a=0;m.state='rest';m.timer=.45;m.stun=.52;m.idx=chapter===4?1:2}
+ if(q>3.93){m.y=m.base;m.a=0;m.state='rest';m.timer=.45;m.stun=.52;m.idx=chapter===4?1:2;stateTip('stun','首领大招结束会短暂力竭，此时命中伤害提高 25%。')}
  return true
  }
  if(m.b&&abs(P.x-m.x)<46&&P.y>m.y-135&&!P.roll){
@@ -6932,27 +7413,44 @@ function bossStep(m,dt){
  return false
 }
 const letters=[
- ['皇家快递员','首任勇者曾经一天收到三十七封感谢信。后来，来信只剩咨询如何找回家人的。'],
+ ['皇家快递员','首任勇者曾经一天收到三十七封感谢信。后来，来信只剩咨询如何找回家人的。真是一封奇怪的信...'],
  ['莉娅的便条','第一百零九次落地失败。今天在空中看完了一场婚礼，捧花落在我头上。'],
  ['面馆菜单','牛肉面一碗八块。异乡来的朋友，只要能讲个家乡的故事，免单。'],
  ['骑士团内部通告','因经费紧张，传说圣剑统一更换为镀金铁剑。注意，千万别让勇者看到小票。'],
- ['没有寄出的信','第九十九位勇者致下一位：我没有名字留给你。只想说，王宫的钟一直快五分钟。']]
-function designRoom(first){
- if(first)return
- let w=world,center=mobs[floor(mobs.length/2)]
- if(room%2===0||chapter===4){
- center.s*=1.24;center.hp=round(center.hp*1.78);center.full=center.hp;center.armor=1;center.elite=true;center.t=1
+ ['没有寄出的信','第九十九位勇者致下一位：我没有名字留给你。只想说，祝你好运！。']]
+// 按原掉落总量均分到较少的守卫和拾取点，余数也只发一次。
+function bundleLoot(spots,total){
+ if(!total)return
+ spots.forEach((spot,i)=>spot.count=floor((i+1)*total/spots.length)-floor(i*total/spots.length))
+}
+function designRoom(loot){
+ const w=world
+ if(loot.elites){
+  const guards=loot.elites===1?[floor(mobs.length/2)]:[floor(mobs.length*.4),mobs.length-2]
+  for(const i of guards){
+   const m=mobs[i]
+   m.s*=1.24;m.hp=round(m.hp*1.78);m.full=m.hp;m.armor=1;m.elite=true;m.t=1
+  }
  }
  // 另一条高处路线，有旧勇者的信和永久奖励。
  let high=mobs[2].x
  plat(high-330,447,172,2);plat(high-93,323,143,1);plat(high+147,226,204,2)
- if(room===(chapter===0?1:0))w.events.push({x:high+232,y:226,kind:'note',taken:false});else w.prizes.push({x:high+224,y:175,k:'heal'})
- let x=w.len-1224
- if(room===0||room===2)w.events.push({x,kind:'cart',taken:false})
- if([12,4,9,17,7,19,16].includes(w.required)){
- w.optional=true;w.cleared=true
+ if(loot.note&&!game.elitePaid)w.events.push({x:high+232,y:226,kind:'note',taken:false})
+ else w.prizes.push({x:high+224,y:175,k:'heal'})
+ if(loot.shop)w.events.push({x:w.len-1224,kind:'cart',taken:false})
+ if(loot.parcel){
+  plat(w.len-1960,450,204,2)
+  w.prizes.push({x:w.len-1858,y:401,k:'parcel'})
  }
- if(chapter===1&&room!==1)w.jet=[mobs[2].x-206,mobs[mobs.length-2].x-128]
+ bundleLoot(mobs,loot.guards)
+ bundleLoot(w.prizes.filter(p=>p.k==='gold'),loot.gold)
+ // 爱心仍然每颗回 26 点，沿路分散摆放，避免合并拾取导致大量溢出。
+ const extraHeals=(loot.heal||0)-w.prizes.filter(p=>p.k==='heal').length
+ for(let i=1;i<=extraHeals;i++){
+  const x=mobs[floor(i*mobs.length/(extraHeals+1))].x+96
+  w.prizes.push({x,y:floorY-46,k:'heal'})
+ }
+ if(chapter===1&&room===0)w.jet=[mobs[2].x-206,mobs[mobs.length-2].x-128]
  if(chapter===2||chapter===4){w.eyes=[];for(let i=2;i<mobs.length;i+=4)w.eyes.push({x:mobs[i].x+154,wait:i*.5})}
  if(chapter===3)w.cannons=[mobs[3].x+185,mobs[6].x+34]
 }
@@ -6985,7 +7483,7 @@ function drawEvent(e){
  box(-58,-59,116,43,'#4e8a71',INK,4,6)
  for(let i=-2;i<=2;i++)box(i*25-12,-124,26,38,i%2?RED:PAPER,INK,2,8)
  text('月  球  驿  站',0,-37,16,PAPER)
- itemArt(10,0,-74,.76)
+ game.stock.forEach((id,i)=>shopArt(id,i?25:-25,-75,.68))
  })
  else{at(e.x,y-50+sin(clock*4)*6,()=>{box(-23,-15,46,31,PAPER,INK,3,3);path('M-23 -15L0 3L23 -15',null,INK,3);circ(0,3,6,RED,INK,2);star(23,-14,10,GOLD)})}
 }
@@ -6994,26 +7492,58 @@ function visit(e){
  if(e.kind==='cart'){stall=e;setMode('cart');return}
  let [name,letter]=letters[chapter]
  e.taken=true
- say([[5,'拾到「'+name+'」'],[0,letter,'letter'],[5,'已替失散的信件找到收件人。月仓补贴 20 G，生命上限 +5。']],()=>{
- game.coins+=20;game.post++;P.life=maxHP();play()
- })
+ say([
+  [5,'拾到「'+name+'」','note'],
+  [0,letter,'letter'],
+  [5,'','mailGift'],
+  [5,'已替失散的信件找到收件人。奖励月仓补贴 20 G，生命上限 +5。']
+ ],play)
 }
-function shopBuy(i){
- let cost=[28,45,60][i]
- if(game.coins<cost){tone(95);return}
- game.coins-=cost;stall.taken=true
- if(!i){P.life=maxHP();giveGuard(P,29)}
- if(i===1){game.post+=2;P.life=min(maxHP(),P.life+22)}
- if(i===2)game.polish++
- ding(true);play();notice(['恢复生命并抵挡下次伤害','生命上限 +10','永久强化退货威力 +8%'][i])
+const shopItems=[
+ {name:'星光汽水',cost:28,desc:'回满生命，29 秒内抵挡一次伤害',buy(){P.life=maxHP();giveGuard(P,29)}},
+ {name:'奶油面包',cost:45,desc:'本局生命上限 +10，恢复 22 生命',buy(){game.post+=2;P.life=min(maxHP(),P.life+22)}},
+ {name:'金色邮戳',cost:60,desc:'本局退货威力 +8%，可叠加',buy(){game.polish++}}
+]
+// 摊位和清单使用同一组商品插画，经过时就能看到这一站的货。
+function shopArt(id,x,y,size=1){
+ at(x,y,()=>{
+  if(id===0){
+   path('M-6 -21H6V-11Q6 -8 11 -5Q15 -1 14 15Q14 21 9 22H-9Q-14 21 -14 15V2Q-14 -3 -8 -7L-6 -11Z','#99e7de',INK,3)
+   box(-12,-1,24,20,'#288794',null,0,5);box(-9,-24,18,7,RED,INK,2.6,3)
+   star(1,8,11,GOLD,5,-PI/2,INK,1.5,.52);line(-10,-2,-10,7,MILK,2)
+   circ(0,-6,2,MILK);star(17,-13,7,MILK,4,0,INK,1.5)
+  }else if(id===1){
+   path('M-25 4Q-24 -12 -12 -12Q-5 -21 7 -15Q22 -17 25 0Q27 16 0 17Q-24 17 -25 4Z','#c16a2d',INK,3)
+   path('M-23 2Q-18 -15 -10 -10L-7 -4Q-9 -19 5 -14L7 -7Q12 -19 21 -6L23 1Q8 10 -23 2Z','#ffbb50',null)
+   path('M-24 2Q-17 -3 -12 2Q-3 -4 4 2Q14 -4 24 1Q14 14 -19 8Z',MILK,INK,2)
+   line(-17,-6,-14,-8,MILK,2.5);line(-1,-10,2,-11,MILK,2.5)
+  }else{
+   path('M-12 10L-7 -2Q-21 -21 0 -23Q21 -21 7 -2L12 10Z',RED,INK,3)
+   arc(0,-12,7,3.7,4.9,MILK,2.5)
+   box(-18,5,36,11,GOLD,INK,3,4);box(-21,14,42,7,'#ac5e29',INK,3,3)
+   circ(0,6,11,GOLD,INK,2.5);star(0,6,7,INK,5,-PI/2,null,0,.5)
+   star(17,-13,8,MILK,4,0,INK,1.5)
+  }
+ },size,size,id===0?.18:-.18)
+}
+function shopBuy(slot){
+ if(mode!=='cart'||!stall||stall.taken)return
+ const item=shopItems[game.stock[slot]]
+ if(!item||game.coins<item.cost){tone(95);return}
+ game.coins-=item.cost;stall.taken=true;item.buy()
+ ding(true);play();notice(item.name+' · '+item.desc)
 }
 function cartPanel(){
  overlay(794,473,'月球驿站')
- text('手持 '+game.coins+' G，本站限换一件。',640,228,22)
- ;['星光汽水　　回满生命，附加护盾','奶油面包　　永久生命上限 +10','金色邮戳　　永久退货威力 +8%'].forEach((s,i)=>{
- let y=301+i*74,cost=[28,45,60][i]
- itemArt([7,10,2][i],341,y,.9);text(s,389,y,21,INK,900,'left')
- pill(885,y,135,46,cost+' G',()=>shopBuy(i),game.coins>=cost)
+ text('持有 '+game.coins+' G　·　随机到货两件，本站限购一件',640,233,21)
+ game.stock.forEach((id,slot)=>{
+  const {name,cost,desc}=shopItems[id],y=319+slot*106
+  if(slot)line(309,y-53,971,y-53,'#cfa874',2)
+  keycap(String(slot+1),329,y+3,36,36)
+  circ(399,y,34,'#ffd77c',INK,3);shopArt(id,399,y)
+  text(name,459,y-15,24,RED,900,'left')
+  text(desc,459,y+18,18,INK,700,'left')
+  pill(901,y,138,48,cost+' G',()=>shopBuy(slot),game.coins>=cost)
  })
  pill(640,532,222,49,'离开  Esc',()=>setMode('play'))
 }
@@ -7453,6 +7983,7 @@ function celBehind(){
   if(f.kind==='liftoff'||f.kind==='landing')groundBurst(f,u)
   else if(f.kind==='hop'||f.kind==='touch'||f.kind==='skid')footMist(f,u)
   else if(f.kind==='return')sendGust(f,u)
+  else if(f.kind==='packHit')packageBackdrop(f,u)
   else if(f.kind==='parting')parting(f,u)
   else if(['blast','money','meteor','ultimate'].includes(f.kind))blastArt(f,u)
  }
@@ -7469,6 +8000,281 @@ function ticket(x,y,s,a,fold=0){
   path('M0 4L4 1L8 4L7 8L2 8Z',RED,null)
  },s*max(.28,abs(cos(fold))),s,a)
 }
+// 组合退货。配方的动作、笔触和声部用同一个名称索引，普通投射物不走这条路径。
+// 浓色、亮边、起调
+const mailInk={
+ blast:['#f33f19','#ffc046',362],storm:['#e13521','#ff9d37',224],meteor:['#9a3128','#ff7226',122],
+ pierce:['#458b9d','#b7f9ec',314],rain:['#c65828','#ffe993',553],swords:['#5340b0','#a3ecff',828],
+ zap:['#167993','#ffdc36',643],money:['#c57123','#ffda33',942],ice:['#397fd0','#80faff',788],
+ snow:['#6f94ce','#e5ffff',622],stone:['#76416d','#ed9f88',131],vamp:['#5f2361','#a6ee5c',257],
+ dash:['#b14729','#ffd16a',185],guard:['#256782','#66f4df',429],float:['#27916c','#abffd4',463],
+ ghost:['#38458e','#7ef7ef',285],bundle:['#bb4136','#ffcf81',354],ultimate:['#ca6130','#fff1ad',520]
+}
+function packageSound(k,hit){
+ const hz=mailInk[k][2],weight=hz<240
+ if(hit){
+  thud(weight?.23:.125,weight?.28:.17,weight?660:1700)
+  tone(hz*1.7,.14,'triangle',.115,hz*.56)
+  if(k==='money'||k==='ice'||k==='swords'||k==='snow')for(const j of [1,2,3])tone(hz*(1+j*.33),.19,'sine',.054,hz*(1+j*.31),j*.046)
+ }else{
+  thud(.145,.17,weight?950:2250)
+  tone(hz,.14,'triangle',.13,hz*1.52)
+  tone(hz*1.5,.18,'sine',.104,hz*2,.063)
+ }
+}
+function packageContact(b,m){
+ // 多箭或多剑同一轮命中，只给同一个目标一次主爆点，后续命中补短促的碎光。
+ const first=m.lastParcel!==b.volley
+ m.lastParcel=b.volley
+ const x=clamp(b.x,m.x-40*m.s,m.x+40*m.s),y=clamp(b.y,m.y-136*m.s,m.y-13)
+ if(!first){shower(x,y,mailInk[b.pack][1],4,250,6);return}
+ const heavy=['meteor','stone','dash','blast','ultimate'].includes(b.pack)
+ accent('packHit',x,y,b.pack==='vamp'?.8:.59,{pack:b.pack,dir:b.face,angle:atan2(b.vy,b.vx),floor:m.y})
+ packageSound(b.pack,true)
+ impact(heavy?13:9,heavy?.068:.044)
+}
+// 细尾随真实弹道转弯，近端的色带按速度法线展开。
+function packageTrail(b){
+ const path0=b.trail,n=path0.length
+ if(n<2)return
+ const [ink,light]=mailInk[b.pack],spread=['rain','swords','ultimate'].includes(b.pack)
+ const angle=atan2(b.vy,b.vx),width=(spread?8:b.kind==='meteor'?23:14)*min(1,n/8)
+ function brush(scale,fill,bias){
+  c.beginPath()
+  for(const sign of [-1,1])for(let j=0;j<=n;j++){
+   const i=sign<0?j:n-j,[x,y]=i===n?[b.x,b.y]:path0[i],v=i/n
+   const w=width*v*(sign*scale+bias+.29*sin(v*7+clock*23+b.lane))
+   c.lineTo(x-w*sin(angle),y+w*cos(angle))
+  }
+  c.closePath();sty(fill,null)
+ }
+ brush(1.07,ink+'cc',0);brush(.66,light+'ef',.08);brush(.19,'#fffce3',-.13)
+ if(!reduced)for(let j=2;j<n;j+=spread?8:5){
+  const [x,y]=path0[j],a=clock*13+j*1.88+b.lane
+  star(x+sin(a)*width*1.7,y+cos(a)*width*1.7,2+4*j/n,light,4,a)
+ }
+}
+function curlStroke(x,y,w,h,a,base,rim){
+ at(x,y,()=>{
+  path('M-70 6C-59 -29 -4 -44 43 -23L31 -33Q56 -26 74 -1C46 -19 14 -17 -6 -8L5 -16Q-43 -16 -70 6Z',base,INK,2.2)
+  path('M-59 -3Q-27 -34 34 -22Q-24 -28 -59 -3Z M-2 -15Q25 -21 55 -11Q22 -16 -2 -9Z',rim,null)
+ },w,h,a)
+}
+function packageLaunch(f,u){
+ const k=f.pack,[base,rim]=mailInk[k],q=easeOut(u),fade=1-ramp(u,.34,1)
+ const sky=['meteor','rain','ultimate'].includes(k),lightning=['guard','zap','swords'].includes(k)
+ const up=k==='float'||k==='snow',power=reduced?.66:1
+ const pulse=sin(PI*pow(u,.67)),rise=sky||up
+ at(f.x,f.y,()=>{
+  riteGlow(21,rise?-25:0,129*fade,rim,.81*fade)
+  // 两件商品沿相反的弧线撕开封签，飞出的半张回单保留各自的图案。
+  for(const d of [-1,1]){
+   const a=d*(.2+q*.75),h=d*(12+58*q),s=fade*(.81+.53*sin(PI*u))
+   at(rise?33+d*49*q:19+q*36,rise?-123*q+17*d:h,()=>{
+    ticket(0,0,1.35,0)
+    itemArt(d<0?f.a:f.b,0,-2,.48)
+   },s,s,a)
+   if(k==='dash'||k==='guard'||k==='float')at(9,0,()=>wing(11,0,.97+.23*q,.24-.4*u,rim),d*fade,fade)
+  }
+  if(k==='storm')at(80*q,-30*q,()=>vortex(16*u),.76*pulse,.89*pulse)
+  if(k==='swords')for(let d=-1;d<=1;d++){
+   at(62*q,d*65*q,()=>blade(0,0,0,.64*pulse,rim),1,1,d*.34)
+  }
+  if(k==='money')for(let j=-2;j<=2;j++){
+   const a=j*.69+u*.42
+   royalPenny(22+129*q*cos(a),112*q*sin(a)-34*pulse,19*pulse,u*12+j*.5)
+  }
+  if(k==='stone')at(100*q,-7,()=>gorgonEye(),1.33*pulse,1.33*pulse)
+  if(k==='ghost')at(102*q,10-83*q,()=>alpha(.77*pulse,()=>person(8,.72,0,time*4,0)),.47,.47)
+  if(k==='vamp')for(const d of [-1,1])at(84*q,d*33*q,()=>{
+   path('M-31 -14Q-3 -26 27 -11L16 -5L10 20L1 0L-15 -1L-20 17L-24 -6Z',MILK,INK,3)
+   oval(9,23,3,5,RED,INK,1.3)
+  },pulse,-d*pulse)
+  if(k==='pierce')for(let j=0;j<3;j++)for(let d of [-1,1]){
+   puff(65*q+j*41*q,d*(14+j*14)*q,.87*pulse,.25*d+u,steam,d,j)
+  }
+  at(8,rise?-22:0,()=>{
+   if(k==='snow')snowCrystal(96*q,0,1.72*pulse,u*4)
+   if(k==='dash'||k==='guard')at(92*q,0,()=>escutcheon(k==='dash'),1.75*pulse,1.75*pulse)
+   for(const d of [-1,1]){
+    if(k==='blast')at(111*q,23*d*q,()=>itemArt(0,0,0,1.17*pulse,1.68+.24*d))
+    if(k==='ice')icicle(103*q,31*q*d,1.02*pulse,d*.4)
+    if(!['storm','stone','swords','vamp','ghost','dash','guard','money'].includes(k))
+     curlStroke(32+q*64,d*19*q,.49+.52*q,d*fade,d*.26,base,rim)
+    if(lightning)wireBolt({x:0,y:0,X:98+44*q,Y:d*(16+39*q)},u)
+    else if(k==='ice'||k==='snow')snowCrystal(60+q*54,d*41*q,.83*fade,d*q)
+    else if(k==='stone'||k==='meteor')clinker(40+q*67,d*49*q,1.3*fade,5*q,k==='meteor')
+    else if(k==='storm'||k==='blast')ember(68+q*41,d*38*q,.89*fade,d*u)
+    else if(k==='money')royalPenny(52+q*36,d*52*q,14*fade,8*u+d)
+    else if(k==='pierce'||k==='vamp'||k==='ghost')puff(54+q*43,d*37*q,.66*fade,u,k==='vamp'?breeze:k==='ghost'?frost:steam,d)
+   }
+   star(13,0,47*fade,'#fff8cf',6,q*.4,base,2.6,.35)
+   edgeSpark(18,2,1.8*fade,.43)
+  },1,1,sky?-1.19:up?-1.43:0)
+  if(sky)for(let j=-1;j<=1;j++){
+   const h=169+27*(1-abs(j)),t=q*h
+   at(30+j*39*q,-t,()=>{
+    if(k==='rain')itemArt(4,0,0,.77*fade,-1.57+j*.32)
+    else if(k==='meteor')clinker(0,0,1.38*fade,q*4,true)
+    else star(0,0,12*fade,PAPER,5,u,INK,2)
+   })
+  }
+ },f.dir*power,power)
+}
+// 组合弹头。所有局部坐标的正横轴都顺着弹道。
+function packageMissile(b,t,q,a){
+ const k=b.pack,[deep,light]=mailInk[k]
+ if(k==='bundle'){parcel(0,0,.66,.21*sin(t),false);return true}
+ if(k==='dash'||k==='guard'){
+  at(0,0,()=>{
+   for(const side of [-1,1])at(0,0,()=>{
+    wing(7,-2,.78,.28*sin(t),light)
+    if(k==='guard')wireBolt({x:9,y:5,X:57,Y:18*sin(t)},.11)
+   },side,1)
+   at(0,0,()=>escutcheon(k==='dash'),1.52,1.52,sin(t)*.08)
+  },1,1,-a)
+  return true
+ }
+ if(k==='pierce'){
+  for(let j=0;j<5;j++)puff(-q*(33+j*22),(j%2?1:-1)*(8+j*3+sin(t+j)*7),.46+.076*j,.25*t+j,steam,-1,j)
+  path('M-36 -20Q7 -26 43 -3L56 0L36 6Q2 27 -39 17L-18 1Z',light,INK,3)
+  path('M-8 -17Q23 -9 45 0L-11 7L7 -1Z',MILK,null)
+  for(let i=0;i<3;i++)at(-28+14*i,0,()=>path('M-8 -24Q17 -3 -9 22Q2 0 -8 -24Z',deep,INK,1.5),1,1-.13*i)
+  return true
+ }
+ if(k==='swords'){
+  wireBolt({x:-68,y:9*sin(t),X:24,Y:0},.05)
+  blade(-38,0,0,.78,light);edgeSpark(22,-6,.73,t*.25)
+  return true
+ }
+ if(k==='rain'){
+  path('M-51 -8L16 -6L29 0L16 6L-51 8L-39 0Z',deep,INK,2)
+  itemArt(4,2,0,1.34);edgeSpark(24,0,.46,t*.29)
+  return true
+ }
+ if(k==='stone'){
+  for(let d of [-1,1])clinker(-36*q,21*d+sin(t)*5,1.56,t+d)
+  at(0,0,()=>{itemArt(6,0,0,2.04);gorgonEye()},1,1,-a+.12*sin(t))
+  return true
+ }
+ if(k==='float'){
+  for(const d of [-1,1])at(-4,0,()=>wing(7,-3,.91,.31*sin(t),light),1,d)
+  at(0,0,()=>itemArt(3,0,0,1.22),1,1,-a)
+  return true
+ }
+ if(k==='ghost'){
+  for(let j=1;j<6;j++)puff(-q*j*19,sin(t+j)*13,.81-j*.09,.25*t,frost,-1,j)
+  at(0,0,()=>{
+   path('M-23 0Q-25 -34 6 -29Q28 -25 24 5L15 19L3 29L-23 14Z',deep,INK,3)
+   path('M-24 -5Q-14 -12 25 -5L20 10L4 23L-22 11Z',light,INK,2)
+   path('M-17 -1L0 1L-7 6L-15 5Z M5 1L21 -1L17 5L9 7Z',INK,null)
+   for(const j of [-1,0,1])line(3+5*j,9,3+5*j,14,INK,2)
+   star(2,-19,9,GOLD,4,0,INK,2)
+  },1.13,1.13,-a)
+  return true
+ }
+ if(k==='money'){
+  for(const j of [-1,1])royalPenny(-42*q,18*j,13,t+j)
+  royalPenny(0,0,32,t*.39,-a)
+  return true
+ }
+ return false
+}
+function packageBackdrop(f,u){
+ const k=f.pack,[base,rim]=mailInk[k],spread=easeOut(u),fade=1-ramp(u,.41,1)
+ const s=(reduced?.65:1)*sin(PI*pow(u,.63))
+ if(s<.01)return
+ at(f.x,f.y,()=>{
+  const ground=f.floor-f.y
+  riteGlow(0,0,157*fade,rim,.69*s)
+  for(const side of [-1,1]){
+   const x=side*spread
+   if(k==='ice'||k==='stone'||k==='meteor'){
+    for(let j=0;j<3;j++){
+     const a=side*(.24+j*.27),h=(1.26-j*.22)*s
+     if(k==='ice')icicle(x*(47+41*j),ground-44*h,1.92*h,a-PI/2)
+     else at(x*(44+42*j),ground,()=>{
+      path('M-27 0L-22 -49L-5 -106L12 -94L26 -45L26 0Z',k==='stone'?'#776273':'#612936',INK,3.2)
+      path('M-27 0L-20 -52L-5 -103L3 -77L-5 -62L7 -63L-5 0Z',k==='stone'?'#edc699':'#ff8325',null)
+      path('M-8 -7L3 -48L-3 -52L6 -68',null,k==='stone'?MILK:GOLD,3.3)
+     },h,h,a)
+    }
+   }else if(k==='storm'||k==='snow'||k==='float'){
+    for(let j=0;j<3;j++){
+     const hot=k==='storm',w=side*(.92-j*.13)*s
+     curlStroke(x*40,-11-j*46+ground-76*u,w,-.82*s,-.24*side,base,rim)
+     if(hot)ember(x*(73-j*9),-112*u-j*32,s*.83,j)
+     if(k==='snow')snowCrystal(x*(78-j*12),-166+131*u+36*j,s*.89,j+u*4)
+    }
+   }else if(k==='pierce'||k==='dash'||k==='vamp'){
+    for(let j=0;j<3;j++){
+     let h=sin(j*2.5)*37-55*u
+     puff(x*(43+j*36),h,s*(1.04-.09*j),side*u,k==='vamp'?['#40203c','#616d44','#a5cf4f','#e1ff90']:k==='dash'?flour:steam,side,j)
+    }
+   }else if(k==='zap'||k==='guard'||k==='swords'){
+    wireBolt({x:0,y:17,X:x*(k==='guard'?193:131),Y:-194*spread},u)
+    if(k==='zap')wireBolt({x:x*4,y:ground-3,X:x*237,Y:ground-13},u)
+   }else if(k==='ghost'){
+    at(x*84,ground-6,()=>alpha(.72*s,()=>person(8,.72,0,time*3,0)),side*.51,.51)
+   }
+  }
+  if(k==='rain')for(let j=-2;j<=2;j++)at(j*36,ground-26,()=>{
+   itemArt(4,0,0,1.38*fade,PI*.5+j*.22+.08*sin(33*u)*fade)
+  })
+  if(k==='dash'||k==='guard')at(0,0,()=>alpha(.82,()=>escutcheon(k==='dash')),s*3.8,s*3.8)
+ },f.dir,1)
+}
+function packageBurst(f,u){
+ const k=f.pack,[base,rim]=mailInk[k],z=easeOut(u),life=1-ramp(u,.25,.96)
+ const s=(reduced?.63:1),pop=(.32+.68*easeOut(clamp(u*8)))*(1-ramp(u,.09,.53))
+ at(f.x,f.y,()=>{
+  if(pop>.008)at(0,0,()=>{
+   // 反白笔触从接触点沿入射方向甩出，主体只占命中前几帧。
+   path('M-67 -26L-12 -20L-17 -59L9 -22L53 -57L32 -14L99 -4L35 10L68 44L16 24L-6 62L-13 22L-62 38L-32 5Z',rim,INK,3)
+   path('M-54 -20L-4 -12L-8 -36L10 -11L37 -40L19 -5L73 -3L12 9L32 24L8 15L-2 40L-5 14L-45 24L-17 4Z',MILK,base,2)
+  },pop,pop,f.angle)
+  if(k==='ghost'||k==='swords'||k==='rain'){
+   const count=k==='ghost'?1:k==='swords'?3:5
+   for(let j=0;j<count;j++){
+    const v=clamp((u-j*.039)*1.45),a=k==='swords'?j*1.05-.74:k==='ghost'?.69:1.38+j*.11
+    if(v<=0||v>=1)continue
+    const h=sin(PI*sqrt(v))
+    at(k==='rain'?(j-2)*36:0,0,()=>{
+     path('M-111 -17Q-12 -30 122 17Q11 -5 -45 3L-24 -9Z',base,INK,2)
+     path('M-89 -16Q-11 -23 104 12Q21 -7 -39 -5L-7 -12Z',MILK,null)
+     edgeSpark(mix(-56,98,v),0,h*1.51,.41)
+    },.76+.48*v,h,a)
+   }
+  }
+  if(k==='zap'||k==='guard')chargePop({x:0,y:0},u)
+  for(let j=0;j<9;j++){
+   const angle=2.399*j+f.angle,d=(98+40*(j%4))*z
+   const x=cos(angle)*d,y=sin(angle)*d*.86+84*u*u-39*u
+   const size=(.49+.14*(j%3))*life
+   if(size<.015)continue
+   if(j%3===0){edgeSpark(x,y,size*1.27,angle+u);continue}
+   if(k==='ice'||k==='snow'){
+    if(k==='ice')icicle(x,y,.72*size,angle+u)
+    else snowCrystal(x,y,size*1.33,angle+u*4)
+   }else if(k==='money')royalPenny(x,y-38*z,22*size,11*u+j)
+   else if(k==='storm'||k==='blast')ember(x,y,1.25*size,angle+u)
+   else if(k==='meteor'||k==='stone')clinker(x,y,2.08*size,angle+u*5,k==='meteor')
+   else if(k==='float')at(x,y,()=>wing(0,0,size*.53,0,PAPER),1,1,angle+u*3)
+   else if(k==='vamp'||k==='pierce'||k==='zap'){
+    oval(x,y,11*size,15*size,rim,base,2,angle)
+    circ(x-3*size,y-4*size,3.3*size,MILK)
+   }else if(k==='bundle')ticket(x,y,size*1.2,angle+u*5,u*7)
+   else star(x,y,19*size,rim,k==='ultimate'?5:4,angle+u,base,2.5,.42)
+  }
+ },s)
+ if(k==='vamp')for(let j=0;j<3;j++){
+  const t=clamp((u-.12-j*.085)*1.59)
+  if(t<=0||t>=1)continue
+  const h=sin(t*PI),x=mix(f.x,P.x,t),y=mix(f.y,P.y-49,t)-(78+33*j)*h
+  riteGlow(x,y,57*h,'#ff536f',.88);bonusHeart(x,y,.68*sqrt(h))
+ }
+}
+
 function sendGust(f,u){
  const dir=f.dir,sky=f.sky,strength=f.full?1.45:1
  const move=easeOut(u),p=ramp(u,0,.12)*(1-ramp(u,.35,.96)),r=(reduced?.63:1)*strength
@@ -7673,6 +8479,7 @@ function trailBrush(len,w,hue,twist=0){
 function returnMissile(b){
  const k=b.kind,i=b.i,t=clock*15+b.age*8,q=clamp(b.age/.139)
  let s=b.r/19,a=atan2(b.vy,b.vx)
+ if(b.pack&&packageMissile(b,t,q,a))return
  if(k==='storm'){at(0,0,()=>vortex(t),1,1,-a);return}
  if(k==='ice'||k==='snow'){
   if(k==='snow'){
@@ -7682,17 +8489,13 @@ function returnMissile(b){
    return
   }
   trailBrush(113*q,21,'#83ddea',.04*sin(t))
-  if(b.stony){
-   at(-6,0,()=>{itemArt(6,0,0,1.72);gorgonEye()},1,1,-a)
-  }else{
-   for(let j of [-1,1])icicle(-24,j*(13+3*sin(t)),.72,j*.34)
-   icicle(4,0,1.22,0)
-  }
+  for(let j of [-1,1])icicle(-24,j*(13+3*sin(t)),.72,j*.34)
+  icicle(4,0,1.22,0)
   for(let j=0;j<4;j++)snowCrystal(-q*(42+17*j),sin(t*.6+j*2.4)*27,.44+.15*(j%2),t*.18+j)
   return
  }
- if(k==='vamp'||k==='ghost'){
-  let ghost=k==='ghost',skin=ghost?breeze:['#442847','#57583b','#b1dc50','#fff5aa']
+ if(k==='vamp'){
+  const skin=['#442847','#57583b','#b1dc50','#fff5aa']
   for(let j=4;j>0;j--)puff(-q*j*17,8*sin(t+3*j),.73-j*.088,-.2,skin,-1,j)
   at(0,0,()=>{
    path('M24 9L6 14L8 22H-14L-12 11C-37 0 -24 -25 -7 -26Q30 -31 23 1L28 7Z',skin[2],INK,2.8)
@@ -7702,22 +8505,19 @@ function returnMissile(b){
   },1,1,-a+.12*sin(t))
   return
  }
- if(k==='zap'||k==='guard'){
+ if(k==='zap'){
   trailBrush(112*q,16,'#5facc1')
   path('M-95 -6L-68 1L-59 -8L-21 3L-45 6L-19 19L-73 5L-78 10Z',GOLD,INK,2)
-  if(k==='guard')at(1,0,()=>escutcheon(false),1.35,1.35,-a)
-  else at(0,0,()=>itemArt(2,0,0,1.43),1,1,-1.25)
+  at(0,0,()=>itemArt(2,0,0,1.43),1,1,-1.25)
   return
  }
- if(k==='wave'||k==='swords'||k==='rain'||i===12&&!k||k==='pierce'){
+ if(k==='wave'||k==='swords'||i===12&&!k){
   trailBrush(110*q,10,'#f5b742')
   if(k==='wave'){
    path('M-31 -55Q48 0 -31 55Q-1 4 -21 17Q-1 6 -31 -55Z',GOLD,INK,2.3)
    path('M-22 -46Q34 0 -21 45Q15 -1 -22 -46Z',MILK,null)
    for(let j of [-1,1])star(-10,25*j,6+sin(t)*2,PAPER)
-  }else if(k==='pierce'){for(let j=0;j<3;j++)puff(-22-j*16,sin(j+t)*11,.45-j*.07,.4,steam,-1,j);itemArt(6,0,0,1.33,t*.4)}
-  else if(k==='rain')itemArt(4,1,0,1.32)
-  else{blade(-24,0,0,.52,JADE);star(9,-6,6,PAPER,4,.3)}
+  }else{blade(-24,0,0,.52,JADE);star(9,-6,6,PAPER,4,.3)}
   return
  }
  if(k==='ultimate'||k==='meteor'||k==='blast'||i===0&&!k||i===8&&!k){
@@ -7727,7 +8527,7 @@ function returnMissile(b){
    path('M17 0C17 -23 -18 -18 -29 -23L-19 -12Q-43 -7 -60 '+(-24+h)+'L-45 -6L-73 '+(-3-h)+'Q-55 16 -31 10L-45 23Q-19 14 -7 18Q15 22 17 0Z','#e65422',INK,2.4)
    path('M11 0Q11 -13 -16 -9L-11 -3L-44 -2Q-26 4 -21 3L-30 11Q-5 6 -3 10Q10 10 11 0Z',GOLD,null)
    if(k==='meteor'||k==='ultimate')itemArt(k==='meteor'?6:10,0,0,.79,-t*.18)
-   else if(k==='blast'){if(b.fusedArrow)itemArt(4,0,0,1.22);else itemArt(8,0,0,.72,t*.4)}
+   else if(k==='blast')itemArt(4,0,0,1.22)
    else path('M8 3Q7 -7 -9 -5L-4 -2L-15 1Q5 12 8 3Z',MILK,null)
    for(let j=0;j<3;j++)ember((-36-j*19)*q,sin(t+j*4)*23,.29+j*.067,.13)
   },sz,sz)
@@ -7736,13 +8536,6 @@ function returnMissile(b){
  // 普通退回保留原物外形，纸封和卷边拖尾随离手距离展开。
  const hue=colors[i]
  trailBrush(93*q,13*s,hue,.043*sin(t))
- if(k==='money'){
-  for(let j=0;j<3;j++)itemArt(10,-q*(28+14*j),16*sin(t*.48+j*2),.53,t+j)
-  itemArt(10,1,0,1.44,-a);return
- }
- if(k==='float'){
-  for(let j of [-1,1])at(-18,j*20,()=>wing(0,0,.66,.6*sin(t)),1,j)
- }
  if(i===1)snowCrystal(0,0,1.54,t*.28)
  else itemArt(i,0,0,s*1.24,i===4?0:i===5?t*.43:-a+.19*sin(t))
  if(q>.32&&i!==4)ticket(-42,7*sin(t*.37),.5,t*.27,2*t)
@@ -7838,33 +8631,58 @@ function ground(p){
  for(let i=start;i<r-4;i+=64)if(i>l+6){line(i,y+8,i-5,y+23,deep,2);line(i+3,y+11,min(i+20,r),y+11,'#864c3155',3)}
  if(kind){for(let i=0;i<2;i++){let m=i?r-24:l+24;path('M'+(m-13)+' '+(y+25)+'l13 30l13 -30Z',skin[6],INK,3);circ(m,y+26,4,GOLD,INK,2)}}
 }
+function pinePlank(x,y,w,h,tilt=0){
+ at(x,y,()=>{
+  path('M-99 -22L-19 -24L-12 -19L-8 -24L97 -23L100 -13L95 -5L100 -6L99 21L18 24L11 20L8 24L-97 22L-100 9L-91 5L-99 0Z',grad(0,-25,0,24,'#f7c770','#cc8140','#99502c'),INK,4)
+  path('M-93 -16L-26 -18M-6 -17L91 -17M-87 16L-32 17M31 17L90 14',null,'#ffdf91',2.7)
+  path('M-88 -9Q-71 -4 -54 -6T-31 -5M45 10Q57 5 69 10L91 8M-87 11L-72 11Q-59 0 -49 8T-29 11M34 -11L51 -13L71 -8H89',null,'#914326',1.7)
+  oval(-57,10,7,2.8,'#884226')
+  for(let d of [-1,1]){
+   circ(87*d,0,5,'#5b4741',INK,1.7)
+   circ(87*d-1.5,-1.8,1.95,PAPER)
+  }
+ },w/200,h/48,tilt)
+}
+function signArt(x,y,done){
+ at(x,y,()=>{
+  oval(0,3,54,9,'#28172065')
+  path('M-13 2L-10 -164L9 -171L15 2Z','#8b472b',INK,4)
+  path('M-5 -5L-5 -102M6 -62L9 -10',null,'#e1944d',3)
+  pinePlank(0,-146,165,48,-.04)
+  pinePlank(2,-101,155,43,.025)
+  at(0,-125,()=>{
+   path('M-40 -24L40 -24L41 24L-41 24Z','#eab368',INK,3.5)
+   path('M-39 22L0 -8L39 22Z',PAPER,'#9c5939',2)
+   path('M-40 -24L0 7L40 -24Z',MILK,'#91412b',2.5)
+   circ(0,1,20,done?'#169650':RED,INK,3)
+   if(done)path('M-11 1L-3 9L12 -8',null,'#fffdeb',6)
+   else text('?',0,1,29,MILK,900)
+  },1,1,-.045)
+  if(!done)for(let j of [-1,1])star(j*85,-150-12*j+4*sin(4*time),8+3*sin(5*time+j),GOLD,4,0,INK,1.5)
+ },1,1,.035)
+}
 function doorArt(){
  if(arena)return
- const x=world.len-78,y=floorY
+ const x=world.len-78,y=floorY,locked=!world.cleared||live()
  if(abs(x-P.x)<1300)at(x,y,()=>{
- box(-62,-173,124,179,'#d88c4c',INK,5,[64,64,2,2]);box(-45,-155,90,156,live()?DARK:JADE,INK,4,[45,45,0,0])
- if(live()){for(let j=-1;j<=1;j++)line(j*23,-136,j*23,-4,INK,7);box(-18,-91,36,34,GOLD,INK,4,3);oval(0,-76,5,8,INK)}
+ box(-62,-173,124,179,'#d88c4c',INK,5,[64,64,2,2]);box(-45,-155,90,156,locked?DARK:JADE,INK,4,[45,45,0,0])
+ if(locked){for(let j=-1;j<=1;j++)line(j*23,-136,j*23,-4,INK,7);box(-18,-91,36,34,GOLD,INK,4,3);oval(0,-76,5,8,INK)}
  else{path('M-23 -78H6V-90L30 -70L6 -50V-62H-23Z',PAPER,INK,2)}
  })
- if(world.required>=0&&abs(world.gate-P.x)<1240){
- let X=world.gate,Y=floorY,r=recipes[world.required]
- at(X,Y,()=>{
- if(world.optional&&!world.paid){parcel(0,-120,1.26,.09);badge('支线订单  +25 G',0,-209,20,GOLD)}
- else if(world.cleared){if(gateFX>0)waxSeal(clamp(gateFX/1.1));return}
- if(!world.optional){box(-39,-233,78,230,'#583642',INK,4,8)
- for(let i=0;i<6;i++)box(-43,-37*(i+1),86,33,i%2?'#814238':'#9e4535',INK,3,5)
- waxSeal(1)}
- band(-142,-300,284,60,PAPER)
- itemArt(r[0],-103,-269,.92);text('+',-70,-269,23);itemArt(r[1],-39,-269,.85);text('→',-4,-269,21)
- text(r[2],68,-267,20,INK,900,'center',fontCN,0,INK,105)
+ if(!world.sign||abs(world.gate-P.x)>1240)return
+ signArt(world.sign.x,y,world.cleared)
+ at(world.gate,y,()=>{
+  if(world.cleared){if(gateFX>0)waxSeal(clamp(gateFX/1.1));return}
+  box(-39,-233,78,230,'#583642',INK,4,8)
+  for(let i=0;i<6;i++)box(-43,-37*(i+1),86,33,'#814238',INK,3,5)
+  waxSeal(1)
  })
- }
 }
-function drawSet(){
+function drawSet(closeUp=false){
  seed=17
  for(let i=0;i<=floor((camX+1400)/316);i++){
  let x=125+i*316
- if(x<camX-141||!onBase(x,floorY))continue
+ if(x<camX-141||!onBase(x,floorY)||world.sign&&x>world.sign.x-145)continue
  if(i%3===1){
  at(x,floorY,()=>{handline(0,1,0,-154,6,'#865136')
  box(-22,-22,44,26,'#725744',INK,4,5)
@@ -7872,16 +8690,16 @@ function drawSet(){
  path('M-24 -182L-3 -203L24 -183Z',INK,INK,4);star(-1,-167,12,MILK)
  let g=c.createRadialGradient(0,-168,1,0,-168,53+4*sin(9*time+x))
  g.addColorStop(0,'#fff8ac9c');g.addColorStop(1,'#ffba3500');circ(0,-168,59,g);flag(3,-193,palettes[chapter][5],.87)},.84)
- }else{for(let v=0;v<4;v++)bloom(x+91+v*14,floorY,rand()*.55+.36,JADE,v%2?GOLD:PAPER)}
+ }else{for(let v=0;v<4;v++)bloom(x+91+(chapter===0&&room===0&&i===0?76:0)+v*14,floorY,rand()*.55+.36,JADE,v%2?GOLD:PAPER)}
  }
- for(let p of world.platforms)ground(p)
+ for(let p of world.platforms)ground(closeUp&&p.x===0?{...p,x:-90,w:p.w+90}:p)
  for(let t of world.traps){
  ironTrap(t.x,floorY,(clock+t.off)%3.1)
  }
  doorArt()
  for(let e of world.events)if(!e.taken){
  if(e.kind==='cart'||e.kind==='note'){drawEvent(e);continue}
- if(e.kind==='box')parcel(e.x,558,1,0,false);else if(e.kind==='wind')itemArt(3,e.x,548,1.4)
+ if(e.kind==='box')at(e.x,floorY,()=>hungryChest(.04+.12*sin(time*4)**2),.51);else if(e.kind==='wind')itemArt(3,e.x,548,1.4)
  else at(e.x,590,()=>{
   path('M-36 0L-29 -9V-57Q-32 -98 0 -98Q31 -98 29 -55V-9L36 0Z','#ae3326',INK,4)
   path('M-29 -65Q0 -80 29 -65L31 -58Q1 -68 -30 -58Z',GOLD,INK,2.4)
@@ -7892,11 +8710,27 @@ function drawSet(){
  }
  for(let e of world.prizes)if(!e.used){
  let y=e.y+sin(clock*4+e.x)*5
- if(e.k==='gold')itemArt(10,e.x,y,.88)
+ if(e.k==='parcel'){
+  parcel(e.x,y,.86,.09*sin(clock*3))
+  badge('支线包裹  +25 G',e.x,y-52,18,GOLD)
+ }
+ else if(e.k==='gold')itemArt(10,e.x,y,.88)
  else at(e.x,y,()=>path('M0 19Q-27 -1 -15 -12Q-7 -19 0 -10Q6 -20 15 -13Q29 0 0 19Z',RED,INK,3))
+ if(e.count>1)badge('×'+e.count,e.x+27,y+8,16)
  }
  for(let d of drops){
- if(d.delay>0||abs(d.x-P.x)>1280)continue
+ if(abs(d.x-P.x)>1280||d.life<=0)continue
+ if(d.delay>0){
+  if(abs(d.x-P.x)<420)at(d.x,d.y+19,()=>{
+   box(-38,-15,76,30,'#2b1f26ed',INK,2,14)
+   circ(-21,0,9,PAPER,INK,2)
+   line(-21,0,-21,-6,INK,2)
+   const a=TAU*(1-d.delay/restockSeconds)-PI/2
+   line(-21,0,-21+7*cos(a),7*sin(a),RED,2.5)
+   text(Math.ceil(d.delay-1e-8)+'s',10,1,18,GOLD)
+  })
+  continue
+ }
  let y=d.y+sin(clock*4+d.x)*4
  at(d.x,y,()=>{
  path('M-27 9Q-31 -11 -18 -20L-12 -17Q4 -32 19 -16Q30 -19 26 3Q28 17 12 21L9 17Q-11 29 -24 13Z','#fff0bdad','#624031',1.7)
@@ -8223,6 +9057,7 @@ function castSprites(bx,by){
  },p.x-193-camX+bx,p.y-207+by,386,267,!p.stone&&p.hurt>.608?.125:0,!p.stone&&!p.hurt&&p.inv&&!(p.wingDash&&clock-p.wingStart<.32)&&!(clock-p.shieldHit<.19)&&sin(clock*47)>0?.68:1)
 }
 function shotPaint(b){
+ if(b.pack)packageTrail(b)
  const offset=(b.friendly?b.target?.armor:P.guard&&!P.inv)?wardContact(b):null
  at(b.x+(offset?.x||0),b.y+(offset?.y||0),()=>{
   if(!hostileShot(b))effectArt(b)
@@ -8255,7 +9090,9 @@ function foreground(){
  if(f.type===4){wireBolt(f,clamp(1-f.t/f.life));continue}
  if(f.type===3){
   let u=clamp(1-f.t/f.life)
-  if(f.kind==='shavings')drawShavings(f,u)
+  if(f.kind==='packed')packageLaunch(f,u)
+  else if(f.kind==='packHit')packageBurst(f,u)
+  else if(f.kind==='shavings')drawShavings(f,u)
   else if(f.kind==='rake')rakeContact(f,u)
   else if(f.kind==='spectral')spectralCut(f,u)
   else if(f.kind==='spark')chargePop(f,u)
@@ -8388,47 +9225,84 @@ function keycap(k,x,y,w,h,focus=false,cool=false){
  const size=round(h*(k==='空格'?.54:.69))
  text(k,x,top+h/2+1,size,red?MILK:INK,900,'center',k==='空格'?fontCN:'Arial,sans-serif',.7,red?MILK:INK,w-7)
 }
+function cooldownTime(seconds){
+ return (Math.ceil(seconds*10)/10).toFixed(1)
+}
 function openingLesson(p){
  if(chapter||room)return
  switch(coach){
  case 1:return '按住 [D] 向右走，靠近弓手'
  case 2:return '按住 [空格] 跳上平台，拾取金币'
  case 3:return p.on?'按 [K] 翻滚躲避':'落地后按 [K] 翻滚'
- case 4:return keys.KeyJ?'松开 [J] 再按住 [E] 接箭':'按住 [E] 签收飞来的箭'
+ case 4:return keys.KeyJ?'松开 [J] 再按住 [E] 接箭':'按住 [E] 接住射向你的箭'
  case 5:return p.bag.length===4?'按 [R] 发动满月退货':p.bag[0]?.i===4?'按 [R] 把箭退给弓手':'按 [R] 把物品退给弓手'
- case 6:if(!shots.some(b=>b.friendly))return p.bag.length?'按 [R] 继续退货':'按住 [E] 再接一箭'
+ case 6:if(!shots.some(b=>b.friendly))return !p.bag.length?'按住 [E] 再接一箭':p.returnCd?'退货冷却中，等 [R] 亮起':'按 [R] 继续退货'
   return
  }
  if(p.lessonEnd>clock)return '按住 [J] 连斩　按 [K] 翻滚'
- if(p.x>938&&p.x<1740)return p.bag.length===4?'按 [R] 发动满月退货':'按 [E] 收取物品　按 [R] 打包退货'
+ if(p.x>938&&p.x<1740){
+  if(p.returnCd)return '冷却时可以按 [J] 挥剑，按 [E] 签收'
+  return p.bag.length===4?'按 [R] 发动满月退货':'按 [E] 收取物品　按 [R] 打包退货'
+ }
 }
 function workshopCard(p){
  const d=p.drill,index=d.part,age=d.age
+ if(index===3&&!d.sawRecipe){
+  box(252,96,776,242,INK,INK,4,25)
+  box(259,103,762,228,null,'#edbd6b',2.5,19)
+  text('月仓练习   4 / 6',362,135,20,GOLD)
+  text('查一查配方',640,143,32,MILK)
+  text('跳过练习  ↵',923,135,18,hot(840,110,148,52,finishWorkshop)?GOLD:PAPER)
+  text('看看手里的火焰和箭矢能合成什么。',640,191,25,PAPER)
+  pill(640,249,316,56,'Tab  打开退货手册',returnManual,true)
+  text('遇到木牌，轻按 F 读诗，对照手册猜配方。长按 F '+signHoldSeconds+' 秒可查看谜底。',640,306,19,GOLD)
+  return
+ }
+ if(index===6){
+  strip(age<moonInvincibility?'满月退货　·　九发爆弹　·　无敌中':'按 Tab 打开手册，在「状态」页查看满月、护盾和石化。',107,21,GOLD)
+  return
+ }
  const [action,detail,shortcut]=[
   ['换货','每件只能随机换一次。练习时把第一格的水珠换成箭矢。','X'],
   ['轮换','把箭矢移到队尾，让要单独退掉的巨石排到最前。','Q'],
   ['单件退货','按住 S 再按 R，只退巨石，留下火焰和箭矢。','SR'],
-  ['合并退货','松开 S，按 R 合并前两件。配方匹配会触发组合技。','R'],
-  ['爆炎箭','火焰和箭矢合成爆炎箭。击中时还会炸到附近的敌人。','']
+  ['合并退货','试试刚查到的爆炎箭。松开 S，按 R 合并前两件。','R'],
+  ['爆炎箭','火焰和箭矢合成爆炎箭。击中时还会炸到附近的敌人。',''],
+  ['满月退货','四格全满。按 R 退掉全部，落下九发爆弹，无敌 '+moonInvincibility+' 秒。','R']
  ][index]
- const tip=d.wrong>0?index===2?'先按住 S，再按 R。直接按 R 会退掉前两件。':index===3?'先松开 S，单独按 R 才能合并。':'按金色键帽上的键试一试。':detail
+ const cooling=(index===2||index===3||index===5)&&p.returnCd>0
+ const tip=index===5?(d.wrong?'松开 S 再按 R。按住 S 只会退一件，无法发动满月。':detail):
+  cooling?'退货共用 '+returnCooldown+' 秒冷却。左上角 R 的阴影完全消失后才能再退。':
+  d.wrong>0?index===2?'先按住 S，再按 R。直接按 R 会退掉前两件。':index===3?'先松开 S，单独按 R 才能合并。':'按金色键帽上的键试一试。':detail
  const wide=736
  at(640,214,()=>{
   box(-wide/2,-118,wide,241,INK,INK,4,25)
   box(-wide/2+6,-112,wide-12,229,null,'#edbd6b',2.5,19)
   let w=shortcut==='SR'?151:shortcut?61:0
-  text(action,-w/2-7,-68,33,MILK,900)
+  if(cooling){
+   text((index===5?'满月退货':'退货冷却')+'　'+cooldownTime(p.returnCd)+' 秒',0,-78,30,GOLD,900)
+   bar(-128,-52,256,12,1-p.returnCd/returnCooldown,GOLD)
+  }else text(action,-w/2-7,-68,33,MILK,900)
   let center=action.length*17+10
-  if(shortcut==='SR'){
+  if(!cooling&&shortcut==='SR'){
    keycap('S',center-45,-65,56,49,true);text('+',center,-66,29,PAPER);keycap('R',center+45,-65,56,49,true)
-  }else if(shortcut)keycap(shortcut,center,-65,57,49,true)
-  text(index===4?'练习完成':'月仓练习   '+(index+1)+' / 4',-265,-80,20,GOLD)
-  if(index<4){
+  }else if(!cooling&&shortcut)keycap(shortcut,center,-65,57,49,true)
+  text('月仓练习   '+(index<3?index+1:index===5?6:5)+' / 6',-265,-80,20,GOLD)
+  if(index!==4){
    let over=hot(840,110,148,52,finishWorkshop)
    text('跳过练习  ↵',283,-80,18,over?GOLD:PAPER)
   }
   let animate=ramp(age,0,.38)
-  if(index===4){
+  if(index===5){
+   for(let j=0;j<4;j++){
+    const x=-211+91*j,q=ramp(age,j*.09,.28+j*.09)
+    circ(x,13,31,'#59352c',GOLD,3)
+    itemArt(p.bag[j].i,x,13,1.05*q)
+   }
+   text('→',127,11,36,GOLD)
+   at(211,12,()=>moonFace(0,GOLD,'proud'),.62)
+   for(let j=0;j<5;j++)star(211+46*cos(time+TAU*j/5),12+40*sin(time+TAU*j/5),6,GOLD)
+  }else if(index===4){
    itemArt(0,-125,17,1.22);text('+',-82,15,26,PAPER);itemArt(4,-32,17,1.23)
    text('→',23,15,34,PAPER)
    at(92,14,()=>{itemArt(0,0,0,1.48);itemArt(4,3,2,1.4,-.24)},.86+.14*animate)
@@ -8467,7 +9341,10 @@ function drawLesson(lesson,p){
   return {s,key,w:key?(s==='空格'?111:66):s.trim().length*size}
  })
  const inner=parts.reduce((total,o)=>total+o.w,0)+(parts.length-1)*gap
- const sub=p.lessonEnd>clock?'退货成功！消灭所有守卫，继续向右走':!coach&&p.bag.length<4?'一次退两件，集满四件触发满月退货':''
+ const sub=coach===4?'只能签收会打中你的飞弹，擦身而过的接不到':
+  coach===5?'退货冷却 '+returnCooldown+' 秒。左上角 R 的阴影退尽后才能再用':
+  p.lessonEnd>clock?'靠近带星物品按 E 拾取，每处限拿一件，'+restockSeconds+' 秒后补回同款':
+  !coach&&!p.returnCd?(p.bag.length===4?'退掉四件，落下九发爆弹并短暂无敌':'一次退两件，集满四件触发满月退货'):''
  const w=max(inner+114,sub?sub.length*23+68:0),h=sub?134:100
  // 从平台再次起跳时给阿月的头顶留位置。
  const cy=min(218,max(25+h/2,p.y-151-h/2))
@@ -8489,16 +9366,18 @@ function controlBar(p,lesson){
  const n=p.bag.length
  const focus=k=>lesson?lesson.includes('['+k+']'):k==='R'&&n>0
  box(0,633,W,87,'#211920f5')
- const data=[['AD','移动'],['空格',chapter>=2?'二段跳':'跳跃'],['J','连斩'],['K',p.dodge?p.dodge.toFixed(1)+' s':'翻滚'],['E','签收'],['R',n===4?'满月退货':'退货'],['Q','轮换'],['X','换货']]
+ const data=[['AD','移动'],['空格',chapter>=2?'二段跳':'跳跃'],['J','连斩'],['K','翻滚'],['E','签收'],['R',n===4?'满月退货':'退货'],['Q','轮换'],['X','换货']]
  data.forEach(([key,label],i)=>{
+  const cd=key==='R'?p.returnCd:key==='K'?p.dodge:0
+  const duration=key==='R'?returnCooldown:has(7)?.81:1.25
   let x=34+i*156,y=677,pair=key==='AD',w=pair?81:key==='空格'?72:51
   if(i>0)line(x-18,657,x-18,694,'#e0b67642',1.6)
   if(pair){
    keycap('A',x+19,y,38,44,focus('A'))
    keycap('D',x+62,y,38,44,focus('D'))
-  }else keycap(key,x+w/2,y,w,44,focus(key),key==='K'&&p.dodge)
-  text(label,x+w+10,y-1,22,key==='K'&&p.dodge?GOLD:PAPER,850,'left',fontCN,0,INK,137-w-10)
-  if(key==='K'&&p.dodge)bar(x,703,121,9,1-p.dodge/(has(7)?.81:1.25),GOLD)
+  }else keycap(key,x+w/2,y,w,44,focus(key),cd>0)
+  text(cd?cooldownTime(cd)+' s':label,x+w+10,y-1,22,cd?GOLD:PAPER,850,'left',fontCN,0,INK,137-w-10)
+  if(cd)bar(x,703,121,9,1-cd/duration,GOLD)
  })
 }
 function fieldKey(k,x,y,label=''){
@@ -8513,12 +9392,75 @@ function fieldKey(k,x,y,label=''){
 }
 
 
+// 轮盘和发射判定都直接读取 returnCd，暂停、命中停顿时同步停下。
+function returnDial(p){
+ const locked=p.returnCd>0,loaded=p.bag.length>0,full=p.bag.length===4
+ const ready=loaded&&!locked
+ const flash=reduced||locked?0:1-ramp(clock-(p.readyAt??-1),.04,.51)
+ at(325,51,()=>{
+  if(flash>0)riteGlow(0,0,69,GOLD,.88*flash)
+  circ(0,2,40,INK,INK,3)
+  circ(0,0,39,ready?GOLD:'#b68a55',INK,3)
+  circ(0,0,34,full?grad(0,-34,0,34,'#d2482f','#79213a'):
+   grad(0,-34,0,34,'#53bba5','#1d525d'),INK,3)
+  // 一支回转箭头围住退货包裹，满月时改成发光的月亮。
+  if(full)at(0,3,()=>moonFace(0,GOLD,'proud'),.32)
+  else parcel(0,5,.48,-.08,false)
+  path('M23 11C31 -21 -4 -39 -20 -12L-26 -17L-25 1L-8 -6L-14 -9C-1 -27 24 -14 23 11Z',PAPER,INK,2.5)
+  if(locked){
+   const start=-PI/2,edge=start+TAU*(1-clamp(p.returnCd/returnCooldown))
+   c.beginPath();c.moveTo(0,0);c.arc(0,0,35,edge,start+TAU);c.closePath()
+   c.fillStyle='#100f22d9';c.fill()
+   if(edge>start)arc(0,0,36.5,start,edge,GOLD,3.5)
+   line(0,0,34*cos(edge),34*sin(edge),PAPER,2)
+   star(35*cos(edge),35*sin(edge),5,MILK)
+   text(cooldownTime(p.returnCd),0,3,25,MILK,900,'center','Arial,sans-serif',5,INK)
+  }else if(ready){
+   arc(0,0,36.5,-2.83,-1.56,MILK,2.5)
+   star(-23,-29,7+flash*6,MILK,4,.2,INK,1)
+  }
+  if(flash>0)alpha(flash,()=>circ(0,0,39+8*(1-flash),null,MILK,3))
+  box(16,10,29,27,ready?GOLD:locked?'#713034':PAPER,INK,3,7)
+  text('R',30.5,24,20,locked?MILK:INK,900,'center','Arial,sans-serif')
+ })
+}
+function damageTestButton(){
+ const over=hot(940,25,155,48,()=>{
+  testDamage=!testDamage
+  ding(testDamage)
+ })
+ at(1017,49,()=>{
+  box(-77,-18,154,43,INK,INK,3,22)
+  box(-77,-22,154,43,testDamage?RED:over?GOLD:PAPER,INK,3,22)
+  const ink=testDamage?MILK:INK
+  at(testDamage?-52:-36,0,()=>{
+   path('M-6 -13H6M-4 -13V-4L-12 8Q-13 13 -7 13H7Q13 13 12 8L4 -4V-13',null,ink,2.8)
+   path('M-8 8L-4 2Q-1 -1 5 3L8 10H-8Z',testDamage?GOLD:JADE,null)
+   circ(0,-2,1.7,ink)
+  })
+  text(testDamage?'测试 9999':'测试',17,0,21,ink,900)
+ })
+}
+function activeStates(p){
+ let y=p.bag.length?185:159
+ function timer(name,left,col){
+  if(!left)return
+  box(26,y-14,151,29,'#231a23eb',INK,2,13)
+  text(name,39,y,16,col,900,'left')
+  text(cooldownTime(left)+'s',165,y,16,PAPER,800,'right')
+  y+=34
+ }
+ if(p.freeze)timer('石化',p.freeze,'#bad8ec')
+ else if(p.inv&&(p.roll||p.hurt||p.moonUntil>clock))timer('无敌',p.inv,GOLD)
+ timer('护盾',p.guard,'#83efd2')
+ timer('幽灵骑士',p.ghost,'#c9b0ff')
+}
 function hud(){
- let p=P,n=p.bag.length,i=p.bag[0]?.i,j=p.bag[1]?.i,rec=recipe(i,j)
+ let p=P,n=p.bag.length,i=p.bag[0]?.i,rec=bagRecipe()
  box(50,29,225,46,INK,null,0,20)
  bar(69,36,155,32,p.life/maxHP(),'#cd3731')
  text(p.life+' / '+maxHP(),149,53,18,PAPER,900)
- moonGauge()
+ moonGauge();returnDial(p)
  itemArt(10,244,47,.43);text(game.coins,244,64,14,PAPER)
  for(let k=0;k<4;k++){let o=p.bag[k],x=52+k*53
  circ(x,112,24,INK,INK,2);circ(x,111,20,o?PAPER:'#59483c','#edbd6b',2)
@@ -8526,7 +9468,8 @@ function hud(){
  else text('·',x,112,25,PAPER)
  }
  if(n&&!p.drill)badge(n===4?'满月退货':rec<0?n===1?items[i]:'合并退货':recipes[rec][2],134,155,18)
- const lesson=blast>.1||p.drill?null:openingLesson(p)
+ activeStates(p)
+ const lesson=blast>.1||p.drill||world.sign?.answer?null:openingLesson(p)
  if(arena&&boss){
  band(385,26,508,55,'#38262c',INK,15)
  let name=boss.state!=='rest'&&boss.hp>0?attacks[chapter][boss.skill]||signatures[chapter]:bosses[chapter]
@@ -8535,8 +9478,9 @@ function hud(){
  for(let i of [.34,.68])line(397+481*i,62,397+481*i,74,INK,3);if(boss.hp===1)text('1 HP',640,69,15,MILK)
  }else if(!lesson||p.y>370){
  box(454,28,376,42,INK,null,0,27)
- text('第 '+(chapter+1)+' 幕   ·   '+level[0]+'    '+(world.goal-live())+' / '+world.goal,642,50,21,PAPER)
+ text('第 '+(chapter+1)+' 幕  ·  '+(room===1?'精英':'普通')+'  ·  '+level[0]+'    '+(world.goal-live())+' / '+world.goal,642,50,20,PAPER)
  }
+ damageTestButton()
  iconButton(1134,49,'book',manual);iconButton(1193,49,'sound',soundToggle);iconButton(1250,49,'pause',pause)
  if(!arena){
  let target=mobs.find(m=>m.hp>0)
@@ -8544,25 +9488,29 @@ function hud(){
  if(!target&&world.cleared)badge('出口  ▶',1176,296,23,GOLD)
  }
  if(p.drill){
-  controlBar(p,['[X]','[Q]','[S][R]','[R]','完成'][p.drill.part])
+  controlBar(p,p.drill.part===3&&!p.drill.sawRecipe?'查手册':['[X]','[Q]','[S][R]','[R]','合并','[R]','完成'][p.drill.part])
   workshopCard(p);return
  }
  controlBar(p,lesson)
  const nearby=nearestDrop(),event=world.events.find(crossed)
- if(event)fieldKey('F',event.x,(event.y||floorY)-(event.kind==='cart'?155:128),event.kind==='cart'?'兑换福利':event.kind==='note'?'拆信':'调查')
- if(nearby&&!p.slash&&clock-(p.lastCut??-1)>.37&&!event&&!coach&&clock>=(p.lessonEnd||0)&&n<4)fieldKey('E',nearby.x,nearby.y-60+sin(clock*4+nearby.x)*4)
+ if(atSign()&&!world.sign.open)fieldKey('F',world.sign.x,floorY-221)
+ if(world.sign?.open){
+  if(world.sign.answer)answerPanel()
+  else riddlePanel()
+  if(atSign())signPrompt(world.sign.answer,world.sign.hold?.progress||0)
+ }
+ if(event)fieldKey('F',event.x,(event.y||floorY)-(event.kind==='cart'?155:128),event.kind==='cart'?'逛驿站':event.kind==='note'?'拆信':'调查')
+ if(nearby&&!p.slash&&clock-(p.lastCut??-1)>.37&&!event&&!coach&&clock>=(p.lessonEnd||0)&&n<4)
+  fieldKey('E',nearby.x,nearby.y-60+sin(clock*4+nearby.x)*4,!arena&&nearby.permanent?items[nearby.i]:'')
  if(lesson)drawLesson(lesson,p)
  let note=''
- if(arena&&elapsed<5)note=chapter===0?'按住 E 接炮弹，按 R 退货，按 K 躲开近战。':'按住 E 接飞弹，按 K 躲开近战和光束。'
- if((!world.cleared||world.optional&&!world.paid)&&world.gate-P.x<725){
- let [a,b,nm]=recipes[world.required]
- const full=n===4&&!p.bag.some((o,j)=>o.i===a&&p.bag.some((u,k)=>k!==j&&u.i===b))
- note=full?'月仓已满，按 S + R 退回第一件物品腾出位置。':(world.optional?'可选订单　':'')+'按 E 收下'+items[a]+'和'+items[b]+'，按 R 合成'+nm+'。'
- }
+ if(arena&&elapsed<5)note=chapter===0?'按住 E 接射向你的炮弹，R 退货后冷却 '+returnCooldown+' 秒。':'按住 E 接射向你的飞弹，按 K 躲开近战和光束。'
+ if(world.sign&&!world.cleared&&!world.sign.open&&!world.sign.sending&&chapter===0&&room===0&&abs(world.sign.x-p.x)<670)
+  note='轻按 F 读诗，长按 F '+signHoldSeconds+' 秒看谜底。把材料排在前两格，按 R 破封。'
  let elite=mobs.find(m=>m.elite&&m.hp&&m.armor&&abs(m.x-p.x)<450);if(elite)note='金色护盾 · 用 R 退回物品可以击碎护盾。'
  if(msgT>0&&(!lesson||p.y>423))strip(msg,107,20,GOLD)
  else if(note&&!lesson)strip(note,107,21)
- if(blast>.1)badge('满 月  ·  无 条 件 全 额 退 货',640,303,36,GOLD)
+ if(blast>.1)badge('满 月  ·  九 发 爆 弹',640,303,36,GOLD)
 }
 // 王宫长廊，窗外沿用第一幕的三层远景。
 function palaceBay(x){
@@ -8595,7 +9543,12 @@ function palaceBay(x){
 function palaceFloor(scroll,end=5000){
  let edge=min(W+60,end-scroll)
  if(edge<0)return
- box(0,520,edge,194,'#713539',INK,4)
+ box(0,520,edge,376,'#713539',INK,4)
+ for(let row=0;row<3;row++)for(let j=-1;j<16;j++){
+  const x=j*97-scroll%97+row%2*48
+  if(x>=edge-4)continue
+  box(x,692+row*51,min(93,edge-x-3),46,row===0?'#622f34':'#46232b',INK,4,5)
+ }
  box(0,534,edge,102,'#b32f37',INK,4)
  for(let y of [542,626])line(0,y,edge,y,GOLD,5)
  for(let j=0;j<16;j++){
@@ -8609,37 +9562,16 @@ function palaceWall(scroll,end=5000){
  if(!bay.ready){drawLayer(bay,()=>palaceBay(222));bay.ready=true}
  for(let j=floor(scroll/440)-1;j<floor(scroll/440)+4;j++){
   let x=440*j
-  if(x<end)c.drawImage(bay.el,x-scroll-2,0)
+  if(x<end){
+   const width=min(444,end-x+2)
+   c.drawImage(bay.el,0,0,width,526,x-scroll-2,0,width,526)
+  }
  }
  palaceFloor(scroll,end)
 }
-function summonLight(t){
- const u=clamp(t/1.72),k=sin(PI*u)
- if(!k||u===1)return
- at(347,461,()=>{
-  alpha(k,()=>{
-   path('M-170 0L-113 -455Q-16 -494 129 -447L166 0Z',grad(0,-450,0,0,'#95ffeb00','#5acfb4a1','#fff8bb'),null)
-   for(let j=0;j<2;j++)at(0,0,()=>{
-    oval(0,0,178,57,'#234148',INK,6)
-    oval(0,0,168,49,'#79bca3',GOLD,4)
-    oval(0,0,142,34,'#fff39b',MILK,4)
-    for(let i=0;i<17;i++){
-     let a=i*TAU/17+t*2
-     star(155*cos(a),41*sin(a),7+3*sin(a),PAPER,4,.2)
-    }
-   },.66+.34*k,.75+.25*k)
-   for(let j=0;j<21;j++){
-    let v=(t*.8+j*.376)%1
-    star((60+96*(j%4)/4)*cos(j*6.8+t),-422*v,1+13*sin(PI*v),j%3?MILK:GOLD,4,t+j)
-   }
-  })
- })
-}
-function royalAudience(tag){
- const t=screenTime,arrive=tag==='summon',stare=tag==='stare',angry=tag==='order'
- const u=arrive?ramp(t,.32,1.13):1
- let power=angry?1-ramp(t,.14,.41)*.26:arrive?ramp(t,0,.42)*(1-ramp(t,1.22,1.55)):tag==='coin'?1-ramp(t,.17,.48):0
- at(942,516,()=>{
+const royalX=316,moonX=922,royalFloor=465
+function royalSeat(x,y,scale){
+ at(x,y,()=>{
   path('M-146 0V-290Q-135 -362 2 -424Q136 -362 147 -290V0Z','#712537','#472536',10)
   path('M-129 -16V-290Q-127 -341 2 -407Q110 -353 129 -290V-16Z','#ae3836','#efb850',9)
   for(let j of [-1,1]){
@@ -8648,34 +9580,254 @@ function royalAudience(tag){
   }
   box(-177,-43,354,39,'#cc8842',INK,5,10)
   box(-193,-18,386,38,'#efb05a',INK,5,9)
+ },scale)
+}
+function riteGlow(x,y,r,col,opacity=1){
+ if(opacity<=0||r<=0)return
+ alpha(opacity,()=>{
+  let g=c.createRadialGradient(x,y,0,x,y,r)
+  g.addColorStop(0,col);g.addColorStop(1,col+'00')
+  circ(x,y,r,g)
  })
- if(arrive)summonLight(t)
- if(u>0){
-  let face=tag==='coin'&&t>.32&&t<.68?'hurt':tag==='ouch'?'wince':stare?'smile':tag==='ability'||tag==='receipt'?'proud':angry||arrive||tag==='lost'?'wow':'focus'
-  let hop=arrive?-114*(1-u)+29*sin(PI*ramp(t,1.05,1.35)):tag==='coin'?-17*sin(PI*ramp(t,.32,.56)):0
-  oval(347,466,133*u,18*u,'#32182677')
-  at(347,462+hop,()=>hero({phase:time*3,mood:face,air:arrive&&u<1,aim:tag==='receipt'||tag==='coin'}),1.52*sqrt(u),1.52*sqrt(u),angry?-.11:0)
- }
- const snap=angry&&!reduced?sin(PI*ramp(t,0,.25)):0
- at(938-36*snap,489,()=>king(false,power,{order:angry,stare,still:t}),-1.61,1.61,angry?-.09-.08*snap:0)
- if(stare)for(let j=0;j<3;j++){
-  let q=ramp(t,j*.36,j*.36+.16)
-  if(q)circ(738-37*j,215,10*q,PAPER,INK,3)
- }
- if(tag==='coin'){
-  let q=clamp(t/.36),drop=clamp((t-.36)/.61)
-  if(drop<1)at(mix(801,425,q)-127*drop, mix(261,194,q)-93*sin(PI*q)-100*sin(drop*PI)+222*drop*drop,()=>{
-   royalPenny(0,0,28*(1-ramp(drop,.71,1)),q*PI*3+drop*12,-.15)
+}
+// 像翻开的夜空，门内的高楼来自阿月的世界。
+function otherWorld(open,flare){
+ if(open<=0)return
+ at(moonX,royalFloor-180,()=>{
+  riteGlow(0,0,293,'#7ef9e5',.61)
+  oval(0,0,155,193,'#377b74',INK,8)
+  oval(0,0,147,184,'#204252',GOLD,4)
+  oval(0,0,124,161,grad(0,-160,0,160,'#282746','#39557d','#e9a16c'),MILK,5)
+  c.save();c.clip()
+  for(let j=0;j<29;j++)star(116*sin(j*17.8),-136+(j*13)%169,3+2*cos(j+time*4),PAPER)
+  path('M-36 -116Q-42 -62 21 -79Q4 -46 -30 -65Q-59 -83 -36 -116Z','#ffe092',INK,3)
+  for(let row=0;row<2;row++)for(let i=0;i<8;i++){
+   let x=-132+36*i-17*row,y=22+row*62+36*cos(i*6.91+row*3.7)
+   box(x,y,37,222,row?'#233345':'#575269',INK,3)
+   line(x+19,y,x+19,y-14,INK,3)
+   for(let j=0;j<12;j++)if((i+j*3)%5)box(x+7+14*(j%2),y+8+16*floor(j/2),6,8,(i+j)%4?'#f6cd79':'#9fd3bc')
+  }
+  c.restore()
+  for(let j=0;j<20;j++){
+   let a=j*TAU/20+time*.45
+   star(136*cos(a),173*sin(a),j%5?5:10,j%5?PAPER:GOLD,4,a)
+  }
+  for(let side of [-1,1])at(140*side,-22,()=>{
+   path('M-2 10Q38 -13 50 -55Q64 -30 38 -4Q74 -28 47 8Q25 29 1 34Z',GOLD,INK,4)
+   path('M9 15Q25 10 38 -4',null,'#ad562f',3)
+  },side,1)
+  star(0,-183,26,GOLD,4,0,INK,4);star(0,-183,11,MILK)
+  if(flare>0)alpha(flare,()=>{
+   oval(0,0,125,162,'#ffffcf')
+   star(0,-14,207,MILK,8,time*.4,null,0,.26)
   })
-  if(t>.36&&t<1.24)badge('−1',431,138-42*easeOut((t-.36)*1.4),39,GOLD)
- }
- if(tag==='heart')at(638,299+6*sin(time*4),()=>{
-  for(let i=0;i<9;i++)star(96*cos(i*TAU/9+time),94*sin(i*TAU/9+time),9+3*sin(time*8+i),MILK,4,time)
-  path('M0 59Q-98 -5 -63 -45Q-33 -73 0 -33Q37 -74 64 -45Q92 -9 0 59Z',RED,INK,6)
-  path('M-48 -28Q-41 -40 -25 -34',null,MILK,9)
-  crown(0,-54,.65)
+ },open,.38+.62*open)
+}
+function royalSpell(t,tag){
+ const start=tag==='ritual',arrival=tag==='arrival'
+ const cast=start?ramp(t,.18,.75):arrival?1-ramp(t,0,.46):1
+ const lit=start?ramp(t,.58,1.42):arrival?1-ramp(t,.15,1.32):1
+ const open=start?0:arrival?1-ramp(t,.87,1.59):ramp(t,.16,1.15)
+ if(lit>0)at(moonX,royalFloor,()=>{
+  riteGlow(0,-39,265,'#bcffdf',.66)
+  oval(0,0,188,42,'#214154',INK,6)
+  oval(0,0,175,34,'#54ad9d',GOLD,4)
+  oval(0,0,139,21,'#c7fff4',MILK,4)
+  for(let i=0;i<20;i++){
+   let a=i*TAU/20+time
+   star(157*cos(a),27*sin(a),6+2*sin(a),MILK,4,.14)
+  }
+ },lit,lit)
+ otherWorld(open,arrival?sin(PI*ramp(t,.14,.77)):0)
+ // 从王冠和手掌向门口铺开星尘。
+ if(cast>0)alpha(cast,()=>{
+  let reach=start?ramp(t,.47,1.3):1
+  riteGlow(310,126,148,'#ffca4f',.85)
+  star(311,117,27+7*sin(time*6),MILK,4,time*.86)
+  for(let i=0;i<29;i++){
+   let u=(time*.69+i/29)%1
+   if(u>reach)continue
+   const x=mix(481,moonX-134,u),y=mix(200,306,u)-112*sin(PI*u)
+   star(x,y+13*sin(u*13+time*7),sin(u*PI)*(i%4===0?15:6),i%3?GOLD:MILK,4,u*5,INK,1)
+  }
  })
- if(tag==='ability')parcel(630,304+5*sin(time*4),1.37,-.13)
+}
+function royalHeart(x,y,s,spin=0){
+ if(s<=0)return
+ at(x,y,()=>{
+  path('M0 59C-29 35 -84 -7 -63 -43C-46 -73 -13 -61 0 -34C21 -70 51 -68 65 -42C84 -7 28 38 0 59Z','#aa2542',INK,6)
+  path('M-4 42Q-81 -22 -51 -45Q-27 -64 0 -21Q31 -72 56 -35Q66 -7 -4 42Z','#f54b3c',null)
+  path('M-46 -23Q-42 -39 -28 -36',null,MILK,9)
+  star(3,0,19,GOLD,4,.08,INK,3);star(3,0,10,MILK)
+  crown(3,-49,.64)
+ },s,s,spin)
+}
+function heartFlight(t,merge){
+ const q=merge?ramp(t,.08,1.04):0
+ const show=merge?1:ramp(t,0,.55)
+ const point=u=>[mix(610,moonX,u),mix(261,royalFloor-141,ramp(u,.18,.68))-24*sin(PI*clamp(u/.65))]
+ const [x,y]=point(q)
+ if(merge&&t>1.35)return
+ for(let i=0;i<19;i++){
+  let u=q-i*.024
+  if(u<0)break
+  let [xx,yy]=point(u)
+  const v=(1-i/19)*(1-ramp(t,.94,1.34))*show
+  riteGlow(xx,yy,50*v,'#ff8452',.31)
+  star(xx,yy+27*v*sin(i*1.07+time*13),12*v,i%2?MILK:GOLD)
+ }
+ const size=show*(.92+.055*sin(time*8)-.31*ramp(q,.28,.6)-.36*ramp(q,.7,1))*(merge?1-ramp(t,.94,1.06):1)
+ if(size>0){
+  riteGlow(x,y,130*size,'#ffb246')
+  for(let j=0;j<9;j++){
+   const a=j*TAU/9+time*1.3
+   star(x+99*size*cos(a),y+97*size*sin(a),size*(9+3*sin(time*8+j)),MILK,4,time)
+  }
+  royalHeart(x,y,size,-.23*sin(q*PI))
+ }
+}
+function returnSeal(u){
+ // 一枚反向回转的金色箭头在阿月背后合拢。
+ if(u<=0)return
+ at(0,0,()=>{
+  for(let i=0;i<18;i++){
+   const a=i*TAU/18+time*.36
+   star(205*cos(a),205*sin(a),i%3===0?13:5,i%3?MILK:GOLD,4,a,INK,1.7)
+  }
+  const a=-1.28-5.5*u
+  arc(0,0,168,a,-1.28,INK,22);arc(0,0,168,a,-1.28,GOLD,14)
+  arc(0,0,170,a,-1.28,MILK,4)
+  at(168*cos(a),168*sin(a),()=>{
+   path('M0 -40L30 16L0 5L-30 16Z',GOLD,INK,5)
+   path('M0 -26L-16 5L0 -4Z',MILK,null)
+  },1,1,a)
+ },.78+.22*u,.78+.22*u,-.21*u)
+}
+function awakeningLight(t,x,y){
+ const expand=ramp(t,.04,1),fade=1-ramp(t,1.59,2.28)
+ if(!fade)return
+ alpha(expand*fade,()=>at(x,y-23,()=>{
+  at(0,0,()=>rays(0,0,'#ffdc7866',820),1,1,.5*t)
+  riteGlow(0,0,275,'#ffdf6e')
+  returnSeal(expand)
+ }))
+}
+function heartPulse(t,x,y,wake){
+ const power=wake?1-ramp(t,1.44,2.19):ramp(t,.94,1.06)
+ if(!power)return
+ const swell=wake?sin(PI*ramp(t,.82,1.41)):sin(PI*clamp((t-1.02)/.26))+.65*sin(PI*clamp((t-1.53)/.27))
+ alpha(power,()=>{
+  riteGlow(x,y,78+75*swell,'#ff9451')
+  royalHeart(x,y,.26+.16*swell)
+  if(swell>0)alpha(swell,()=>star(x,y,34+37*swell,MILK,8,.14))
+  for(let i=0;i<17;i++){
+   const v=(t*1.1+i*.127)%1,a=TAU*i/17,r=32+v*(wake?184:61)
+   star(x+r*cos(a),y+r*sin(a),sin(PI*v)*(wake?11:6),i%4?MILK:GOLD,4,a+v)
+  }
+ })
+}
+function firstDelivery(t,tag){
+ const enter=tag==='delivery',leave=tag==='question'
+ const q=enter?ramp(t,.12,.86):1,out=leave?ramp(t,0,.53):0
+ if(out===1)return
+ const x=mix(moonX,626,q)-32*sin(q*PI)-82*out
+ const y=mix(royalFloor-141,271,q)-98*sin(PI*q)+6*sin(time*4)-440*out
+ const size=enter?ramp(t,.13,.69)+.15*sin(PI*ramp(t,.61,1.03)):1
+ if(enter){
+  const pop=sin(PI*clamp(t/.55))
+  riteGlow(moonX,royalFloor-141,125*pop,'#fff79a')
+  for(let i=0;i<12;i++){
+   let a=i*2.4,v=clamp(t*1.42),r=145*sqrt(v)
+   star(moonX+r*cos(a),royalFloor-141+r*sin(a),13*sin(v*PI),i%2?MILK:GOLD,4,t+i)
+  }
+ }
+ if(size>0){
+  riteGlow(x,y,149*size,'#ffdd83',.73)
+  parcel(x,y,1.75*size,-.1+.44*sin(PI*q)-out*.38)
+ }
+}
+function royalAudience(tag){
+ const t=screenTime,ritual=tag==='ritual',chant=tag==='summon',arrival=tag==='arrival'
+ const merge=tag==='merge',wake=tag==='awaken',offer=tag==='heart'
+ const stare=tag==='stare',flee=tag==='flee',order=tag==='order'||flee
+ const point=order&&(flee||t>=pointCue)
+ const annoyed=tag==='impatient'||tag==='explain'||tag==='question'
+ const power=ritual?ramp(t,.15,1.09):chant?1:arrival?1-ramp(t,.1,1.6):0
+ const close=merge?ramp(t,0,1.31):wake?1:tag==='delivery'?1-ramp(t,0,1.06):0
+ const lift=arrival?sin(PI*ramp(t,0,2.32)):0
+ const zoom=reduced?1:1+(ritual?.32*(1-ramp(t,.15,1.52)):0)+.18*close+.13*lift
+ const shadow=ritual?power:chant?1:arrival?1-ramp(t,1.12,2.23):close
+ const follow=ritual?0:1100
+ at(follow*(1-zoom),reduced?0:45*close+45*lift,()=>{
+  at(0,0,()=>palaceWall(0),1,royalFloor/592)
+  royalSeat(royalX,royalFloor+9,.96)
+  if(shadow>0)box(0,0,W,H,'rgba(29,19,47,'+.31*shadow+')')
+  const snap=order&&!flee&&!reduced?sin(PI*ramp(t,point?pointCue:0,point?pointCue+.33:.28)):0
+  const tilt=stare?-.076*ramp(t,.04,.42):order?.09+.08*snap:annoyed?.035:0
+  const gesture=order?(point?.74:1)+snap*.26:tag==='coin'?1-ramp(t,.02,.4):
+   offer?ramp(t,0,.44):merge?1-ramp(t,.15,.92):annoyed?.33+.19*cos(t*8):power
+  at(royalX+36*snap,royalFloor-15,()=>king(false,gesture,{
+   order,point,stare,still:t,prep:power,command:chant||annoyed,
+   shout:order&&!flee?.5+.5*cos(t*19):0
+  }),1.52,1.52,tilt)
+  if(ritual||chant||arrival)royalSpell(t,tag)
+  if(ritual||chant)return
+  if(stare){
+   const q=ramp(t,.14,.37)+.15*sin(PI*ramp(t,.37,.62))
+   at(503,151+5*sin(t*6),()=>text('?',0,0,90,GOLD,900,'center',SERIF,9),q,q,.2)
+  }
+  const emerge=arrival?ramp(t,.44,1.24):1
+  if(!emerge)return
+  const land=arrival?ramp(t,1.06,1.53):1,bounce=arrival?sin(PI*clamp((t-1.53)/.28)):0
+  const levitate=wake?ramp(t,.17,1.16)*(1-ramp(t,1.57,2.21)):0
+  const hit=tag==='coin'&&t>=.36&&t<.86
+  const stagger=hit?sin(PI*clamp((t-.36)/.36)):0
+  const recoil=flee&&!reduced?sin(PI*clamp(t/.36)):0
+  const x=moonX+stagger*19+recoil*16
+  const y=royalFloor-(1-land)*(81+57*(1-emerge))-levitate*71-stagger*18-recoil*31
+  const size=1.52*(.43+.57*emerge),chest=y-size*92
+  const puzzled=['lost','panic','confused','receipt'].includes(tag)
+  const face=flee?'terrified':hit?'hurt':tag==='ouch'?'wince':puzzled||stare?'puzzled':wake||merge&&t>.86?'trance':
+   order||arrival||tag==='ability'||tag==='delivery'||tag==='question'?'wow':'focus'
+  // 试探着亮出金币，国王发火时收回。真正退回金币留到结局。
+  const coin=tag==='receipt'?ramp(t,.18,.63):stare?1:tag==='order'?1-ramp(t,0,.31):0
+  const reach=offer?ramp(t,.14,.62):merge?1-ramp(t,.58,1.09):coin
+  const spread=wake?levitate:tag==='receipt'||stare?0:puzzled?.65+.16*sin(time*4):arrival?1-land:order?.85+.42*recoil:0
+  const hand={x:56+25*reach+18*spread,y:-70-24*reach-25*spread,a:.85+.37*reach-.5*spread}
+  if(wake)awakeningLight(t,x,chest)
+  oval(x,royalFloor+4,103*emerge-27*levitate,12*emerge,'#2c112758')
+  alpha(ramp(emerge,0,.22),()=>at(x,y,()=>hero({
+    phase:time*3,mood:face,air:land<1||levitate>.22,aim:true,toss:hand,shrug:spread,
+    stagger:puzzled?-.12+.054*sin(t*4):0
+  }),-size*(1+.054*bounce),size*(1-.086*bounce),.14*stagger+(order?.1:0)-.17*(1-emerge)))
+  if(coin>0)royalPenny(x-size*(hand.x+16),y+size*(hand.y-23-2*sin(time*3)),21*coin,(1-coin)*PI,.13)
+  if(flee){
+   const pop=ramp(t,0,.13)*(1-ramp(t,.86,1.28))
+   for(let i=0;i<3;i++)at(x+138+22*i,y-331+23*i,()=>{
+    path('M0 0L-6 -37L10 -42Z',i===1?MILK:GOLD,INK,3)
+   },pop,pop,.42+.37*i)
+  }else if(puzzled){
+   let p=ramp(t,.03,.27)
+   at(x+119,149+8*sin(time*4),()=>text('?',0,0,72,GOLD,900,'center',SERIF,8),p,p,.17)
+  }
+  if(arrival){
+   const f=clamp((t-1.53)/.57)
+   if(f>0&&f<1)for(let side of [-1,1])for(let j=0;j<3;j++)
+    puff(x+side*(70+f*(65+40*j)),royalFloor-5-f*13*j,(.94-.19*j)*sin(PI*sqrt(f)),.35*j,flour,side,j)
+  }
+  if(tag==='coin'){
+   const q=clamp(t/.36),drop=clamp((t-.36)/.61)
+   const px=mix(444,836,q)+99*drop,py=mix(278,211,q)-96*sin(PI*q)-98*sin(PI*drop)+124*drop*drop
+   if(drop<1)royalPenny(px,py,28*(1-ramp(drop,.71,1)),q*PI*3+drop*12,-.15)
+   if(t>.36&&t<1.24){
+    badge('−1',825,148-42*easeOut((t-.36)*1.4),39,GOLD)
+    if(stagger>0)star(834,210,42*stagger,MILK,7,.15,INK,3)
+   }
+  }
+  if(offer||merge)heartFlight(t,merge)
+  if(merge||wake)heartPulse(t,x,chest,wake)
+  if(['delivery','ability','confused','rules','question'].includes(tag))firstDelivery(t,tag)
+ },zoom)
 }
 function portcullis(x,t){
  const y=-182+776*pow(ramp(t,1.90,2.98),1.9)
@@ -8691,9 +9843,11 @@ function portcullis(x,t){
 }
 const escapeLength=5.85
 function palaceEscape(t){
- // 镜头先跟着追兵跑，闸门下落，阿月翻滚后跃过城垛，落到第一关起点。
- const run=clamp(t-.41,0,4.32),x=264+run*521
- const cam=max(0,x-540),gate=1450,wall=2200
+ // 接上王座前最后一帧。阿月原地转身，起跑后镜头再追上他。
+ const origin=moonX-264,turn=ramp(t,.02,.26),pull=ramp(t,.13,1.16)
+ const run=t<.66?pow(max(0,t-.16),2):min(t-.41,4.32)
+ const x=moonX+run*521,cam=x-mix(moonX,540,ramp(t,.19,1.32))
+ const gate=1450+origin,wall=2200+origin,floorY=mix(royalFloor,592,pull)
  const land=ramp(t,5.38,5.65)
  const dive=clamp((t-3.81)/1.58)
  const shakeY=reduced?0:sin(93*t)*9*(1-ramp(t,2.98,3.24))*(t>=2.98)
@@ -8701,30 +9855,42 @@ function palaceEscape(t){
  background(cam*(1-land),0,shakeY)
  layer('stage',()=>{
   at(0,shakeY,()=>{
-   palaceWall(cam,wall)
-   if(cam<300)at(72-cam,505,()=>king(false,.89,{order:true}),1.19,1.19)
+   at(0,0,()=>palaceWall(cam,wall),1,floorY/592)
+   if(cam<royalX+200){
+    royalSeat(royalX-cam,floorY+9,.96-.2*pull)
+    at(royalX-cam,floorY-15,()=>king(false,.74,{order:true}),1.52-.33*pull,1.52-.33*pull,.09)
+   }
    for(let i=0;i<2;i++){
-    let px=-72-i*132+max(0,t-.38)*462
+    let px=-104-i*132+(origin+32)*ramp(t,.15,1.93)+max(0,t-.38)*462
     const stop=gate-100-101*i,atWall=px>stop
     let slip=clamp((px-stop)/140),recoil=sin(PI*slip)
     if(atWall)px=stop-recoil*43
     if(px-cam< -120)continue
-    oval(px-cam,595,62,11,'#25172b59')
-    at(px-cam,590-49*recoil,()=>person(i?3:0,.19,.32,t*16+i,atWall?0:1,{hurt:atWall,angle:i?-.09:-.96,charge:i&&t<1.98?ramp(t,1.6,1.93):0}),.86,.86,-recoil*.38)
+    oval(px-cam,floorY+3,62,11,'#25172b59')
+    at(px-cam,floorY-2-49*recoil,()=>person(i?3:0,.19,.32,t*16+i,atWall?0:1,{hurt:atWall,angle:i?-.09:-.96,charge:i&&t<1.98?ramp(t,1.6,1.93):0}),.86,.86,-recoil*.38)
     if(atWall)for(let j=0;j<3;j++)star(px-cam+37*cos(j*2.1+t*8),419+13*sin(j*2.1+t*8),10,GOLD,5,t*4,INK,2)
    }
    if(t>1.98&&t<3.65){
-    let arrowX=602+(t-1.98)*1240
+    let arrowX=origin+602+(t-1.98)*1240
     at(arrowX-cam,514-(t-1.98)*94,()=>hostileShot({vx:1240,vy:-94,i:4,age:t-1.98,r:14}),1,1,-.076)
    }
    let roll=clamp((t-2.30)/.88),air=t>3.81
-   let xx=x-cam+390*dive,yy=592-896*dive+1316*dive*dive
-   oval(xx,596,75*(1-dive),12*(1-dive),'#30162767')
+   let xx=x-cam+390*dive,yy=floorY-896*dive+1316*dive*dive
+   oval(xx,floorY+4,(103-28*pull)*(1-dive),12*(1-dive),'#2c112758')
    for(let i=0;i<5;i++){
     let u=(t*3.49+i/5)%1
-    if(t>.41&&t<3.81)puff(xx-54-u*107,585-25*u,.48*(1-u),-.1*u,flour,-1)
+    if(t>.2&&t<3.81)puff(xx-54-u*107,floorY-7-25*u,.48*(1-u),-.1*u,flour,-1)
    }
-   at(xx,yy,()=>hero({phase:t*18,run:t>.41?1:0,mood:t<.45?'wow':'focus',roll:roll>0&&roll<1?roll:0,air}),.91,.91,t<.41?-.15:.055+.24*dive)
+   const pivot=sin(PI*turn),size=mix(1.52,.91,pull),face=turn<.5?-1:1
+   const stride=ramp(t,.15,.46)
+   if(pivot>0)alpha(pivot,()=>{
+    for(let i=0;i<3;i++)squig(xx+152,yy-114+i*21,xx+251,yy-192+i*14,xx+106,yy-208+i*18,PAPER,5-i)
+   })
+   at(xx,yy,()=>hero({
+    phase:t<.18?time*3:t*18,run:stride,mood:t<.27?'terrified':'focus',
+    empty:true,aim:t<.31,shrug:.85*(1-turn),toss:t<.31?{x:71,y:-91+24*turn,a:.43}:null,
+    roll:roll>0&&roll<1?roll:0,air
+   }),face*size*(1-.18*pivot),size*(1-.08*pivot),.1-.045*turn+.24*dive)
    portcullis(gate-cam,t)
    if(t>2.98&&t<3.49)for(let i=0;i<7;i++){
     let u=(t-2.98)/.51
@@ -8743,7 +9909,8 @@ function palaceEscape(t){
     drawSet()
     for(let m of mobs)if(m.x<1340)at(m.x,m.y,()=>actor(m.t),m.dir*m.s,m.s)
     const h=clamp((t-4.82)/.70)
-    at(140,595-820*(1-h*h),()=>hero({phase:t*10,air:h<1,mood:h<1?'wow':'focus'}),.605)
+    at(140,595,streetSword,.605)
+    at(140,595-820*(1-h*h),()=>hero({phase:t*10,empty:true,air:h<1,mood:h<1?'wow':'focus'}),.605)
     if(t>5.52)for(let j of [-1,1])puff(140+j*66,581,.63*sin(PI*(t-5.52)/.34),0,flour,j)
     alpha(1-ramp(t,4.83,5.04),()=>box(0,0,W,H,INK))
    }
@@ -8752,17 +9919,827 @@ function palaceEscape(t){
 }
 function escapeStep(dt){
  const t=screenTime,passed=v=>t-dt<v&&t>=v
- if(passed(.42))thud(.23,.19,2500)
+ if(passed(.16))thud(.23,.19,2500)
  if(passed(1.98))tone(1370,.24,'triangle',.078,210)
  if(passed(2.32))thud(.29,.16,1800)
  if(passed(2.98)||passed(5.52)){thud(.28,.47,650);tone(105,.23,'triangle',.28,28)}
  if(passed(3.82))tone(310,.31,'triangle',.09,620)
- if(t>=escapeLength)play()
+ if(t>=escapeLength)beginSword()
 }
 
 
-function openLetter(){
- at(924,278+5*sin(time*3),()=>{
+// 王城长廊。落地镜头和捡剑镜头共用地上的剑与角色锚点。
+function streetSword(k=0){
+ const x=93,y=-25
+ oval(x+51,-3,83,5,'#42253469')
+ blade(x+15,y+.85,.056,.87)
+ if(k>0){
+  riteGlow(x+97,y,48,'#ffc352',k*.76)
+  edgeSpark(x+97,y-3,1.42*k,.2)
+ }
+}
+function beginSword(){keys={};say(firstSword,play)}
+function swordStage(tag){
+ const ready=tag==='ready',t=tag==='pickup'?screenTime:sceneBeats.pickup
+ const zoom=ramp(t,0,.83)*(ready?1-ramp(screenTime,0,.69):1)
+ const focus=mix(140,505,zoom),base=mix(floorY,444,zoom)
+ const reach=ramp(t,.79,1.35),lift=ramp(t,1.39,1.94),settle=ramp(t,2,2.51)
+ const low=reach-lift,gripped=t>=1.35
+ const phase=time*3*settle,h=mix(.056,-1.26,lift)+(.3+.07*sin(phase))*settle
+ at(focus,base,()=>{
+  at(-140,-floorY,()=>{
+   drawSet(true)
+   for(let m of mobs)if(m.x<1340)at(m.x,m.y,()=>actor(m.t),m.dir*m.s,m.s)
+  })
+  at(0,0,()=>{
+   oval(6,1,76,10,'#28162962')
+   if(!gripped)streetSword(sin(PI*ramp(t,.22,.87)))
+   // 手套落到护手后才开始旋转剑身，脚底固定在地面。
+   const x=45+48*reach-26*lift-22*settle,y=-77+52*reach-76*lift+(24+3*sin(phase))*settle
+   hero({phase,empty:!gripped,aim:!gripped&&reach>.1,crouch:low,
+    mood:t<.35?'focus':!gripped?'puzzled':lift<.78?'focus':settle<.9?'proud':'smile',
+    stagger:.24*low,toss:{x,y:y-32*low,a:1.9},gripAngle:h})
+   const gleam=sin(PI*ramp(t,1.76,2.35))
+   if(gleam>0)edgeSpark(x+117*cos(h),y+117*sin(h),1.57*gleam,.42)
+  },.605)
+ },1+1.79*zoom)
+}
+function interludeStep(dt){
+ const tag=speech[dialogAt][2],duration=sceneBeats[tag]
+ if(!duration)return
+ const t=screenTime,cross=v=>t-dt<v&&t>=v
+ const gift=eventReward()
+ if(gift&&tag===gift.take)intakeSound(gift,cross)
+ else if(gift)payoutSound(gift,cross)
+ else if(tag==='pickup'){
+  if(cross(.46))tone(1460,.21,'triangle',.06,1760)
+  if(cross(1.35))thud(.09,.16,1640)
+  if(cross(1.52))tone(360,.26,'triangle',.12,940)
+  if(cross(1.94))tone(1530,.46,'sine',.095,1870)
+ }else if(tag==='arrivalLia'||tag==='soar'){
+  const beats=tag==='arrivalLia'?[.36,1.14]:[.39,1.38,2.06,2.76,3.46,4.16,4.86]
+  for(const beat of beats)if(cross(beat))thud(.32,.11,965)
+  if(tag==='soar'&&cross(1.05))thud(.082,.18,2750)
+  if(tag==='soar'&&cross(1.5))tone(242,.53,'triangle',.085,863)
+ }else if(tag==='gift'){
+  if(cross(.48))thud(.31,.16,2000)
+  for(const [mark,note] of [[.55,392],[.99,523],[1.34,659],[1.79,784],[2.16,1046]])if(cross(mark))tone(note,.52,'sine',.116)
+  if(cross(2.16)){thud(.36,.23,924);ding(true)}
+ }else if(tag==='touchdown'){
+  if(cross(1.13)||cross(1.43)){thud(.107,.23,1580);tone(230,.105,'triangle',.14,132)}
+ }else if(tag==='passEye'){
+  if(cross(.62)){thud(.19,.17,2830);tone(270,.44,'triangle',.117,698)}
+  if(cross(2.02))tone(784,.39,'sine',.105)
+  if(cross(2.94)){tone(1175,.61,'sine',.1);ding(true)}
+ }else if(tag==='sendSet'){
+  if(cross(.16))tone(262,.64,'triangle',.107,626)
+  if(cross(.88)||cross(1.14)||cross(1.44))thud(.34,.138,1350)
+  if(cross(2.22))tone(392,.89,'sine',.083,990)
+  if(cross(3.32)){thud(.24,.23,1260);ding(true)}
+ }else if(tag==='signSet'){
+  if(cross(.42)||cross(.65))thud(.13,.057,3400)
+  if(cross(.97)){thud(.13,.34,840);tone(164,.22,'triangle',.16,50)}
+ }else if(tag==='reign'){
+  if(cross(.51)){thud(.28,.23,2380);tone(221,.51,'triangle',.113,67)}
+  if(cross(1.35)||cross(2.18)){thud(.25,.23,670);tone(102,.27,'triangle',.17,45)}
+  if(cross(2.53)){thud(.93,.27,1220);tone(71,.96,'triangle',.18,138)}
+  if(cross(3.82)){thud(.5,.32,777);tone(121,.35,'triangle',.24,35)}
+ }
+ if(t>=duration)advance()
+}
+
+// 阿月一直在左、莉娅在右。飞行和赠翼共用同一对肩部锚点。
+const moonMark=337,liaMark=916,moonSize=1.51,liaSize=1.38,stageY=464
+const landingLine=secondAfter.findIndex(line=>line[2]==='touchdown')
+function liaFlying(){
+ if(speech===secondAfter)return dialogAt<landingLine
+ return chapter<2
+}
+function pairScene(){
+ if(speech===secondAfter||speech===firstAfter)return true
+ const [who,,tag]=speech[dialogAt]
+ return who===2||who===0&&tag!=='letter'&&dialogPartner()===11
+}
+function wingDeck(floor){
+ if(floor>H+45)return
+ at(0,floor,()=>{
+  box(-6,-17,W+12,296,grad(0,-17,0,206,'#dfa461','#9a5d40','#563333'),INK,5)
+  line(0,-11,W,-11,'#ffe3a0',6)
+  for(let j=-2;j<15;j++){
+   let x=j*109+19
+   line(x,-14,x+(x-640)*.69,268,'#663c31',3)
+   line(x+5,-12,x+5+(x-640)*.69,268,'#ffc568',2)
+   oval(x+22,4,4,2.6,'#764238')
+   squig(x+43,24,x+55+(x-640)*.11,62,x+41+(x-640)*.24,104,'#874a376e',3)
+  }
+  if(chapter===1){
+   for(const [x,s]of [[42,1.7],[100,1.05],[701,.67],[728,.9],[1096,.59],[1222,1.4]])bloom(x,-12,s,JADE,x%3===0?GOLD:MILK)
+  }
+ })
+}
+function duetShadow(x,y,w,altitude){
+ const f=1-clamp(altitude/264)
+ if(f>0)alpha(f,()=>oval(x,y+2,w*(.67+.33*f),11*f,'#4519247d'))
+}
+function featherShine(x,y,r,power){
+ if(power<=0)return
+ if(reduced)power*=.38
+ riteGlow(x,y,r*1.38,'#ffad35',.72*power)
+ for(let i=0;i<10;i++){
+  let a=i*TAU/10+.41*time,d=r*(.6+.4*sin(5*time+i*3))
+  edgeSpark(x+cos(a)*d,y+sin(a)*d,power*(.58+.4*sin(i*5+time*6)),a*.31)
+ }
+}
+function meetLia(tag,air){
+ const t=screenTime
+ const arrival=tag==='arrivalLia'
+ const alert=tag==='warning'||tag==='panicReturn'||tag==='missing'
+ const enter=arrival?ramp(t,.21,1.58):1
+ const y=air?391+7*sin(time*4):stageY
+ const speakLia=speech[dialogAt][0]===2
+ const showGift=speech===secondAfter&&!air
+ const warm=showGift||speech===after[4]||speech===roadTalk[1][0]||tag==='soarNext'
+ const upset=alert||arrival||speech===before[1]||speech===secondAfter&&air
+ let heroMood=speakLia&&!warm?'puzzled':'smile'
+ if(upset)heroMood=speakLia?'wow':'puzzled'
+ if(tag==='panicReturn')heroMood='terrified'
+ wingDeck(stageY)
+ duetShadow(moonMark,stageY,105,0)
+ if(showGift)giftWings(moonMark-4*moonSize,stageY-93*moonSize,1,0)
+ at(moonMark,stageY,()=>hero({phase:time*3,mood:heroMood,
+  aim:true,toss:{x:70,y:-82-8*sin(time*3),a:.7},shrug:alert?.7:0,stowed:true,
+  stagger:speakLia&&air?-.10:.03*sin(time*4)}),moonSize)
+ const x=liaMark+578*(1-enter)-28*sin(PI*enter)
+ const foot=y-239*(1-enter)+58*sin(PI*enter)
+ duetShadow(x,stageY,92,stageY-foot)
+ at(x,foot,()=>lia(air,{smile:warm||tag==='hello',tilt:air?.08:0}),-liaSize,liaSize,-.37*sin(PI*enter))
+ if(alert||speech[dialogAt][0]===5)parcel(604,243+8*sin(time*4),1.16,-.06)
+ if(tag==='binding')featherShine(liaMark+128,foot-215,58,.86)
+}
+// 飞越城墙。手套对接后，以握点反推两人的位置，振翅时阿月随之摆动。
+function skyRide(t){
+ const reach=ramp(t,.04,1.05),lift=ramp(t,1.28,2.28),climb=ramp(t,1.44,2.84)
+ const depart=ramp(t,3.87,5.15),beat=(t-1.34)*TAU/.70
+ const z=1-.24*reach-.19*climb-.14*depart
+ const ground=stageY+99*reach+326*climb
+ const dx=moonMark+262*ramp(t,1.09,3.56)+903*depart
+ const dy=ground-402*climb-44*lift+lift*(18*sin(beat-.6)-132*depart)
+ const size=moonSize*z,ls=liaSize*z
+ const swing=lift*(.24+.14*sin(beat-.85)+.32*depart),a=-swing
+ const handX=mix(70,90,reach),handY=mix(-82-8*sin(time*3),-172,reach)
+ const holdX=dx+(handX*cos(a)-handY*sin(a))*size
+ const holdY=dy+(handX*sin(a)+handY*cos(a))*size
+ const gripX=88,gripY=-50
+ const fx=mix(liaMark,holdX+gripX*ls,reach)
+ const fy=mix(391+7*sin(time*4),holdY-gripY*ls,reach)-49*sin(PI*reach)
+ if(climb>0){
+  alpha(climb,()=>box(0,0,W,H,grad(0,0,0,720,'#4c89a4','#a3cbbc','#ffe9b6')))
+  alpha(climb,()=>{
+   circ(968,153,103,'#fff2bd41');circ(968,153,79,'#fff2c8')
+   for(let i=0;i<10;i++){
+    const x=1680-((i*463+230*t)%2110)
+    cloud(x,150+66*(i%6)+38*sin(i*5+t),.91+i%3*.32,'#ffedc8','#edbf85')
+   }
+   for(let i=0;i<6;i++)cloud(1700-((i*509+545*t)%2120),629+55*sin(i*5+t),2.16,'#fff5d4','#eccea7')
+  })
+ }
+ wingDeck(ground)
+ duetShadow(dx,ground,105*z,ground-dy)
+ duetShadow(fx,ground,86*z,ground-fy)
+ if(t>1.27&&t<1.97){
+  let u=(t-1.27)/.7
+  for(let j of [-1,1])puff(dx+j*(47+131*u),ground-12-u*45,.94*sin(PI*sqrt(u)),0,flour,j)
+ }
+ at(fx,fy,()=>lia(true,{carry:reach,smile:true,tilt:.09,wingTime:time+max(0,t-1.04)*(TAU/.70/4.3-1)}),-ls,ls)
+ at(dx,dy,()=>hero({phase:time*3,stowed:true,air:lift>.04,mood:t<2.3?'wow':'smile',
+  aim:reach<1,toss:{x:handX,y:handY,a:.42},gripAngle:-1.08,hang:reach}),size,size,a)
+ if(t>1.03&&t<1.37)edgeSpark(holdX-20,holdY-20,1.03*sin(PI*(t-1.03)/.34))
+ // 近景云从镜头下沿掠过，再穿过最后一片云，接入云上牧场。
+ if(t>2.1){
+  for(let i=0;i<3;i++){
+   const x=1910-((t-2.1)*913+i*723)%2300
+   cloud(x,676+53*sin(i*5+t),2.36,'#fff0c1','#edc992')
+  }
+  const cover=ramp(t,4.4,5.15)
+  if(cover>0)for(let i=0;i<4;i++)cloud(i*390+295*(1-cover),979+64*sin(i*6)-829*cover,3.56,'#fff2d1','#f2cea3')
+  if(cover>.29)alpha(ramp(cover,.29,1),()=>box(0,0,W,H,'#fff2d1'))
+ }
+}
+
+// 从莉娅肩上分离，到阿月背后展开，全程只绘制这一对翼。
+function giftWings(x,y,u,bloom){
+ const k=sin(PI*u),s=mix(.90*liaSize,1.52,u)-.57*k+.29*bloom
+ at(x,y,()=>royalWings(0,0,s,time),-1,1)
+ if(k>.001){
+  at(x,y,()=>{
+   path('M-18 0L-15 56L0 39L15 56L18 0Z',RED,INK,4)
+   circ(0,0,31,RED,INK,4);circ(0,0,23,'#a42a31',GOLD,3)
+   star(0,-1,19,PAPER,5,-PI/2,'#742832',1.8,.52)
+  },k,k,k*.18)
+ }
+}
+function giftStage(tag){
+ const land=tag==='touchdown',t=screenTime
+ const up=land?1-ramp(t,1.54,2.27):ramp(t,.04,.5),base=stageY+62*up
+ const u=land?1:ramp(t,.49,2.16),release=land?1:ramp(t,.5,1.09)
+ const attach=land?0:sin(PI*ramp(t,2.05,2.85))
+ const drop=land?ramp(t,.16,1.13):0,heel=land?ramp(t,1.13,1.43):0
+ const dip=land?sin(PI*ramp(t,1.13,1.57)):0
+ const wingH=391+7*sin(time*4),y=mix(wingH,stageY,drop)+62*up
+ const x0=liaMark+4*liaSize,y0=wingH+62*up+(-105+3*sin(time*4))*liaSize
+ const x1=moonMark-4*moonSize,y1=base-93*moonSize
+ const curve=v=>mix(y0,y1,v)-87*sin(PI*v)
+ const x=mix(x0,x1,u),wy=curve(u)
+ wingDeck(base)
+ duetShadow(moonMark,base,105,0)
+ duetShadow(liaMark,base,92,base-y)
+ if(!land){
+  const k=ramp(t,.03,.57)*(1-ramp(t,2.32,2.99))
+  alpha(.37*k,()=>box(0,0,W,H,'#4b2133'))
+  riteGlow(x,wy,251,'#ffbc4a',k*.88)
+  for(let i=0;i<28;i++){
+   const v=u-i*.011
+   if(v<0||v>=1)continue
+   const xx=mix(x0,x1,v),yy=curve(v),a=.33*i+6*time
+   for(let j of [-1,1])edgeSpark(xx,yy+j*sin(a)*(18+i*.98),k*(1-i/29)*(.88+.22*cos(a)),i)
+  }
+ }
+ giftWings(x,wy,u,attach)
+ const take=land?0:ramp(t,.12,.76)*(1-ramp(t,2.25,3.05))
+ at(moonMark,base,()=>hero({phase:time*3,mood:land?'smile':t<1.94?'wow':t<2.63?'trance':'smile',
+  stowed:true,aim:true,toss:{x:70+19*take,y:-82-8*sin(time*3)-38*take,a:.7+.28*take},
+  shrug:take,stagger:-.11*attach}),moonSize)
+ at(liaMark,y,()=>lia(drop<1,{noWings:true,settle:drop,smile:heel>.26,joy:dip>.4,
+  tilt:.14*drop*(1-heel),toe:drop-heel}),-liaSize*(1+.04*dip),liaSize*(1-.09*dip))
+ if(!land){
+  const flare=sin(PI*ramp(t,.09,.91))
+  featherShine(x0,y0,154,flare)
+  featherShine(x1,y1,181,attach)
+  if(attach>.01)edgeSpark(moonMark+8,y1,2.9*attach,attach*.27)
+ }else{
+  for(let j of [-1,1]){
+   const k=ramp(t,j>0?1.13:1.43,j>0?1.58:1.88)
+   if(k>0&&k<1)puff(liaMark+j*(34+k*67),base-7-19*k,.6*sin(PI*k),-.24*k,flour,j,1)
+  }
+ }
+ if(release>0&&drop<1)featherShine(liaMark,y-17,83,release*(1-drop))
+}
+function wingStage(tag){
+ if(tag==='soar')skyRide(screenTime)
+ else if(tag==='gift'||tag==='touchdown')giftStage(tag)
+ else meetLia(tag,liaFlying())
+ if(speech===roadTalk[1][0]&&dialogAt===0&&screenTime<.54){
+  alpha(1-ramp(screenTime,0,.54),()=>box(0,0,W,H,'#fff2d1'))
+ }
+}
+
+// 月光圣堂。蒙眼布解开后系在颈下，周平在后续剧情里也保留此造型。
+function redBlindfold(u){
+ const flutter=sin(time*5)*4,slip=sin(PI*u)
+ at(-36,-151+45*u,()=>{
+  path('M3 -11Q-15 -9 -60 '+(-24+flutter)+'L-32 2L-65 '+(15+flutter)+'Q-33 6 0 8Z',RED,INK,4)
+  path('M0 0Q-23 -5 -40 -12',null,'#fb8150',2.5)
+ },1+.27*slip,1,-.37*u+.4*slip)
+ at(-38,-151+47*u,()=>{
+  path('M-4 -13L81 -13L86 9Q46 16 -2 14Z',RED,INK,4)
+  path('M2 5Q47 11 78 2',null,'#ffb353',2.5)
+ },1-.14*u,1-.49*u,-.16+.24*u)
+}
+const glanceLine=sanctuaryAfter.findIndex(line=>line[2]==='passEye')
+function moonGaze(x,y,s,turn=0){
+ if(s<.004)return
+ riteGlow(x,y,53*s,'#ff9368',.57)
+ at(x,y,gorgonEye,s,s,turn)
+}
+function traceGlints(pathAt,u,scale=1){
+ for(let j=1;j<23;j++){
+  const v=u-j*.012
+  if(v<=0||v>=1)continue
+  const [x,y]=pathAt(v),w=sin(v*PI)*(1-j/23)
+  for(let side of [-1,1])edgeSpark(x,y+sin(v*16+time*6)*side*(6+j)*scale,w*(.5+.61*scale),v*PI)
+ }
+}
+function sanctuaryStage(tag){
+ const pass=tag==='passEye',done=speech===sanctuaryAfter&&dialogAt>glanceLine
+ const t=pass?screenTime:done?sceneBeats.passEye:0
+ const prepare=ramp(t,.02,.54),free=ramp(t,.66,1.45),blink=ramp(t,2.44,3.19)
+ const reach=prepare-ramp(t,2.79,3.67),hold=prepare-ramp(t,1.99,3)
+ const jump=ramp(t,.58,2.03),absorb=ramp(t,2.25,3.04)
+ const glint=sin(PI*ramp(t,2.86,3.66))
+ const height=pass?57*(ramp(t,.02,.48)-ramp(t,3.24,3.81)):0
+ const y=stageY+height,zx=931,zs=1.58,step=time*2.65
+ const mx=moonMark,ms=moonSize,headX=mx+ms*15,headY=y-ms*202
+ const open=pass&&t>1.83&&t<3.12
+ const talking=speech[dialogAt][0]===3
+ // 交接点与右手、眼罩使用同一组局部坐标。
+ const handX=67+21*reach,handY=-80-17*reach
+ const fromX=zx-13*zs,fromY=y+(-149+3*sin(step))*zs
+ const palmX=mx+handX*ms,palmY=y+handY*ms-82
+ const pathAt=v=>[mix(fromX,palmX,v),mix(fromY,palmY,v)-96*sin(PI*v)]
+ const [x0,y0]=pathAt(jump)
+ const x=mix(x0,headX,absorb),ey=mix(y0,headY,absorb)-46*sin(absorb*PI)
+ const magic=prepare-ramp(t,3.04,3.78)
+ wingDeck(y)
+ if(magic>0)alpha(.46*magic,()=>box(0,0,W,H,'#351938'))
+ duetShadow(zx,y,91,0);duetShadow(mx,y,105,0)
+ if(pass){
+  riteGlow(zx,fromY,202,'#e67361',.69*(prepare-free))
+  riteGlow(headX,headY,207,'#ffbf6b',.85*glint)
+ }
+ at(zx,y,()=>person(7,0,0,step,0,{unbound:free,eyesOpen:blink,
+  peace:speech===sanctuaryAfter,offer:hold,x:49+39*hold,y:-78-42*hold,angle:-.71}),-zs,zs)
+ at(mx,y,()=>hero({phase:time*3,stowed:true,aim:true,toss:{x:handX,y:handY,a:.65+.6*reach},
+  mood:open?'trance':glint>.42?'proud':done?'smile':pass?'wow':talking?'puzzled':'focus',
+  stagger:open?-.105*absorb:0}),ms)
+ if(pass){
+  traceGlints(pathAt,jump)
+  if(free>0&&blink<1)for(let i=0;i<13;i++){
+   const u=clamp((t-.61-i*.044)/1.13)
+   if(u>0&&u<1)stoneFlake(fromX-19-(48+i%4*28)*u,fromY+191*u*u-(43+i%5*31)*u,1.25*sin(PI*u),i+u*5,i%2?'#938581':'#cdb599')
+  }
+  featherShine(palmX,palmY,79,sin(PI*ramp(t,1.76,2.61)))
+  featherShine(headX,headY,98,glint)
+ }
+ const size=prepare*(.88+1.55*sin(PI*jump)+1.05*jump-1.28*absorb)
+ const shut=tag==='sight'?ramp(screenTime,.34,1.08):0
+ if(pass||tag==='sight')moonGaze(x,ey,size*(1-shut),-.23*sin(TAU*jump))
+ if(tag==='insight')parcel(616,215+9*sin(time*4),1.27,-.07)
+}
+
+// 崩坏王座。包裹落到国王手里后再签收，心、眼、翼各自回到原主身上。
+const returnLine=throneBefore.findIndex(line=>line[2]==='sendSet')
+const throneX=932,throneSize=1.4
+function royalPackage(x,y,size,seal,angle=0){
+ if(size<.01)return
+ at(x,y,()=>{
+  parcel(0,0,1.92,0,false)
+  if(seal>0){
+   at(3,10,()=>{
+    path('M-17 14L-21 48L-5 40L5 53L15 14Z',RED,INK,3)
+    circ(0,0,29,'#a72c30',INK,3.2)
+    circ(0,-2,25,RED,GOLD,2)
+    text('收',0,-1,30,MILK,900)
+   },seal,seal,-.14)
+  }
+ },size,size,angle)
+}
+// 魔王之心、眼、翼先在阿月身上显形。三条弧线汇到国王伸出的手，再封装签收。
+function sendRelics(t,y,gripX,gripY,behind){
+ const show=ramp(t,.08,.77),loose=ramp(t,1.02,1.81),seal=ramp(t,3.11,3.54)
+ const heart=ramp(t,1.12,3.19),eye=ramp(t,1.41,3.34),wing=ramp(t,.91,3.15)
+ const chestY=y-86*moonSize,eyeY=y-202*moonSize
+ const pathHeart=v=>[mix(moonMark,gripX,v),mix(chestY,gripY,v)-69*sin(PI*v)]
+ const pathEye=v=>[mix(moonMark+21,gripX,v),mix(eyeY,gripY,v)-125*sin(PI*v)]
+ const pathWing=v=>[mix(moonMark-5,gripX,v),mix(chestY-10,gripY,v)+99*sin(PI*v)]
+ if(behind){
+  riteGlow(moonMark,chestY,212,'#ff8750',show*(1-loose)*.89)
+  const [x,wy]=pathWing(wing)
+  const span=show*(1.61-.94*loose)*(1-ramp(t,2.77,3.15))
+  if(span>.01){
+   traceGlints(pathWing,wing)
+   at(x,wy,()=>royalWings(0,0,span,time+.73*t),-1,1,-.16*sin(PI*wing))
+  }
+  return
+ }
+ const [hx,hy]=pathHeart(heart),[ex,ey]=pathEye(eye)
+ const flare=sin(PI*ramp(t,2.91,3.89))
+ traceGlints(pathHeart,heart);traceGlints(pathEye,eye,.7)
+ const heartSize=show*(.44+.23*loose)*(1-ramp(t,2.89,3.19))
+ const eyeSize=show*(.89+1.06*loose)*(1-ramp(t,3.05,3.34))
+ if(heartSize>.01){
+  riteGlow(hx,hy,146*heartSize,'#ffae3e',.78)
+  royalHeart(hx,hy,heartSize,-.14*sin(PI*heart))
+ }
+ moonGaze(ex,ey,eyeSize,.13*sin(TAU*eye))
+ featherShine(gripX,gripY,118,flare)
+ royalPackage(gripX,gripY,seal*(1+.15*flare),0,-.19*flare)
+}
+function furiousKing(t,y,clutch){
+ const shout=.54+.44*sin(t*20),shake=reduced?0:sin(48*t)*(1-ramp(t,.35,1.42))
+ const rise=ramp(t,.08,.51)
+ riteGlow(throneX,y-209,199,'#ff5c28',rise*.58)
+ at(throneX+4*shake,y,()=>king(false,rise*(1+.08*sin(14*t)),{
+  order:true,point:false,shout,receive:clutch
+ }),-throneSize,throneSize)
+ const emphasis=sin(PI*ramp(t,.08,.9))
+ if(emphasis>0)for(let j=0;j<3;j++)at(throneX+89+j*24,y-238+j*28,()=>{
+  path('M0 0L-6 -41L9 -41Z',j%2?GOLD:MILK,INK,3)
+ },emphasis,emphasis,.49+j*.34)
+}
+function signDelivery(t,x,y,base){
+ const mark=ramp(t,.83,.98),hit=sin(PI*ramp(t,.95,1.19))
+ royalPackage(x,y+3*hit,1,mark*(1+.24*hit))
+ const reach=ramp(t,0,.38)-ramp(t,1.04,1.56)
+ const u=ramp(t,.38,.83),tilt=-.17+sin(9*u)*.15
+ const nibX=x-21+48*u,nibY=y+12+7*sin(u*TAU)
+ const handX=mix(throneX+53*throneSize,nibX-13*cos(tilt)+26*sin(tilt),reach)
+ const handY=mix(base-72*throneSize,nibY-13*sin(tilt)-26*cos(tilt),reach)
+ squig(throneX+28*throneSize,base-107*throneSize,throneX+72-54*reach,base-97+20*reach,handX,handY,INK,17)
+ if(u>0&&mark<1){
+  c.save();c.beginPath();c.rect(x-28,y-10,7+48*u,40);c.clip()
+  path('M'+(x-21)+' '+(y+12)+'q12 18 23 0t25 0',null,INK,4)
+  c.restore()
+ }
+ if(reach>0){
+  at(handX,handY,()=>at(13,26,()=>{
+   path('M0 0Q-8 -27 -60 -43Q-80 -60 -77 -113Q-42 -104 -36 -77L-45 -67L-30 -70Q-14 -60 -15 -30Z',GOLD,INK,4)
+   path('M0 0Q-12 -37 -64 -91',null,MILK,4)
+   path('M-7 -3L-14 -19L-6 -22L4 6Z',INK,INK,2)
+  }),reach,reach,tilt)
+ }
+ glove(handX,handY,1.43,-.3+reach*.73)
+ const shine=sin(PI*ramp(t,.79,1.47))
+ if(shine>0)featherShine(x,y,111,shine)
+}
+// 以胸口为起点逐渐露出魔王，王冠被长出的双角顶起。
+function crownedBeast(t,x,y,s,clutch,k){
+ const wave=ramp(t,1.14,2.63),horn=ramp(t,2.05,3.09),open=ramp(t,2.08,2.44)
+ const grow=sin(PI*ramp(t,1.96,3.33)),roar=sin(PI*ramp(t,2.69,3.78))
+ const lift=sin(PI*ramp(t,1.93,3.37))*24
+ at(x,y,()=>{
+  if(wave<1)king(false,k+1-ramp(t,0,.36),{receive:clutch,bare:true,order:t<.35,point:false,alarm:ramp(t,.32,1.1)-ramp(t,1.33,1.75)})
+  if(wave>0){
+   c.save()
+   if(wave<1){
+    c.beginPath();c.arc(0,-81,wave*168,0,TAU);c.clip()
+   }
+   king(true,.12+.92*roar,{bare:true,hideWings:true,horn,open})
+   c.restore()
+  }
+  crown(-3+5*grow,-187-lift,1)
+  if(wave>0&&wave<1){
+   for(let j=0;j<21;j++){
+    const a=j*TAU/21+9*wave,r=wave*168
+    edgeSpark(cos(a)*r,-81+sin(a)*r,.75*sin(PI*wave),a)
+   }
+  }
+ },-s,s)
+}
+function demonBirth(t,y,gripX,gripY){
+ const pop=ramp(t,.34,.73),heart=ramp(t,.63,1.35),eyeFlight=ramp(t,1.11,2.19)
+ const spread=ramp(t,1.69,2.86),land=ramp(t,3.4,3.83),roar=sin(PI*ramp(t,2.62,3.81))
+ const lift=ramp(t,1.26,2.69)-land,slam=sin(PI*ramp(t,3.82,4.16))
+ const scale=throneSize+.085*spread+.045*roar-.09*slam
+ const kingY=y-43*lift,shoulder=kingY-100*scale
+ const beat=sin(PI*ramp(t,1.15,1.83)),dark=ramp(t,.28,1.77)-ramp(t,3.77,4.6)
+ const flash=sin(PI*ramp(t,2.32,3.46))
+ alpha(.55*dark,()=>box(0,0,W,H,'#271126'))
+ riteGlow(throneX,shoulder,455,'#ff5128',dark*.82)
+ if(flash>0&&!reduced)alpha(flash,()=>rays(throneX,shoulder,'#ffba5026',640))
+ duetShadow(throneX,y,127,43*lift)
+ // 魔王之翼从包装纸后掀起，接到双肩再完全展开。
+ const w=ramp(t,.82,2.24)
+ if(w>0){
+  const wx=mix(gripX,throneX+6*scale,w),wy=mix(gripY,shoulder,w)-62*sin(PI*w)
+  at(wx,wy,()=>royalWings(0,0,(.59*w+spread*.98+.37*roar),time),-1,1)
+ }
+ if(dark>0)for(let j=0;j<28;j++){
+  let k=(t*.71+j*.37)%1,side=j%2?1:-1
+  edgeSpark(throneX+side*(62+j*8+21*sin(6*k+j)),y-427*k,dark*sin(PI*k)*.69,k)
+ }
+ crownedBeast(t,throneX,kingY,scale,1-heart,0)
+ if(pop<1)royalPackage(gripX,gripY,1-pop,1,.073*sin(46*t)*ramp(t,0,.32))
+ if(pop>0&&heart<1){
+  royalHeart(mix(gripX,throneX,heart),mix(gripY,kingY-81*scale,heart)-61*sin(PI*heart),.74*(pop-heart))
+ }
+ const targetX=throneX-12*scale,targetY=kingY-177*scale
+ if(pop>0&&eyeFlight<1){
+  const eyePath=v=>[mix(gripX-51*pop,targetX,v),mix(gripY-104*pop,targetY,v)-63*sin(PI*v)]
+  traceGlints(eyePath,eyeFlight,.71)
+  moonGaze(...eyePath(eyeFlight),1.54*pop*(1-eyeFlight*.63),-.2*(1-eyeFlight))
+ }
+ if(pop>0&&t<1.52)for(let j=0;j<10;j++){
+  const q=clamp((t-.34-j*.013)/1.01),side=j%2?-1:1
+  at(gripX+side*(39+(j*19%134)*q),gripY-127*q+260*q*q+41*sin(j*2),()=>{
+   path('M-10 -19L9 -8L3 0L9 16L-8 12L-12 4L-6 -5Z',j%3?PAPER:RED,INK,2)
+  },1-q,1-q,j+7*q)
+ }
+ featherShine(throneX,kingY-81*scale,146,beat)
+ featherShine(targetX,targetY,71,sin(PI*ramp(t,2.08,2.63)))
+ if(t>3.82&&t<4.65){
+  const f=(t-3.82)/.83
+  for(let j=0;j<8;j++){
+   const side=j%2?1:-1
+   puff(throneX+side*(57+(163+j*18)*f),y-11-38*f*(j%4),sin(PI*sqrt(f))*(1.46-j*.115),side*f*.37,soot,side,j)
+  }
+ }
+}
+function throneStage(tag){
+ const sending=tag==='sendSet',changing=tag==='reign',complete=tag==='retained'
+ const t=screenTime,atHand=dialogAt>returnLine
+ const clutch=atHand?1:sending?ramp(t,2.04,3.02):0
+ const step=sending?ramp(t,0,.57)-ramp(t,3.59,sceneBeats.sendSet):changing?ramp(t,0,.51)-ramp(t,4.06,4.72):0
+ const y=stageY+step*72,gripX=throneX-104*throneSize,gripY=y-118*throneSize
+ const jolt=changing&&!reduced?sin(PI*ramp(t,3.8,4.13))*sin(t*93)*7:0
+ at(0,jolt,()=>{
+  wingDeck(y)
+  if(changing||complete)demonBirth(changing?t:sceneBeats.reign,y,gripX,gripY)
+  else{
+   duetShadow(throneX,y,101,0)
+   if(tag==='rage')furiousKing(t,y,clutch)
+   else at(throneX,y,()=>king(false,0,{receive:clutch,signing:tag==='signSet',command:speech[dialogAt][0]===1}),-throneSize,throneSize)
+  }
+  duetShadow(moonMark,y,105,0)
+  if(sending)sendRelics(t,y,gripX,gripY,true)
+  const cast=sending?ramp(t,.08,.63)-ramp(t,2.7,3.86):0
+  at(moonMark,y,()=>hero({phase:time*3,stowed:true,aim:true,stagger:changing?-.11:0,
+   mood:changing?'wow':cast>.77?'trance':tag==='return'?'smile':'focus',
+   toss:{x:73+12*cast,y:-81-28*cast,a:.63+.45*cast}}),moonSize)
+  if(sending)sendRelics(t,y,gripX,gripY,false)
+  else if(tag==='signSet')signDelivery(t,gripX,gripY,y)
+  else if(tag==='rage')royalPackage(gripX,gripY,1,1)
+  else if(tag==='claim'||complete)parcel(587,254+6*sin(time*4),1.24,-.07)
+  else if(speech[dialogAt][0]===6)at(600,y,()=>person(3,0,0,time*3,0,{peace:true,offer:0}),-1.23,1.23)
+ })
+}
+
+// 调查事件按同一条时间线播放和结算，跳过未播放的奖励也只发放一次。
+const eventRewards={
+ box:{take:'chestPull',beat:'chestGold',gold:15,count:8},
+ tax:{take:'taxPay',beat:'taxGold',gold:10,count:6},
+ note:{beat:'mailGift',gold:20,count:10}
+}
+function eventReward(){return eventRewards[speech[0][2]]}
+function collectEventReward(skip){
+ const gift=eventReward()
+ if(!gift)return
+ const due=skip?speech.slice(dialogAt).some(line=>line[2]===gift.beat):speech[dialogAt][2]===gift.beat
+ if(!due)return
+ game.coins+=gift.gold
+ if(gift===eventRewards.note){game.post++;P.life=maxHP()}
+ else if(gift===eventRewards.box)P.life=min(maxHP(),P.life+20)
+}
+function hungryChest(mouth,effort=0,greed=0,laugh=0){
+ const brass='#f3ad38',wood='#a7462b'
+ // 上颚向后掀开，金币从齿缝中弹出。
+ for(const side of [-1,1])at(64*side,-1,()=>shoe(0,0,0,.8,'#89342d'),side,1)
+ const gap=mouth*77
+ path('M-83 -64L-79 '+(-67-gap)+'Q-8 '+(-132-gap)+' 83 '+(-74-gap)+'L84 -57Z','#411933',INK,5)
+ if(mouth>.04){
+  if(greed>0){
+   // 咧开的嘴角和弯起的舌尖。吸到钱时牙齿内侧泛起金光。
+   at(0,-68,()=>{
+    path('M-83 -5Q-93 -15 -87 -36Q-62 2 9 -6Q68 -10 85 -47Q95 -16 80 -2Z','#4a1823',INK,4)
+    path('M-63 -4Q-33 -42 -5 -21Q15 -36 51 -6Q0 8 -63 -4Z','#ed5050',INK,3)
+    squig(-35,-17,-24,-23,-11,-17,'#ffa083',3)
+   },1,mouth)
+   riteGlow(-11,-70-gap*.53,56,'#ff9632',greed*.64*mouth)
+  }
+  else oval(-9,-72,56,12+mouth*9,'#a72d42',INK,3)
+  for(let j=-3;j<=3;j++)at(j*22,-63,()=>path('M-9 1Q-6 -5 0 -22L10 1Z',MILK,INK,3),1,mouth)
+ }
+ box(-91,-64,182,56,wood,INK,5,9)
+ for(let y of [-47,-31])line(-81,y,83,y,'#62212a',3)
+ box(-93,-72,186,15,brass,INK,4,5);box(-88,-23,176,14,brass,INK,4,4)
+ for(let side of [-1,1]){
+  box(side*72-9,-58,18,36,'#d37b2c',INK,3,3)
+  circ(side*72,-37,4,GOLD,INK,2)
+ }
+ at(0,-70-gap,()=>{
+  if(mouth>.04)for(let j=-3;j<=3;j++)at(j*23,2,()=>path('M-10 -3Q-7 11 0 24Q7 11 10 -3Z',MILK,INK,3),1,mouth)
+  path('M-88 0V-27Q-88 -69 -53 -70H59Q88 -69 88 -30V0Z',wood,INK,5)
+  path('M-82 -41Q-78 -65 -49 -64H58Q76 -64 81 -41Z','#d77335',null)
+  for(let side of [-1,1]){
+   box(side*69-9,-63,18,63,brass,INK,3.5,6)
+   circ(side*69,-33,4,MILK,INK,2)
+   at(side*31,-29,()=>{
+    if(greed>0){
+     // 两只眼睛盯着来钱的方向，左眉高挑，右眉向鼻梁压低。
+     const glint=sin(time*9+side)
+     oval(0,0,21,20,MILK,INK,3.6)
+     if(greed<1)oval(-6,1,7,13,INK)
+     at(-5,1,()=>{
+      circ(0,0,16,INK);circ(0,0,12.6,'#ce6e14');circ(-1,-1,11,GOLD)
+      text('G',-1,0,17,'#592427',950,'center','Georgia,serif',.6,'#592427')
+      star(-9,-8,5.7+2.2*glint,MILK,4,.15)
+     },greed,greed)
+     at(0,-18-laugh*5,()=>{
+      path('M-24 13Q-9 0 4 -6Q15 -11 24 -5Q16 -6 9 0Q-6 13 -24 13Z',INK,INK,2)
+     },side,1,side<0?-.22:.03)
+    }else{
+     if(effort>.57)tightEye(0,0,side,INK,1.13)
+     else{oval(0,0,17,20,MILK,INK,3.6);oval(-6,1,7,13,INK);circ(-8,-5,3,MILK)}
+     line(-19,-21-side*7,17,-21+side*7,INK,5)
+    }
+   })
+  }
+  box(-95,-9,190,13,brass,INK,4,5);line(-86,-5,84,-5,'#ffe494',2)
+  if(greed>.3&&mouth>.44)edgeSpark(65,14,.68+.26*sin(time*11),-.23)
+ },1,1,.094*mouth+.05*greed+.06*laugh)
+ at(0,-51,()=>{
+  path('M-17 -13H17V6Q14 17 0 21Q-14 16 -17 6Z',GOLD,INK,3)
+  circ(0,-2,6,INK);box(-3,-1,6,11,INK)
+ })
+}
+function tollPurse(pull){
+ at(0,0,()=>{
+  path('M-13 -30Q-33 -49 -22 -52L-6 -47L4 -56L19 -46Q38 -56 15 -29C54 11 42 40 9 41Q-46 47 -38 11Q-33 -11 -13 -30Z','#963034',INK,4)
+  path('M-9 -25C-52 19 -21 38 6 32Q-8 7 11 -23Z','#d9502f',null)
+  oval(0,-49,20,4+5*pull,'#491b23',INK,3)
+  box(-21,-33,43,11,GOLD,INK,3,5)
+  circ(0,6,23,GOLD,INK,3);text('税',0,6,27,'#822c24',900)
+ },1+.06*pull,1-.10*pull,-.17*pull)
+}
+function bonusHeart(x,y,s){
+ if(s<=0)return
+ at(x,y,()=>{
+  path('M0 29C-17 15 -43 -4 -26 -24Q-13 -35 0 -17Q14 -35 27 -23C42 -6 17 16 0 29Z','#b3293a',INK,4)
+  path('M0 22C-13 11 -36 -2 -23 -20Q-11 -30 0 -10Q12 -29 23 -20C36 -4 14 10 0 22Z','#f45043',null)
+  path('M-21 -10Q-21 -17 -15 -18',null,MILK,4)
+  line(-9,-1,9,-1,MILK,5);line(0,-10,0,8,MILK,5)
+ },s)
+}
+const goldStart=.42,goldSpan=.94,goldTravel=.81
+function refundArc(t,gift,sourceX,sourceY,heroX,heroY){
+ // 借用皇家金币的转面和齿纹。每一枚都从对方身上出发，在阿月胸前消失。
+ for(let i=0;i<gift.count;i++){
+  const f=i/(gift.count-1),u=(t-goldStart-f*goldSpan)/goldTravel
+  if(u<0||u>=1)continue
+  const spline=v=>{
+   const arc=4*v*(1-v),k=v*(.83+.17*v)
+   return [mix(sourceX,heroX,k)-20*sin(v*PI),mix(sourceY,heroY,ramp(v,0,.96))-arc*(117+42*sin(i*2.52)+24*f)*(1-ramp(v,.59,.95))]
+  }
+  const [x,y]=spline(u),r=(22+5*sin(3*i))*ramp(u,0,.09)*(1-ramp(u,.87,1))
+  if(r<.05)continue
+  if(!reduced)for(let j=1;j<=6;j++){
+   const last=spline(max(0,u-.018*j)),end=spline(max(0,u-.018*(j-1)))
+   line(...last,...end,j<3?'#ffec9aaf':'#ffb83562',14-2*j)
+  }
+  riteGlow(x,y,r*2.3,'#ffd549',.54)
+  royalPenny(x,y,r,i*1.42+9*u,-.33+u*.71)
+  if(u>.2&&u<.93)edgeSpark(x+22,y-17,.48+.35*sin(24*u+i),u)
+ }
+}
+// 钱币的离手、入口、音效共用同一组时间点。只有之后的退款镜头结算奖励。
+const snatched=Array.from({length:9},(_,i)=>({start:.52+.137*i,flight:.89-.015*i}))
+const taxCoins=Array.from({length:10},(_,i)=>({start:.48+.91*floor(i/5)+.088*(i%5),flight:.74+.016*(i%5)}))
+function intakeSound(gift,cross){
+ const tax=gift===eventRewards.tax
+ if(!tax&&cross(.3)){thud(.64,.13,480);tone(144,.58,'sine',.075,420)}
+ for(const [i,{start,flight}] of (tax?taxCoins:snatched).entries()){
+  if(cross(start))tone(tax?740+i%5*82:940+i*63,.14,'sine',.064,tax?1250+i*62:500)
+  if(cross(start+flight)){
+   if(tax){thud(.046,.041,2200);tone(1580+i%5*110,.14,'sine',.076,1140)}
+   else tone(216+18*i,.115,'triangle',.09,97)
+  }
+ }
+ if(tax){
+  if(cross(2.63)){thud(.15,.14,490);tone(508,.22,'triangle',.1,259)}
+ }else{
+  if(cross(2.49))thud(.18,.24,960)
+  for(const beat of [2.73,3.12])if(cross(beat)){
+   tone(209,.18,'triangle',.13,116);thud(.083,.07,600)
+  }
+ }
+}
+function taxCollector(x,y,reach,fill,kick,pull){
+ const s=1.69,phase=time*3,hand=79+14*reach+4*pull*sin(29*screenTime)
+ const high=-87-8*pull-9*reach+7*kick
+ at(x,y,()=>person(8,0,0,phase,0,{peace:true,offer:0,x:hand,y:high,hurt:pull>.4}),-s,s)
+ const px=x-s*hand-12,py=y+s*(high+3*sin(phase))+31
+ const size=1.11+.18*fill+.07*kick,open=max(reach,pull)
+ at(px,py,()=>tollPurse(open),size)
+ // 袋口与钱袋使用同一个旋转支点，进出时硬币都经过袋口。
+ const len=49*size*(1-.10*open)
+ return [px-len*sin(.17*open),py-len*cos(.17*open)]
+}
+function intakeStage(t,tax,duration){
+ const zoom=ramp(t,0,.39)-ramp(t,duration-.42,duration),y=stageY+64*zoom,mx=moonMark,tx=938
+ const coins=tax?taxCoins:snatched
+ const strike=coins.reduce((sum,q)=>sum+sin(PI*clamp((t-q.start-q.flight)/.15)),0)
+ wingDeck(y)
+ duetShadow(mx,y,103,0);duetShadow(tx,y,102,0)
+ let endX,endY,fromX,fromY
+ if(tax){
+  // 连抛两把，每把五枚。手掌先落下攒劲，出手后摊开，钱袋随落币下坠。
+  const reach=ramp(t,.08,.52)-ramp(t,2.58,3.14),fill=ramp(t,1.15,2.58)
+  ;[endX,endY]=taxCollector(tx,y,reach,fill,strike,0)
+  const fling=u=>ramp(u,.25,.49)-ramp(u,.77,1.07)
+  const wrist=fling(t)+fling(t-.91)
+  const dip=sin(PI*ramp(t,.08,.42))+sin(PI*ramp(t,.99,1.33))
+  const handX=67+29*wrist-13*dip,handY=-81-12*wrist+17*dip
+  at(mx,y,()=>hero({stowed:true,aim:true,phase:time*3,toss:{x:handX,y:handY,a:.64+.72*wrist},
+   mood:fill>.9?'focus':'puzzled',stagger:.08*dip-.06*wrist}),moonSize)
+  fromX=mx+moonSize*(handX+12);fromY=y+moonSize*(handY-20-2*sin(time*3))
+  if(fill>.95){
+   const show=ramp(t,2.55,2.72)-ramp(t,2.99,3.23)
+   if(show>0)at(620,y-242-12*show,()=>{
+    royalPenny(-84,0,22,.1,-.18);badge('已缴 10 G',21,1,31,GOLD)
+   },show)
+  }
+ }else{
+  const draw=ramp(t,.23,.69)-ramp(t,2.32,2.55)
+  const grin=ramp(t,.1,.38),bite=sin(PI*ramp(t,2.36,2.64))
+  const laugh=sin(PI*ramp(t,2.66,3.02))+sin(PI*ramp(t,3.05,3.43))
+  const open=clamp(.06+.22*grin+.72*draw-.36*bite+.54*laugh)
+  const lean=.15*draw-.15*laugh,sy=1.47+.11*draw-.21*bite+.12*laugh+.045*strike
+  const sx=1.47-.085*draw+.2*bite-.05*laugh+.043*strike
+  at(tx,y,()=>{
+   c.transform(sx,0,lean*sy,sy,0,0)
+   hungryChest(open,0,grin,laugh)
+  })
+  endY=y-sy*(68+open*38);endX=tx+(endY-y)*lean-17
+  const panic=ramp(t,.31,.66)-ramp(t,2.48,2.88)
+  const grab=panic*(1+.12*sin(t*18))
+  at(mx,y,()=>hero({stowed:true,aim:true,phase:time*3,shrug:panic,
+   toss:{x:67+23*grab,y:-81-18*grab,a:.64-.71*panic},
+   mood:panic>.25?'terrified':'puzzled',stagger:-.14*panic+.05*grab*sin(23*t)}),moonSize)
+  fromX=mx+33;fromY=y-100-3*sin(time*3)
+  // 几股吸力绕着金币收束到上下两排牙齿之间。
+  if(draw>0&&!reduced)alpha(draw*.9,()=>{
+   for(let i=0;i<8;i++){
+    const u=(t*1.17+i*.371)%1,side=i%2?1:-1
+    const pos=v=>[mix(fromX+42,endX,v),mix(fromY,endY,v)+side*sin(v*PI)*(61+8*i)+sin(v*TAU-t*6)*24*(1-v)]
+    const tail=clamp(u*1.44-.44),tip=clamp(u*1.44),mid=(tail+tip)/2
+    const [a,b]=pos(tail),[x,h]=pos(mid),[d,e]=pos(tip)
+    const w=sin(PI*u)*(i%3?4:7),q=2*x-.5*(a+d),v=2*h-.5*(b+e)
+    path('M'+a+' '+b+'Q'+q+' '+(v+w)+' '+d+' '+e+'Q'+q+' '+(v-w)+' '+a+' '+b,i%3?'#fff0c6cc':'#fbb651dc',null)
+    if(u<.7)star(d,e,5+2*sin(8*t+i),PAPER,4,t)
+   }
+  })
+  for(let i=0;i<2;i++){
+   const u=clamp((t-2.66-i*.39)/.63),k=sin(PI*u)
+   if(k>0)at(tx+212+67*u,y-297-86*u,()=>badge('哈',0,0,54,GOLD),k,k,.3-.45*u)
+  }
+ }
+ for(const [i,{start,flight}] of coins.entries()){
+  const u=(t-start)/flight
+  if(u<0||u>=1)continue
+  const pos=v=>{
+   const k=tax?v:v*(.43+.57*v)
+   const lift=tax?(122+18*(i%5))*4*v*(1-v):sin(v*PI)*(98*sin(i*2.4+.6)-14)+sin(v*TAU-i)*22*v*(1-v)
+   return [mix(fromX,endX,k),mix(fromY,endY,k)-lift]
+  }
+  const [x,h]=pos(u),r=(tax?18:22+3*sin(i))*ramp(u,0,.09)*(1-ramp(u,tax?.915:.855,1))
+  if(r<.1)continue
+  if(!reduced)for(let j=1;j<=5;j++)line(...pos(max(0,u-.014*j)),...pos(max(0,u-.014*(j-1))),j<3?'#fff2a4c2':'#ffb63775',12-2*j)
+  riteGlow(x,h,2.1*r,'#ffe268',.47);royalPenny(x,h,r,i*.7+u*8,-.24+.57*u)
+ }
+ if(strike>0){
+  riteGlow(endX,endY,47,'#ffd557',.56*strike)
+  edgeSpark(endX-10,endY-9,strike,.32*t)
+ }
+}
+function rewardStage(tag,gift){
+ const mail=gift===eventRewards.note,tax=gift===eventRewards.tax
+ if(gift.take&&tag===gift.take)return intakeStage(screenTime,tax,sceneBeats[tag])
+ const moving=tag===gift.beat,done=dialogAt===speech.length-1
+ const t=moving?screenTime:done?sceneBeats[gift.beat]:0
+ const zoom=ramp(t,0,.35)-ramp(t,sceneBeats[gift.beat]-.36,sceneBeats[gift.beat])
+ const y=stageY+64*zoom,burst=ramp(t,.12,.42)-ramp(t,1.37,1.81)
+ const pulse=sin(PI*ramp(t,1.08,2.38)),heal=sin(PI*ramp(t,1.85,2.72))
+ const mx=moonMark,my=y-127,tx=938,shiver=burst*sin(t*29)
+ let sx=tx,sy=y-188
+ wingDeck(y)
+ duetShadow(mx,y,103,0);duetShadow(tx,y,102,mail?36:0)
+ if(mail){
+  const center=y-191+4*sin(time*3)
+  openLetter(tx,center,.92+.06*burst)
+  sx=tx;sy=center-31
+ }else if(tax){
+  const filled=dialogAt>0?1-ramp(t,goldStart,goldStart+goldSpan):0
+  ;[sx,sy]=taxCollector(tx,y,0,filled,0,burst)
+  if(burst>0)for(let i=0;i<3;i++)at(tx+73+i*16,y-280-20*i,()=>path('M0 0Q-12 9 -6 16Q3 19 0 0Z','#aeeeff',INK,3),burst,burst,-.56)
+ }else{
+  const smug=dialogAt>0&&t<.2?1:0
+  const open=clamp((smug ? .28 : .03+.18*sin(time*5)**2)+.83*burst+.08*shiver)
+  at(tx+6*shiver,y,()=>hungryChest(open,burst,smug),1.47,1.47)
+  sx=tx-24;sy=y-165
+ }
+ if(!moving&&speech[dialogAt][0]===5)parcel(590,237+7*sin(time*4),1.08,-.08)
+ if(moving)riteGlow(mx,my,192,mail?'#ffa261':'#ffcc52',pulse*.88)
+ at(mx,y,()=>hero({stowed:true,aim:true,phase:time*3,toss:{x:67+14*burst,y:-81-18*burst,a:.64},
+  mood:done||t>2?'smile':pulse>.3?'proud':burst>.3?'wow':mail?'smile':'puzzled',
+  stagger:-.06*pulse}),moonSize)
+ if(!moving)return
+ refundArc(t,gift,sx,sy,mx,my)
+ featherShine(sx,sy,75,burst*.87)
+ featherShine(mx,my,103,pulse)
+ if(mail){
+  const u=ramp(t,1.26,2.26),k=sin(PI*u)
+  if(k>0){
+   const x=mix(sx,mx,u),h=mix(sy,my,u)-158*k*(1-ramp(u,.58,.95))
+   riteGlow(x,h,91,'#ff8262',k);bonusHeart(x,h,1.39*sqrt(k))
+  }
+  featherShine(mx,my,119,heal)
+ }
+ const pop=ramp(t,1.86,2.14)-ramp(t,sceneBeats[gift.beat]-.31,sceneBeats[gift.beat])
+ if(pop>0)at(604,y-213-17*pop,()=>{
+  royalPenny(-58,0,24,0,-.12);badge('+'+gift.gold+' G',25,0,34,GOLD)
+  if(mail){bonusHeart(-91,59,.82);badge('生命上限 +5',29,57,29,MILK)}
+ },pop,pop,-.05)
+}
+function payoutSound(gift,cross){
+ if(cross(.28))thud(.19,.15,1320)
+ for(let i=0;i<gift.count;i++){
+  const start=goldStart+goldSpan*i/(gift.count-1)
+  if(cross(start))tone(610+31*i,.12,'triangle',.036,968+37*i)
+  if(cross(start+goldTravel))tone([784,988,1175,1319,1568][i%5],.21,'sine',.085)
+ }
+ if(cross(2.25))ding(true)
+}
+function openLetter(x,y,size){
+ at(x,y,()=>{
  path('M-144 -25L-12 -137Q0 -147 12 -137L144 -25V130H-144Z','#c5854c',INK,6)
  box(-119,-108,238,220,MILK,INK,5,6)
  star(0,-80,16,GOLD,5,-PI/2,INK,3)
@@ -8770,13 +10747,11 @@ function openLetter(){
  path('M-144 -25L0 55L144 -25V130H-144Z',PAPER,INK,6)
  path('M-144 130L-12 40Q0 33 12 40L144 130Z','#f1c57e',INK,5)
  circ(0,48,25,RED,INK,5);star(0,48,15,GOLD,5,-PI/2)
- },1,1,-.09)
+ },size,size,-.09)
 }
 function dialogPartner(){
  // 这些镜头中阿月面对的是首领，即使有旁白或其他人插话。
  if(speech===before[0])return 5
- if(speech===before[1])return 6
- if(speech===before[4])return 10
  if(speech===finale)return 9
  // 通常接上一位说话者。阿月先开口时，只看紧接着回应的对象。
  for(let i=dialogAt-1;i>=0;i--){
@@ -8792,46 +10767,50 @@ function dialog(){
  box(0,0,W,48,INK);box(0,H-42,W,42,INK)
  text('第 '+(chapter+1)+' 幕    ✦    '+titles[chapter],35,25,19,PAPER,800,'left')
  text('跳过剧情  »',1191,25,18,hot(1103,0,173,52,()=>advance(true))?GOLD:PAPER)
- let left=n===0||n===2
- let x=n===5?640:n===2?402:left?330:933
- if(speech===intro)royalAudience(tag)
- else if(n!==5){
- const reading=tag==='letter'
- const secondary=n===0&&!reading?dialogPartner():null
- // 莉娅说话和听话时都给双手留出空间，脚下与对话框上沿对齐。
- const partnerLia=secondary===11
- const fullBody=n===2||partnerLia||reading||secondary===-1
- const air=chapter===0||speech===before[1]||speech===after[1]&&dialogAt<2
- const stand=air?456+7*sin(time*4):485
- if(reading)openLetter()
- else if(secondary===-1)at(920,280+6*sin(time*4),()=>parcel(0,0,2.4,-.08))
+ let left=n===0,x=left?330:933
+ const special=eventReward()||speech===throneBefore||speech===before[2]||speech===sanctuaryAfter
+ if(speech===intro||speech===firstSword||special||pairScene()){
+  if(!s)return
+ }else if(n!==5){
+ const secondary=n===0?dialogPartner():null
+ const fullBody=secondary===-1
+ if(secondary===-1)at(920,280+6*sin(time*4),()=>parcel(0,0,2.4,-.08))
  else if(n===0&&secondary==null)x=640
- else alpha(.81,()=>at(left?946:330,partnerLia?stand:n===2?492:608,()=>{
+ else alpha(.81,()=>at(left?946:330,608,()=>{
  if(n===0)actor(secondary,0,0,time,0)
  else hero({phase:time*2,mood:tag==='coin'?'hurt':'smile'})
  },left?-1.62:1.62,1.62))
  let sx=left?1:-1
- const portraitSize=n===2?1.86:1.95
- at(x,n===2?stand:fullBody?494:618+sin(time*4)*4,()=>{
+ const portraitSize=1.95
+ at(x,fullBody?494:618+sin(time*4)*4,()=>{
  if(n===0)hero({phase:time*3,mood:tag==='coin'?'hurt':'smile'})
  else if(n===6)person(3,0,0,time*3,0)
  else actor(n===1&&speech===finale?9:scenes[1][n],0,0,time*3,0)
- },sx*portraitSize,portraitSize,n===2&&!air?0:sin(time*2)*.022)
+ },sx*portraitSize,portraitSize,sin(time*2)*.022)
  }else{
  at(640,302,()=>{rays(0,0,'#fff3af45',850);parcel(0,0,2.4,-.1*sin(time*3))})
  }
- if(tag==='return'){for(let i=0;i<5;i++)star(637+240*cos(time+i),255+146*sin(3*time+i),20,PAPER)}
  band(84,487,1112,169,PAPER,INK,18);box(99,501,1082,139,null,'#966642',2,9)
- band(118,462,206,48,n===5?JADE:RED,INK,20)
- text(scenes[0][n],221,487,24,MILK)
- let lines=[],z=''
- for(let l of s){z+=l;if(z.length===34){lines.push(z);z=''}}
- if(z)lines.push(z)
- for(let i=0;i<lines.length;i++)text(lines[i],142,lines.length===1?565:546+i*42,27,INK,800,'left',fontCN,0,INK,989)
- if(tag==='stare'||tag==='summon'&&screenTime<1.1)return
- text('点击或',960,609,21,INK,800,'right')
- keycap('空格',1007,611,72,40,true)
- text('继续  ▶',1054,609,21,RED,900,'left')
+ const badge=n===2||special&&(n===1||n===3||n===4)?956:(n===5||n===6)&&(special||pairScene())?537:118
+ band(badge,462,206,48,n===5?JADE:RED,INK,20)
+ text(scenes[0][n],badge+103,487,24,MILK)
+ // 长对白按标点分两行，最下方留给继续按钮。
+ const lines=[s]
+ if(s.length>36){
+  const stop='，。！？、……；：」'
+  let cut=round(s.length/2),score=Infinity
+  for(let i=max(1,s.length-36);i<=min(s.length-1,36);i++){
+   const cost=abs(i-s.length/2)+(stop.includes(s[i])?40:0)-(stop.includes(s[i-1])?6:0)
+   if(cost<score){score=cost;cut=i}
+  }
+  lines.splice(0,1,s.slice(0,cut),s.slice(cut))
+ }
+ for(let i=0;i<lines.length;i++)text(lines[i],142,lines.length===1?565:537+i*38,27,INK,800,'left',fontCN,0,INK,989)
+ if(speech===intro&&introLocked(tag))return
+ const nextY=lines.length>1?617:609
+ text('点击或',960,nextY,21,INK,800,'right')
+ keycap('空格',1007,nextY+2,72,40,true)
+ text('继续  ▶',1054,nextY,21,RED,900,'left')
  hot(0,51,W,669,()=>advance())
 }
 function overlay(w,h,head){
@@ -8842,37 +10821,182 @@ function overlay(w,h,head){
  text(head,0,-h/2+57,36,INK,900)
  })
 }
+const guideTabs=['操作','退货手册','权益','状态']
+const recipeSheets=Math.ceil(recipes.length/8)
+function flipRecipes(step){
+ recipePage=(recipePage+step+recipeSheets)%recipeSheets
+ tone(545,.055,'triangle',.075,340)
+}
+function recipeGuide(){
+ const first=recipePage*8,pair=bagRecipe()
+ const showClue=world?.sign?.read&&!world.cleared&&game
+ const hint=P?.drill?.part===3?
+  (first?'按 A 回到第一页，查找爆炎箭。':'看金色卡片。火焰与箭矢合成爆炎箭，命中会爆炸。按 Tab 返回练习。'):
+  'R 合并前两格，顺序不限。无配方时普通合并。四格全满触发满月，落下 '+moonShots+' 枚爆弹，无敌 '+moonInvincibility+' 秒。'
+ if(showClue)text(world.sign.lines.join('　'),157,156,24,'#893626',800,'left',SERIF)
+ else text(hint,157,156,18,INK,800,'left',fontCN,0,INK,814)
+ text('已发现  '+knownRecipes(book)+' / '+recipes.length,1123,156,18,JADE,900,'right')
+ for(let i=0;i<8&&i+first<recipes.length;i++){
+  const [a,b,name,desc,,id]=recipes[first+i],x=151+498*floor(i/4),y=181+83*(i%4)
+  const ready=game&&P?.bag.length<4&&pair===first+i,known=book.includes(id)
+  box(x,y,480,75,ready?'#ffe098':'#fff3d5',ready?'#ac552d':'#d3ad71',ready?2.6:1.6,10)
+  for(const [k,item] of [a,b].entries()){
+   const px=x+32+k*65
+   circ(px,y+26,20,'#f3d59d','#b77c49',1.5)
+   itemArt(item,px,y+26,item===5?.54:.72)
+   text(items[item],px,y+59,15,INK,800,'center',fontCN,0,INK,61)
+  }
+  text('+',x+64,y+27,21,RED)
+  line(x+135,y+10,x+135,y+65,'#ceab77',1.6)
+  text(name,x+151,y+23,22,RED,900,'left')
+  if(ready||known)text(ready?'材料齐全':'✓ 已发现',x+463,y+24,16,JADE,900,'right')
+  text(desc,x+151,y+53,17,INK,700,'left',fontCN,0,INK,318)
+ }
+ pill(242,546,175,43,'上一页',()=>flipRecipes(-1))
+ text((recipePage?'控制与支援':'攻击与爆破')+'　'+(recipePage+1)+' / '+recipeSheets+'　·　A / D 翻页',640,546,19)
+ pill(1038,546,175,43,'下一页',()=>flipRecipes(1))
+}
+function statusGuide(){
+ const rows=[
+  ['满月','四格全满，按 R 一次退掉四件。','落下九发爆弹，无敌 '+moonInvincibility+' 秒。',-1],
+  ['退货冷却','单退、合并、满月共用 '+returnCooldown+' 秒冷却。','左上 R 阴影退尽即可再退，期间能签收。',-2],
+  ['石化','被石化后不能移动，持续 0.75 秒。','留一格按 E 解封，再退给普通敌人。',14],
+  ['冰冻','退回冰霜能冻住普通敌人 1.65 秒。','冰霜与旋风合成暴雪，还能冻住首领。',1],
+  ['护盾','单退盾牌，获得持续 8 秒的护盾。','它能挡一次伤害，挡住后立即破碎。',5],
+  ['金色护盾','精英敌人有金盾时，剑击伤害大幅降低。','退货命中即可破盾，趁机贴身连斩。',-3],
+  ['幽灵骑士','骷髅和火焰合并退货，召唤骑士。','骑士跟随 7 秒，自动攻击附近敌人。',11],
+  ['首领力竭','首领换边放完大招，会短暂停手。','趁这个空当攻击，伤害提高 25%。',12]
+ ]
+ rows.forEach(([title,how,what,icon],j)=>{
+  const x=j%2?700:194,y=192+Math.floor(j/2)*102
+  circ(x,y+6,31,'#f5ca7b',INK,3)
+  if(icon===-1)at(x,y+6,()=>moonFace(0,GOLD,'proud'),.39)
+  else if(icon===-2)at(x,y+6,()=>{parcel(0,0,.5,-.1,false);arc(0,0,25,-PI/2,.1,RED,4)})
+  else if(icon===-3)at(x,y+6,()=>escutcheon(true))
+  else itemArt(icon,x,y+6,.99)
+  text(title,x+45,y-21,22,RED,900,'left')
+  text(how,x+45,y+7,18,INK,800,'left',fontCN,0,INK,376)
+  text(what,x+45,y+32,18,INK,700,'left',fontCN,0,INK,376)
+  if(j<6)line(x-28,y+56,x+415,y+56,'#cfa874',1.5)
+ })
+}
 function guide(){
- overlay(1064,606,['玩法手册','退货图鉴','随身权益'][page])
- iconButton(1120,107,'x',()=>setMode(guideBack))
+ overlay(1064,606,['玩法手册','退货手册','随身权益','战斗状态'][page])
+ iconButton(1120,107,'x',closeGuide)
  if(page===0){
  let rows=[
  ['A / D　空格','移动和跳跃。按住跳得更高。获得魔王之翼后可二段跳。'],
  ['J　K','按住 J 连斩，第三击更重。K 翻滚躲开近战和光束，有冷却。'],
- ['E　签收','按住接飞弹，挥剑时须点按。靠近物品点按收取，月仓四格。'],
- ['R　退货','自动瞄准。优先组合前两件，满四件触发全额退货。'],
+ ['E　签收','按住只接会打中你的飞弹，挥剑时须点按。补给点按 E 拿一件，'+restockSeconds+' 秒补货。'],
+ ['R　退货','自动瞄准，合并前两件，满四格全额退货。所有退货共用 '+returnCooldown+' 秒冷却。'],
  ['Q　X','Q 调整队列，X 随机换掉第一件。每件只可换一次。'],
- ['S + R','只退第一件。封印前凑齐指定的两件，直接按 R 即可。'],
- ['F　调查','靠近宝箱、风口或税关时调查。打倒所有守卫，到最右侧出门。'],
- ['Tab　Esc','图鉴与暂停。进入新房间时本地存档。M 静音。']]
+ ['S + R','只退第一件。解谜时先腾出一格，避免四格全满触发满月。'],
+ ['F　调查','拆信、逛驿站。木牌旁轻按 F 读诗，长按 F '+signHoldSeconds+' 秒看谜底。按 R 破封。'],
+ ['Tab　Esc','手册与暂停。暂停后按 R 直达退货手册。进入新房间时自动存档。']]
  rows.forEach(([k,d],i)=>{let y=176+i*49;text(k,170,y,20,RED,900,'left');text(d,360,y,20,INK,700,'left',fontCN,0,INK,730);line(159,y+24,1110,y+24,'#cfa874',1)})
  }else if(page===1){
- let hint='红色为已发现配方    '+book.length+' / '+recipes.length+'       ·       其他组合也可打包增加威力';recipes.forEach(([i,j,s,d],n)=>{
- let x=182+floor(n/8)*318,y=167+n%8*49
- if(mx>x-18&&mx<x+245&&my>y-23&&my<y+23){hint=items[i]+' + '+items[j]+'　→　'+s+'　·　'+d;box(x-24,y-22,276,44,'#ecbd72',null,0,10)}
- itemArt(i,x,y,.71);text('+',x+28,y,16);itemArt(j,x+57,y,.71)
- text(s,x+99,y,19,book.includes(n)?RED:INK,800,'left')
- if(book.includes(n))text('✓',x+218,y,19,JADE)
- })
- text(hint,640,555,17,INK)
- }else{
+ recipeGuide()
+ }else if(page===3)statusGuide()
+ else{
  let list=game?.skills||[]
  if(list.length===0)text('通过精英区域后，选择一项售后权益。',640,310,25)
  list.forEach((x,i)=>{let y=170+(i%7)*56,z=171+floor(i/7)*488
  itemArt(perks[x][2],z,y,.88);text(perks[x][0],z+35,y-10,18,RED,900,'left');text(perks[x][1],z+35,y+13,17,INK,700,'left')})
  if(game)text('贵重品　皇家金币 × 1　·　原主 莱昂十三世　·　伤害 1',640,555,18)
  }
- for(let i=0;i<3;i++)pill(413+228*i,605,209,45,['操作','图鉴','权益'][i],()=>page=i,page===i)
+ guideTabs.forEach((tab,i)=>pill(319+214*i,605,194,45,tab,()=>page=i,page===i))
+}
+function riddlePanel(){
+ // 阅读时仍能轮换、单退、释放组合或走回去拾取材料。
+ const y=141,h=144,mid=y+h/2
+ box(340,y+7,600,h,'#281a21a3',null,0,20)
+ band(340,y,600,h,grad(0,y,0,y+h,'#ffe4ac','#fff3d5','#ffe8b8'),INK,19)
+ box(350,y+10,580,h-20,null,'#bc8245',2,12)
+ for(const x of [388,892]){
+  for(const d of [-1,1])line(x,mid+d*20,x,mid+d*45,'#cf9a60',1.8)
+  star(x,mid,13,'#ac4529',4,0,'#6d301f',1.5)
+ }
+ world.sign.lines.forEach((s,i)=>text(s,649,mid-24+i*48,36,INK,900,'center',SERIF))
+}
+function signPrompt(answer,progress){
+ if(answer){
+  box(558,292,164,49,INK,null,0,21)
+  keycap('F',606,318,35,31,true)
+  text('收起',665,316,22,PAPER)
+  return
+ }
+ box(490,294,300,69,INK,null,0,21)
+ text('长按',550,317,22,PAPER)
+ keycap('F',605,319,35,31,true)
+ text(signHoldSeconds+' 秒看谜底',693,317,22,PAPER)
+ box(509,338,262,15,'#563d35','#bb905d',1.5,8)
+ if(progress>0){
+  const fill=258*progress
+  box(511,340,fill,11,grad(0,340,0,351,'#fff2ad',GOLD,'#e98c32'),null,0,6)
+  if(fill>12)circ(506+fill,345.5,3,MILK)
+ }
+}
+function signMaterials(){
+ // 只在副本中逐件匹配。同种材料需要两份时，一件只能点亮一个勾。
+ const [a,b,skill]=recipes[world.required],pair=[a,b],bag=P.bag.map(o=>o.i)
+ const owned=pair.map(i=>{
+  const j=bag.indexOf(i)
+  if(j<0)return false
+  bag.splice(j,1);return true
+ })
+ return {pair,skill,owned,missing:pair.filter((_,j)=>!owned[j])}
+}
+function materialHint(missing){
+ const need=missing.length===2&&missing[0]===missing[1]?items[missing[0]]+' × 2':missing.map(i=>items[i]).join('、')
+ let nearest=null,visible=false,wait=Infinity
+ for(const d of drops){
+  if(d.life<=0||!missing.includes(d.i))continue
+  if(d.delay>0){wait=min(wait,d.delay);continue}
+  if(!nearest||abs(d.x-P.x)<abs(nearest.x-P.x))nearest=d
+  const x=d.x-camX
+  if(x<18||x>W-18)continue
+  visible=true
+  const overHero=abs(d.x-P.x)<66&&abs(d.y-P.y+52)<65
+  const y=(overHero?P.y-200:d.y-46)+(reduced?0:sin(time*5)*3)
+  at(x,y,()=>path('M-15 -11 Q-16 -15 -12 -14 L0 -9 L12 -14 Q16 -15 15 -11 L3 5 Q0 8 -3 5Z',GOLD,INK,3))
+ }
+ let action='靠近黄箭头按 E 拾取'
+ if(!visible&&nearest)action=nearest.x<P.x?'向左找补给，按 E 拾取':'向右找补给，按 E 拾取'
+ else if(!nearest&&wait<Infinity)action=Math.ceil(wait)+' 秒后补货'
+ return '还缺 '+need+'　·　'+action
+}
+function answerPanel(){
+ const {pair,skill,owned,missing}=signMaterials()
+ const full=P.bag.length===4,ready=!full&&bagRecipe()===world.required
+ let tip=missing.length?materialHint(missing):''
+ if(full)tip='月仓已满，用 Q 把多余的排到第一格，按 S + R 单退'
+ else if(!missing.length){
+  if(!ready)tip='按 Q 轮换，把这两件排到前两格'
+  else if(abs(P.x-world.gate)>sealReach)tip='材料已备齐，回到木牌旁按 R'
+  else if(P.returnCd>0)tip='退货冷却中　'+cooldownTime(P.returnCd)+' 秒'
+  else tip='材料已备齐，按 R 破封'
+ }
+ // 回头找材料时将配方收到右上角，给高处的平台和信封留出空间。
+ const away=ramp(abs(P.x-world.sign.x),185,405),scale=1-.18*away
+ at(640+342*away,139-8*away,()=>{
+  band(-333,0,666,141,grad(0,0,0,141,'#ffe4ac','#fff3d5','#ffe8b8'),INK,19)
+  box(-324,9,648,123,null,'#bc8245',2,12)
+  pair.forEach((i,j)=>{
+   const x=-271+j*196
+   circ(x,49,28,owned[j]?'#bfe7bb':MILK,owned[j]?JADE:'#ba854c',2.5)
+   itemArt(i,x,49,.98)
+   if(owned[j]){
+    circ(x+19,31,12,JADE,INK,1.5)
+    line(x+13,31,x+18,36,MILK,3);line(x+18,36,x+25,26,MILK,3)
+   }
+   text(items[i],x+72,50,29,INK,900,'center',SERIF)
+  })
+  text('＋',-134,49,30,'#955331')
+  text('＝',62,49,30,'#955331')
+  text(skill,190,50,36,'#a33224',900,'center',SERIF)
+  line(-293,86,293,86,'#cc9d5f',1.5)
+  text(tip,0,108,22,ready?'#1a6354':'#743726',800,'center',fontCN,0,INK,605)
+ },scale)
 }
 function modal(){
  if(mode==='guide')guide()
@@ -8886,7 +11010,8 @@ function modal(){
  overlay(662,520,'中场休息')
  text(level[0]+'　·　房间入口已存档',640,213,18)
  pill(640,277,299,58,'继续冒险',unpause,true)
- pill(640,354,299,53,'玩法手册',manual)
+ pill(511,354,234,53,'玩法手册',manual)
+ pill(769,354,234,53,'退货手册',returnManual)
  pill(640,425,299,53,'重试房间',retry)
  pill(640,497,299,53,'回到标题',title)
  labelToggle();utilities(802,564)
@@ -8954,7 +11079,7 @@ function victory(){
  text('月亮正在退货  ·  第一章完',640,212,26,RED)
  text('阿月获得了「异世界永久往返通行证」。',640,267,22)
  let t=floor(game.seconds)
- ;[['通关用时',floor(t/60)+' 分 '+t%60+' 秒'],['退货次数',game.returned+' 次'],['发现配方',game.found.length+' / '+recipes.length],['带回月球',game.coins+' G']].forEach(([k,v],i)=>{
+ ;[['通关用时',floor(t/60)+' 分 '+t%60+' 秒'],['退货次数',game.returned+' 次'],['发现配方',knownRecipes(game.found)+' / '+recipes.length],['带回月球',game.coins+' G']].forEach(([k,v],i)=>{
  let y=327+45*i;text(k,423,y,22,INK,800,'left');text(v,855,y,22,RED,900,'right');line(422,y+20,858,y+20,'#cfa571',1)})
  pill(383,552,214,56,'回到标题',title);pill(640,552,214,56,'再玩一次',()=>startNew(),true);pill(897,552,214,56,'挑战模式',()=>startNew(true))
  text('挑战模式 · 强化守卫与首领，重新抽取权益',640,600,16)
@@ -8969,17 +11094,26 @@ function paint(){
  }else{
  if(mode==='escape')palaceEscape(screenTime)
  else if(mode==='dialog'||mode==='end'){
- let n=(speech===after[4]||mode==='end')?0:chapter;scenery(n,false);background(0)
- if(mode==='dialog'&&speech===intro)layer('stage',()=>palaceWall(0))
+ let n=(speech===after[4]||mode==='end')?0:chapter
+ const tag=mode==='dialog'?speech[dialogAt][2]:null
+ const ascent=tag==='soar'?ramp(screenTime,1.31,2.72):0
+ scenery(n,false);background(731*ascent,0,380*ascent)
+ if(mode==='dialog'&&speech===intro)layer('stage',()=>royalAudience(tag))
+ else if(mode==='dialog'&&speech===firstSword)layer('stage',()=>swordStage(tag))
+ else if(mode==='dialog'&&eventReward())layer('stage',()=>rewardStage(tag,eventReward()))
+ else if(mode==='dialog'&&speech===throneBefore)layer('stage',()=>throneStage(tag))
+ else if(mode==='dialog'&&pairScene())layer('stage',()=>wingStage(tag))
+ else if(mode==='dialog'&&(speech===before[2]||speech===sanctuaryAfter))layer('stage',()=>sanctuaryStage(tag))
  else layer('stage',()=>{box(0,504,W,216,grad(0,504,0,650,'#ac7941','#62372e'));line(0,504,W,504,DARK,6);for(let j=0;j<22;j++)line(j*59,504,j*82-238,720,'#74482f',3)})
  }else if(mode==='coinFly'||mode==='win'&&boss?.lastPenny)coinScene(mode==='win'?coinOutro+fin:fin)
  else gameScene()
  layer('screen',()=>{
  if(mode==='play')hud()
  else if(mode==='escape'){
+  if(screenTime<.49)alpha(1-ramp(screenTime,0,.49),()=>box(0,0,W,H,'#1f17233c'))
   box(0,0,W,42,INK);box(0,H-39,W,39,INK)
   text('第一幕    ✦    王宫大逃亡',34,23,20,PAPER,800,'left')
-  text('跳过动画  »',1184,22,18,hot(1096,0,184,51,play)?GOLD:PAPER)
+  text('跳过动画  »',1184,22,18,hot(1096,0,184,51,beginSword)?GOLD:PAPER)
  }else if(mode==='dialog')dialog()
  else if(['win','coin','coinFly','end'].includes(mode))victory()
  else modal()
@@ -9014,12 +11148,23 @@ window.addEventListener('keydown',e=>{
  else if(ok){if(saved)[resumeRun,confirmNew,manual][focusIndex]();else if(focusIndex)manual();else startNew()}
  else if(k==='Tab')manual()
  break
- case 'play':if(k==='Tab')manual();else if(esc)pause();else pressed[k]=true;break
- case 'cart':if(esc||ok)setMode('play');else if(/^Digit[123]$/.test(k))shopBuy(+k[5]-1);break
- case 'guide':if(k==='Tab'||esc||ok)setMode(guideBack);else if(k==='ArrowLeft'||k==='ArrowRight')page=(page+(k==='ArrowRight'?1:2))%3;break
- case 'pause':if(esc||ok)unpause();else if(k==='Tab')manual();break
+ case 'play':
+  if(k==='Tab'){
+   if(world.sign?.read&&!world.cleared)returnManual()
+   else manual()
+  }else if(esc)pause()
+  else if(k==='KeyF'&&!P.drill&&atSign())readSign(true)
+  else pressed[k]=true
+  break
+ case 'cart':if(esc||ok)setMode('play');else if(/^Digit[12]$/.test(k))shopBuy(+k[5]-1);break
+ case 'guide':
+  if(k==='Tab'||esc||ok)closeGuide()
+  else if(page===1&&(k==='KeyA'||k==='KeyD'))flipRecipes(k==='KeyD'?1:-1)
+  else if(k==='ArrowLeft'||k==='ArrowRight')page=(page+(k==='ArrowRight'?1:-1)+guideTabs.length)%guideTabs.length
+  break
+ case 'pause':if(esc||ok)unpause();else if(k==='Tab')manual();else if(k==='KeyR')returnManual();break
  case 'confirm':if(esc)title();else if(ok)startNew();break
- case 'escape':if(esc||ok&&screenTime>.42)play();break
+ case 'escape':if(esc||ok&&screenTime>.42)beginSword();break
  case 'dialog':if(ok||k==='KeyJ')advance();else if(esc)advance(true);break
  case 'choose':if(/^Digit[123]$/.test(k))choose(Number(k[5])-1);break
  case 'dead':if(ok)retry();if(esc)title();break
@@ -9027,15 +11172,17 @@ window.addEventListener('keydown',e=>{
  case 'end':if(ok)startNew();if(esc)title();break
  }
 })
-window.addEventListener('keyup',e=>keys[e.code]=false)
+window.addEventListener('keyup',e=>{
+ keys[e.code]=false
+ if(e.code==='KeyF')updateSignHold()
+})
 window.addEventListener('blur',()=>{keys={};if(mode==='play')pause()})
 let last=0,acc=0
 function tick(dt){
  time+=dt;screenTime+=dt;music()
- if(mode==='dialog'&&speech===intro){
-  let tag=speech[dialogAt][2]
-  if(tag==='stare'&&screenTime>=1.56||tag==='order'&&screenTime>3.3)advance()
-  if(tag==='coin'&&screenTime-dt<.36&&screenTime>=.36){thud(.11,.21,2200);tone(1270,.38,'sine',.18,815)}
+ if(mode==='dialog'){
+  if(speech===intro)introStep(dt)
+  else interludeStep(dt)
  }
  if(mode==='escape'){escapeStep(dt);return}
  freeze=max(0,freeze-dt);shake=max(0,shake-dt*45);white=max(0,white-dt*1.8);blast=max(0,blast-dt*1.3)
@@ -9043,6 +11190,7 @@ function tick(dt){
  acc+=dt
  while(acc>=1/120&&mode==='play'){step(1/120);acc-=1/120}
  }else acc=0
+ if(mode==='play')updateSignHold()
  if(mode==='play'||mode==='win')effects(dt)
  if(mode==='win'){fin+=dt;if(fin>1.16)winTalk()}
  if(mode==='coinFly'){
