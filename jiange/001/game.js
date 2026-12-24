@@ -418,6 +418,15 @@
     updateUI();
   }
 
+  function calcPassEarthDelta(c) {
+    if (c.traits.includes('hazard')) return -50;
+    if (c.traits.includes('bio')) return -26;
+    if (c.traits.includes('heavy') || c.traits.includes('hot') || c.traits.includes('smell') || c.traits.includes('tech')) return -18;
+    if (c.traits.includes('empty')) return -6;
+    if (c.warm) return 12;
+    return 6;
+  }
+
   function executeDispatch(action) {
     if (state.mode !== 'dispatch' || !state.curCase) return;
     const c = state.curCase;
@@ -441,9 +450,11 @@
       sfx.playBribe();
       launchToEarth(c, ap, ep, w, h, true);
       state.parcelAnim = null;
-      head = `私放 +¥${c.bribe}`;
+      head = '私放';
       quote = c.react.pass;
-      dMoney = c.bribe; dEarth = -24; isWarn = true;
+      dMoney = c.bribe;
+      dEarth = Math.min(-18, calcPassEarthDelta(c));
+      isWarn = true;
     } else if (action === 'pass') {
       state.stats.passed += 1;
       if (c.warm) state.stats.warmPassed += 1;
@@ -452,11 +463,11 @@
       state.parcelAnim = null;
       head = `放行 · ${c.city}`;
       quote = c.react.pass;
+      dEarth = calcPassEarthDelta(c);
       if (c.ideal === 'pass') {
-        dMoney = 90; dEarth = 10;
+        dMoney = 90;
       } else {
-        dMoney = 30;
-        dEarth = c.ideal === 'burn' ? -28 : -20;
+        dMoney = c.traits.includes('empty') ? 20 : 30;
         isWarn = true;
       }
     } else if (action === 'return') {
@@ -468,17 +479,22 @@
       state.shake = 7;
       spawnParticles(ap.x + 50, ap.y, 16, ['#D9A441', '#F5CA69', '#D6453A']);
       if (c.ideal === 'return') {
-        // Accurate return gets lunar return subsidy (+55 minus fuel cost => net positive!)
         dMoney = 55 - cost;
-        dEarth = 6;
+        dEarth = 0;
         head = '退货';
         quote = c.react.return_ok;
-      } else {
-        // Unnecessary spam return burns station fuel directly!
+      } else if (c.ideal === 'burn') {
+        // Safely kept hazard/bio/empty off Earth: pays fuel, zero Earth penalty!
         dMoney = -cost;
-        dEarth = -2;
+        dEarth = 0;
+        head = '退回禁品';
+        quote = '已挡在地球外';
+      } else {
+        // Unnecessary return of an innocent parcel burns fuel and disappoints Earth recipient
+        dMoney = -cost;
+        dEarth = -4;
         isWarn = true;
-        head = `误退 -¥${cost}`;
+        head = '误退';
         quote = c.react.return_waste;
       }
     } else if (action === 'burn') {
@@ -491,14 +507,19 @@
       state.flashAlpha = 0.25;
       spawnParticles(ap.x, h - 22, 24, ['#D6453A', '#F5CA69', '#EFECE3'], 220);
       if (c.ideal === 'burn') {
-        dMoney = 75; dEarth = 10; dWh = -(whDrop + 2);
+        dMoney = 75; dEarth = 3; dWh = -(whDrop + 2);
         head = '焚毁';
         quote = c.react.burn_ok;
+      } else if (c.ideal === 'return') {
+        // Safely incinerated a returnable contraband item: modest credit, zero Earth penalty!
+        dMoney = 25; dEarth = 0;
+        head = '销毁禁品';
+        quote = '安全处理';
       } else {
-        // Burning a non-hazard triggers fine & angry re-shipment flooding warehouse!
-        dMoney = -60; dEarth = -8; dWh = 8;
+        // Burned an innocent normal/warm parcel -> fine, Earth anger, angry re-shipment!
+        dMoney = -60; dEarth = c.warm ? -12 : -10; dWh = 8;
         isWarn = true;
-        head = '误烧 -¥60';
+        head = '误烧';
         quote = c.react.burn_bad;
       }
     }
