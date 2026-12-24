@@ -35,8 +35,11 @@ async function prepare(context){
     await host.screenshot({path:path.join(__dirname,'releases/coop-title.png')});
     await host.locator('#room-host').click();
     await host.waitForFunction(()=>document.getElementById('room-status').textContent.includes('等朋友'),null,{timeout:30000});
-    const code=await host.locator('#room-code').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{8}$/);
-    await guest.locator('#room-input').fill(code);await guest.locator('#room-join').click();
+    const code=await host.locator('#room-code').textContent();assert.match(code,/^[A-HJ-NP-Z2-9]{4}$/);
+    const invite=new URL(BASE);invite.hash=`room=${code}`;await guest.goto('about:blank');await guest.goto(invite.href);
+    await guest.waitForFunction(()=>!document.getElementById('room-join').disabled);
+    assert.equal(await guest.locator('#room-input').inputValue(),code);
+    await guest.locator('#room-input').fill(code.toLowerCase());await guest.locator('#room-join').click();
     await host.waitForFunction(()=>!document.getElementById('start').disabled,null,{timeout:30000});
     await guest.waitForFunction(()=>document.getElementById('net-badge').textContent.includes('已连接'));
     assert.equal(await guest.locator('#game').evaluate(el=>el.classList.contains('force-landscape')),true);

@@ -1,16 +1,17 @@
 // Only connection metadata goes through PeerServer; game data uses WebRTC.
-export const PROTOCOL='tide-coop-13';
-const PREFIX='lige-tide-13-',ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const PROTOCOL='tide-coop-15';
+const PREFIX='lige-tide-15-',ALPHABET='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export function normalizeCode(value){return String(value||'').trim().toUpperCase().replace(/[\s-]/g,'');}
-export function validCode(value){return /^[A-HJ-NP-Z2-9]{8}$/.test(value);}
-export function roomCode(){const bytes=new Uint8Array(8);crypto.getRandomValues(bytes);return Array.from(bytes,b=>ALPHABET[b%32]).join('');}
+export function validCode(value){return /^[A-HJ-NP-Z2-9]{4}$/.test(value);}
+function randomCharacters(length){const bytes=new Uint8Array(length);crypto.getRandomValues(bytes);return Array.from(bytes,b=>ALPHABET[b%32]).join('');}
+export function roomCode(){return randomCharacters(4);}
 export class Room {
   constructor({Peer,onStatus=()=>{},onConnection=()=>{},onMessage=()=>{}}){
-    Object.assign(this,{Peer,onStatus,onConnection,onMessage,peer:null,conn:null,role:'solo',code:'',connected:false,token:roomCode()+roomCode(),guestToken:null,guestId:null,generation:0});
+    Object.assign(this,{Peer,onStatus,onConnection,onMessage,peer:null,conn:null,role:'solo',code:'',connected:false,token:randomCharacters(16),guestToken:null,guestId:null,generation:0});
   }
   status(text){this.onStatus(text);}
   create(){this.open('host',roomCode());}
-  join(code){code=normalizeCode(code);if(!validCode(code)){this.status('请输入 8 位房间码。');return false;}this.open('guest',code);return true;}
+  join(code){code=normalizeCode(code);if(!validCode(code)){this.status('请输入 4 位房间码。');return false;}this.open('guest',code);return true;}
   open(role,code){
     this.close();this.role=role;this.code=code;
     const generation=this.generation;

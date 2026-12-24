@@ -28,7 +28,7 @@
     <section class="room-panel" aria-label="双人联机">
       <div id="room-setup">
         <button id="room-host" disabled>创建双人房间</button>
-        <form id="room-join-form"><label class="sr-only" for="room-input">8 位房间码</label><input id="room-input" placeholder="朋友的 8 位房间码" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="room-join" type="submit" disabled>加入</button></form>
+        <form id="room-join-form"><label class="sr-only" for="room-input">4 位房间码</label><input id="room-input" placeholder="朋友的 4 位房间码" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="go"><button id="room-join" type="submit" disabled>加入</button></form>
       </div>
       <div id="room-active" hidden><span id="room-identity"></span><strong id="room-code"></strong><div class="room-buttons"><button id="room-copy">复制邀请</button><button id="room-retry">重新连接</button><button id="room-leave">退出房间</button></div></div>
       <p id="room-status" role="status" aria-live="polite">双人需要联网；iPhone 用 Safari，安卓用 Chrome。</p>
@@ -36,6 +36,6 @@
     <small id="modal-help">电脑：WASD 移动 · J 互动 · U 旋转</small>
   </section></div>
 </main>
-<script type="module" src="./boot.js?v=14"></script>
+<script type="module" src="./boot.js?v=15"></script>
 </body>
 </html>

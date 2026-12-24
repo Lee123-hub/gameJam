@@ -1,5 +1,5 @@
 import './vendor/peerjs.min.js';
-import {Room,normalizeCode,validCode} from './net.mjs?v=13';
+import {Room,normalizeCode,validCode} from './net.mjs?v=15';
 const $=id=>document.getElementById(id),game=window.TideGame;
 const room=new Room({Peer:window.Peer,
   onStatus:message=>{$('room-status').textContent=message;},
@@ -18,7 +18,7 @@ function showRoom(){
 $('room-host').addEventListener('click',()=>{room.create();showRoom();});
 $('room-join-form').addEventListener('submit',event=>{
   event.preventDefault();const code=normalizeCode($('room-input').value);
-  if(!validCode(code)){$('room-status').textContent='请输入朋友的 8 位房间码。';$('room-input').focus();return;}
+  if(!validCode(code)){$('room-status').textContent='请输入朋友的 4 位房间码。';$('room-input').focus();return;}
   $('room-input').blur();room.join(code);showRoom();
 });
 $('room-leave').addEventListener('click',()=>{

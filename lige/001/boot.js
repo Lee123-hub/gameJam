@@ -13,6 +13,6 @@ try {
 await import('./game.js?v=14');
 const start=document.getElementById('start');start.disabled=false;start.innerHTML='单人开始 <span>→</span>';
 try{
-  await import('./lobby.mjs?v=13');
+  await import('./lobby.mjs?v=15');
   document.getElementById('room-host').disabled=false;document.getElementById('room-join').disabled=false;
 }catch(error){console.warn('Multiplayer unavailable',error);document.getElementById('room-status').textContent='联机模块加载失败，请刷新。单人模式仍可玩。';}
