@@ -10,7 +10,7 @@ try {
   console.warn('3D view unavailable; using the lightweight canvas view.',error);
   document.getElementById('scene').hidden=true;
 }
-await import('./game.js?v=13');
+await import('./game.js?v=14');
 const start=document.getElementById('start');start.disabled=false;start.innerHTML='单人开始 <span>→</span>';
 try{
   await import('./lobby.mjs?v=13');

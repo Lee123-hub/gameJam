@@ -113,6 +113,7 @@ function actionInfo(){
 function updateControls(){
   if(!isLocal())return;
   $('game').classList.toggle('playing',state.mode==='play');
+  $('game').classList.toggle('title-screen',state.mode==='title');
   const a=actionInfo();$('touch-label').textContent=a.label;$('touch-detail').textContent=a.detail;
   $('interact-action').disabled=state.mode!=='play'||!a.enabled;
   $('rotate-action').hidden=player.held?.type!=='wall'||player.respawnTime>0||!!player.aboard;
@@ -316,8 +317,8 @@ function configureNetwork(role,send){
   reset();clearInput();$('overlay').classList.remove('hidden');
   document.querySelector('.modal h1').textContent='潮来搭去';
   document.querySelector('.modal h2').textContent=role==='solo'?'海不再接受任何东西。':'两个人，一起守住这艘船。';
-  $('modal-description').textContent=role==='solo'?'把金币箱搬上船。撑过三轮潮水，活着带走尽可能多的金币。':'一起搬金币、搭挡板。撑过三轮潮水，两个人都要及时上船。';
-  $('intro-tips').style.display='';$('modal-help').textContent='金币箱靠船互动装船；浮台可暂存。入水挡板退潮消失，船体不能维修。';
+  $('modal-description').textContent=role==='solo'?'守住船，带上金币，活着离开。':'一起守住船，带上金币，两个人都要上船。';
+  $('intro-tips').style.display='';$('modal-help').textContent='电脑：WASD 移动 · J 互动 · U 旋转';
   $('start').textContent=role==='solo'?'单人开始 →':role==='host'?'等待队友加入':'等待房主开始';$('start').disabled=role!=='solo';
 }
 function connectionChanged(connected){

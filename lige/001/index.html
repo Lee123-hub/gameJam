@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#258f96">
   <title>潮来搭去 · 海不再接受任何东西</title>
-  <link rel="stylesheet" href="./style.css?v=13">
+  <link rel="stylesheet" href="./style.css?v=14">
 </head>
 <body>
-<main id="game" aria-label="潮来搭去游戏">
+<main id="game" class="title-screen" aria-label="潮来搭去游戏">
   <canvas id="scene" aria-hidden="true"></canvas>
   <canvas id="world" tabindex="0" aria-label="护船：WASD 移动，J 拿放、交材料、上下船，U 旋转挡板"></canvas>
   <header class="hud">
@@ -22,8 +22,8 @@
   <div id="overlay" class="overlay"><section class="modal">
     <div class="modal-tag">LIGE’S LITTLE COAST · 001</div><div class="moon">☾</div>
     <h1>潮来搭去</h1><h2>海不再接受任何东西。</h2>
-    <p id="modal-description">把金币箱搬上船，撑过三轮潮水。<br>活着离开，尽可能多地带走金币。</p>
-    <div id="intro-tips" class="intro-tips"><span><b>每潮布防</b>用过的挡板退潮消失</span><span><b>搬箱赚钱</b>靠船互动，每箱 10 金币</span><span><b>保住自己</b>浮台避浪，空手上船</span></div>
+    <p id="modal-description">守住船，带上金币，活着离开。</p>
+    <div id="intro-tips" class="intro-tips"><span><b>做挡板，救船</b>木板 + 铁皮 → 挡浪板<br>放在船的海侧，箭头朝右</span><span><b>搭浮漂，保人</b>木板 + 救生圈 → 浮台<br>站上浮台，躲过海浪</span></div>
     <button id="start" disabled>海滩准备中…</button>
     <section class="room-panel" aria-label="双人联机">
       <div id="room-setup">
@@ -33,9 +33,9 @@
       <div id="room-active" hidden><span id="room-identity"></span><strong id="room-code"></strong><div class="room-buttons"><button id="room-copy">复制邀请</button><button id="room-retry">重新连接</button><button id="room-leave">退出房间</button></div></div>
       <p id="room-status" role="status" aria-live="polite">双人需要联网；iPhone 用 Safari，安卓用 Chrome。</p>
     </section>
-    <small id="modal-help">金币箱可暂存浮台；船体无法维修。<br>每轮 40 秒，三轮浪击 1 / 2 / 3 点；落水罚时 20 秒。<br>电脑：WASD 移动 · J 拿放 / 交材料 / 上下船 · K 放下 · U 旋转</small>
+    <small id="modal-help">电脑：WASD 移动 · J 互动 · U 旋转</small>
   </section></div>
 </main>
-<script type="module" src="./boot.js?v=13"></script>
+<script type="module" src="./boot.js?v=14"></script>
 </body>
 </html>

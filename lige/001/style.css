@@ -79,3 +79,9 @@
 
 #gold{color:#967019;white-space:nowrap;font-weight:800}.gold-result{font-size:20px;color:#aa741e;line-height:1.8}#game.playing #net-badge{display:none}
 @container (max-height:600px){.status{gap:7px}#gold{font-size:12px}.gold-result{font-size:18px}}
+
+/* Keep the opening screen focused on the two survival recipes. */
+#game.title-screen .hud{display:none}
+.modal .intro-tips{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0;font-size:11px;line-height:1.7;color:#657d69}
+.intro-tips b{font-size:14px;margin-bottom:4px}
+@container (max-height:600px){.modal .intro-tips{margin:10px 0;gap:12px}.intro-tips b{font-size:13px;margin-bottom:2px}.title-screen #modal-help{display:none}}
