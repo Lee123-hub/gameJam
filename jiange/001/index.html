@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>月亮退货官</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- UNIFIED 12x12 CRISP PIXEL SVG ICON SPRITE (5-Hue Lunar Palette) -->
+  <svg width="0" height="0" class="svg-defs" aria-hidden="true">
+    <defs>
+      <symbol id="ico-coin" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="3" y="1" width="6" height="10" fill="#8C6621"/>
+        <rect x="1" y="3" width="10" height="6" fill="#8C6621"/>
+        <rect x="3" y="2" width="6" height="8" fill="#D9A441"/>
+        <rect x="2" y="3" width="8" height="6" fill="#D9A441"/>
+        <rect x="4" y="3" width="4" height="6" fill="#F5CA69"/>
+        <rect x="5" y="4" width="2" height="4" fill="#8C6621"/>
+      </symbol>
+
+      <symbol id="ico-earth" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="3" y="1" width="6" height="10" fill="#2B3A52"/>
+        <rect x="1" y="3" width="10" height="6" fill="#2B3A52"/>
+        <rect x="3" y="2" width="6" height="8" fill="#4D607A"/>
+        <rect x="2" y="3" width="8" height="6" fill="#4D607A"/>
+        <rect x="3" y="3" width="3" height="3" fill="#EFECE3"/>
+        <rect x="6" y="6" width="3" height="3" fill="#EFECE3"/>
+        <rect x="7" y="3" width="2" height="2" fill="#7A90AD"/>
+      </symbol>
+
+      <symbol id="ico-boxes" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="1" y="6" width="5" height="5" fill="#8C6621"/>
+        <rect x="2" y="7" width="3" height="3" fill="#D9A441"/>
+        <rect x="6" y="6" width="5" height="5" fill="#2B3A52"/>
+        <rect x="7" y="7" width="3" height="3" fill="#7A90AD"/>
+        <rect x="3" y="1" width="6" height="5" fill="#8C6621"/>
+        <rect x="4" y="2" width="4" height="3" fill="#F5CA69"/>
+        <rect x="5" y="2" width="2" height="1" fill="#8C6621"/>
+      </symbol>
+
+      <symbol id="ico-sound-on" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="1" y="4" width="3" height="4" fill="#EFECE3"/>
+        <rect x="4" y="3" width="1" height="6" fill="#EFECE3"/>
+        <rect x="5" y="2" width="1" height="8" fill="#EFECE3"/>
+        <rect x="8" y="4" width="1" height="4" fill="#F5CA69"/>
+        <rect x="10" y="2" width="1" height="8" fill="#F5CA69"/>
+      </symbol>
+
+      <symbol id="ico-sound-off" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="1" y="4" width="3" height="4" fill="#7A90AD"/>
+        <rect x="4" y="3" width="1" height="6" fill="#7A90AD"/>
+        <rect x="5" y="2" width="1" height="8" fill="#7A90AD"/>
+        <rect x="7" y="4" width="1" height="1" fill="#D6453A"/>
+        <rect x="8" y="5" width="2" height="2" fill="#D6453A"/>
+        <rect x="10" y="4" width="1" height="1" fill="#D6453A"/>
+        <rect x="7" y="7" width="1" height="1" fill="#D6453A"/>
+        <rect x="10" y="7" width="1" height="1" fill="#D6453A"/>
+      </symbol>
+
+      <symbol id="ico-shield" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="2" y="1" width="8" height="6" fill="#4D607A"/>
+        <rect x="3" y="7" width="6" height="2" fill="#4D607A"/>
+        <rect x="4" y="9" width="4" height="1" fill="#4D607A"/>
+        <rect x="5" y="10" width="2" height="1" fill="#4D607A"/>
+        <rect x="3" y="2" width="6" height="5" fill="#7A90AD"/>
+        <rect x="4" y="3" width="2" height="4" fill="#EFECE3"/>
+      </symbol>
+
+      <symbol id="ico-timer" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="2" y="1" width="8" height="2" fill="#EFECE3"/>
+        <rect x="2" y="9" width="8" height="2" fill="#EFECE3"/>
+        <rect x="3" y="3" width="6" height="2" fill="#F5CA69"/>
+        <rect x="5" y="5" width="2" height="2" fill="#D9A441"/>
+        <rect x="3" y="7" width="6" height="2" fill="#F5CA69"/>
+      </symbol>
+
+      <symbol id="ico-target" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="3" y="1" width="6" height="1" fill="#F5CA69"/>
+        <rect x="3" y="10" width="6" height="1" fill="#F5CA69"/>
+        <rect x="1" y="3" width="1" height="6" fill="#F5CA69"/>
+        <rect x="10" y="3" width="1" height="6" fill="#F5CA69"/>
+        <rect x="5" y="0" width="2" height="3" fill="#D6453A"/>
+        <rect x="5" y="9" width="2" height="3" fill="#D6453A"/>
+        <rect x="0" y="5" width="3" height="2" fill="#D6453A"/>
+        <rect x="9" y="5" width="3" height="2" fill="#D6453A"/>
+        <rect x="5" y="5" width="2" height="2" fill="#EFECE3"/>
+      </symbol>
+
+      <symbol id="ico-xray" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="1" y="1" width="3" height="1" fill="#F5CA69"/>
+        <rect x="1" y="1" width="1" height="3" fill="#F5CA69"/>
+        <rect x="8" y="1" width="3" height="1" fill="#F5CA69"/>
+        <rect x="10" y="1" width="1" height="3" fill="#F5CA69"/>
+        <rect x="1" y="10" width="3" height="1" fill="#F5CA69"/>
+        <rect x="1" y="8" width="1" height="3" fill="#F5CA69"/>
+        <rect x="8" y="10" width="3" height="1" fill="#F5CA69"/>
+        <rect x="10" y="8" width="1" height="3" fill="#F5CA69"/>
+        <rect x="2" y="5" width="8" height="2" fill="#EFECE3"/>
+      </symbol>
+
+      <symbol id="ico-wrench" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="7" y="1" width="3" height="2" fill="#EFECE3"/>
+        <rect x="6" y="2" width="2" height="4" fill="#EFECE3"/>
+        <rect x="8" y="4" width="3" height="2" fill="#EFECE3"/>
+        <rect x="5" y="5" width="3" height="2" fill="#F5CA69"/>
+        <rect x="3" y="7" width="3" height="2" fill="#F5CA69"/>
+        <rect x="1" y="9" width="3" height="2" fill="#EFECE3"/>
+      </symbol>
+
+      <symbol id="ico-alert" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="5" y="1" width="2" height="2" fill="#F5CA69"/>
+        <rect x="3" y="3" width="6" height="5" fill="#F5CA69"/>
+        <rect x="5" y="4" width="2" height="3" fill="#EFECE3"/>
+        <rect x="2" y="8" width="8" height="3" fill="#EFECE3"/>
+      </symbol>
+
+      <symbol id="ico-wave" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="5" y="5" width="2" height="2" fill="#EFECE3"/>
+        <rect x="3" y="3" width="6" height="1" fill="#F5CA69"/>
+        <rect x="3" y="8" width="6" height="1" fill="#F5CA69"/>
+        <rect x="3" y="3" width="1" height="6" fill="#F5CA69"/>
+        <rect x="8" y="3" width="1" height="6" fill="#F5CA69"/>
+        <rect x="1" y="1" width="2" height="1" fill="#7A90AD"/>
+        <rect x="9" y="1" width="2" height="1" fill="#7A90AD"/>
+        <rect x="1" y="10" width="2" height="1" fill="#7A90AD"/>
+        <rect x="9" y="10" width="2" height="1" fill="#7A90AD"/>
+      </symbol>
+
+      <symbol id="ico-speed" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="2" y="2" width="2" height="2" fill="#F5CA69"/>
+        <rect x="4" y="4" width="2" height="4" fill="#F5CA69"/>
+        <rect x="2" y="8" width="2" height="2" fill="#F5CA69"/>
+        <rect x="6" y="2" width="2" height="2" fill="#EFECE3"/>
+        <rect x="8" y="4" width="2" height="4" fill="#EFECE3"/>
+        <rect x="6" y="8" width="2" height="2" fill="#EFECE3"/>
+      </symbol>
+
+      <symbol id="ico-eco" viewBox="0 0 12 12" shape-rendering="crispEdges">
+        <rect x="6" y="1" width="3" height="2" fill="#F5CA69"/>
+        <rect x="4" y="3" width="4" height="2" fill="#F5CA69"/>
+        <rect x="2" y="5" width="8" height="2" fill="#EFECE3"/>
+        <rect x="4" y="7" width="4" height="2" fill="#F5CA69"/>
+        <rect x="3" y="9" width="3" height="2" fill="#D9A441"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <div id="cabinet" class="cabinet">
+    <!-- START VIEW: Single Entry Only -->
+    <section id="view-start" class="view-start">
+      <div class="start-emblem" aria-hidden="true">
+        <canvas id="start-porthole" width="96" height="96"></canvas>
+      </div>
+      <h1 class="start-title">月亮退货官</h1>
+      <div id="start-dex" class="start-dex" hidden>0/7</div>
+      <button id="btn-start" type="button" class="px-btn px-btn-gold start-btn">上岗</button>
+    </section>
+
+    <!-- PLAY VIEW: Pure Icon Telemetry Top + Full Action Console Bottom -->
+    <main id="view-play" class="view-play" hidden>
+      <!-- TOP TELEMETRY CONSOLE (Pure Icons + Single Mute Icon; No Shop / No Manual End!) -->
+      <header class="hud-wrap">
+        <!-- Row 1: Coin + Earth Gauge (or Timer + Cleared in Action) + Single Mute Icon -->
+        <div class="hud-top">
+          <div id="hud-top-normal" class="hud-left">
+            <span id="hud-money" class="money-pill">
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-coin"></use></svg>
+              <span id="hud-money-val">180</span>
+            </span>
+            <div class="earth-gauge">
+              <span id="ico-earth-wrap" class="gauge-ico" aria-label="地球状态">
+                <svg class="px-ico px-ico-md" aria-hidden="true"><use href="#ico-earth"></use></svg>
+              </span>
+              <div id="track-earth" class="g-track g-track-earth">
+                <div id="bar-earth" class="g-fill g-fill-earth"></div>
+                <span class="g-tick g-tick-red" style="left: 30%;"></span>
+              </div>
+            </div>
+          </div>
+
+          <div id="hud-top-action" class="hud-left" hidden>
+            <span class="pill pill-red pill-ico">
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-timer"></use></svg>
+              <span id="act-timer">10s</span>
+            </span>
+            <span class="pill pill-gold pill-ico">
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-target"></use></svg>
+              <span id="act-ko">0</span>
+            </span>
+          </div>
+
+          <div class="hud-actions">
+            <button id="btn-mute" type="button" class="px-btn px-btn-ico" aria-label="静音">
+              <svg class="px-ico px-ico-md" aria-hidden="true"><use id="mute-use" href="#ico-sound-on"></use></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Row 2: Pure Boxes Icon + Full-Width Real-Time Warehouse Pressure Gauge -->
+        <div id="hud-wh-row" class="hud-wh-row">
+          <span id="ico-wh-wrap" class="gauge-ico" aria-label="待核验仓储">
+            <svg class="px-ico px-ico-md" aria-hidden="true"><use href="#ico-boxes"></use></svg>
+          </span>
+          <div id="track-wh" class="g-track g-track-wh">
+            <div id="bar-wh" class="g-fill g-fill-wh"></div>
+            <span class="g-tick g-tick-sub" style="left: 25%;"></span>
+            <span class="g-tick g-tick-gold" style="left: 50%;"></span>
+            <span class="g-tick g-tick-red g-tick-bold" style="left: 75%;"></span>
+          </div>
+          <span id="wh-pct" class="wh-pct">16%</span>
+        </div>
+
+        <div id="hud-shield-row" class="hud-wh-row" hidden>
+          <span class="gauge-ico" aria-label="护盾">
+            <svg class="px-ico px-ico-md" aria-hidden="true"><use href="#ico-shield"></use></svg>
+          </span>
+          <div id="act-hp-pips" class="shield-pips"></div>
+        </div>
+      </header>
+
+      <!-- SLIM RULE / ALERT STRIP -->
+      <div id="decree-bar" class="decree-bar">
+        <span id="decree-text" class="decree-text">⊘ 超重 · 活体 · 高危</span>
+      </div>
+
+      <!-- EXPANDED MAIN STAGE -->
+      <section id="airlock-wrap" class="airlock-wrap">
+        <canvas id="airlock-canvas"></canvas>
+
+        <!-- X-RAY READOUT CHIP -->
+        <div id="xray-chip" class="xray-chip" hidden>
+          <svg class="px-ico" aria-hidden="true"><use href="#ico-xray"></use></svg>
+          <span id="xray-text">8KG 铁砣</span>
+        </div>
+
+        <!-- NON-BLOCKING VERDICT REACTION TOAST -->
+        <div id="verdict-toast" class="verdict-toast" hidden>
+          <div id="vt-head" class="vt-head">退货</div>
+          <div id="vt-quote" class="vt-quote"></div>
+          <div id="vt-deltas" class="vt-deltas"></div>
+        </div>
+      </section>
+
+      <!-- UNIFIED BOTTOM CONSOLE DECK (Inset Manifest Card + Action Console) -->
+      <footer class="console-deck">
+        <!-- INSET ELECTRONIC MANIFEST CARD -->
+        <section id="intercom-bar" class="manifest-card">
+          <div class="ic-top">
+            <span id="ic-name" class="ic-name">火星土豆</span>
+            <span id="ic-surf" class="ic-surf" hidden>晃动</span>
+            <span id="ic-route" class="ic-route">火星→成都</span>
+            <button id="btn-bribe" type="button" class="px-btn px-btn-gold bribe-btn" hidden>
+              <span>私放</span>
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-coin"></use></svg>
+              <span id="bribe-val">+180</span>
+            </button>
+          </div>
+          <div id="ic-plea" class="ic-plea"></div>
+        </section>
+
+        <div id="dispatch-deck" class="dispatch-deck">
+          <div class="util-row">
+            <button id="btn-xray" type="button" class="px-btn util-btn">
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-xray"></use></svg>
+              <span>X光</span>
+            </button>
+            <button id="btn-shop" type="button" class="px-btn util-btn">
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-wrench"></use></svg>
+              <span>设备</span>
+            </button>
+            <!-- CONDITIONAL PURGE BUTTON: Unlocks ONLY when Warehouse >= 75% Red Alert! -->
+            <button id="btn-purge" type="button" class="px-btn px-btn-red util-purge" hidden>
+              <svg class="px-ico" aria-hidden="true"><use href="#ico-alert"></use></svg>
+              <span>清舱</span>
+              <span id="purge-cost-wrap" class="btn-cost">
+                <svg class="px-ico px-ico-xs" aria-hidden="true"><use href="#ico-coin"></use></svg>
+                <span id="purge-cost">-30</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="gate-row">
+            <button id="gate-pass" type="button" class="gate-btn gate-pass">
+              <span class="gate-dir">← 放行</span>
+            </button>
+            <button id="gate-burn" type="button" class="gate-btn gate-burn">
+              <span class="gate-dir">↓ 焚毁</span>
+            </button>
+            <button id="gate-return" type="button" class="gate-btn gate-return">
+              <span class="gate-dir-row">
+                <span class="gate-dir">退货 →</span>
+                <span class="btn-cost-dark">
+                  <svg class="px-ico px-ico-xs" aria-hidden="true"><use href="#ico-coin"></use></svg>
+                  <span id="return-cost">-40</span>
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PULSE PURGE / CRISIS SHIP ACTION DECK -->
+        <div id="raid-deck" class="raid-deck" hidden>
+          <button id="btn-shock" type="button" class="px-btn raid-shock" disabled>
+            <svg class="px-ico" aria-hidden="true"><use href="#ico-wave"></use></svg>
+            <span id="shock-lbl">引力波 0/5</span>
+          </button>
+          <button id="btn-whack" type="button" class="px-btn px-btn-gold raid-whack">
+            <svg class="px-ico" aria-hidden="true"><use href="#ico-target"></use></svg>
+            <span>脉冲拦截</span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- NATIVE DIALOG: IN-RUN EQUIPMENT SHOP (Single close button) -->
+  <dialog id="dlg-shop" class="px-dialog">
+    <div class="dlg-head">
+      <span class="dlg-title-row">
+        <svg class="px-ico px-ico-md" aria-hidden="true"><use href="#ico-wrench"></use></svg>
+        <span class="dlg-title">设备</span>
+      </span>
+      <span class="pill pill-gold pill-ico">
+        <svg class="px-ico" aria-hidden="true"><use href="#ico-coin"></use></svg>
+        <span id="shop-money">180</span>
+      </span>
+    </div>
+    <div id="shop-list" class="shop-list"></div>
+    <div class="dlg-foot">
+      <button id="btn-shop-close" type="button" class="px-btn dlg-btn">关闭</button>
+    </div>
+  </dialog>
+
+  <!-- NATIVE DIALOG: ENDING ARCHIVE CARD (Single action: 重玩) -->
+  <dialog id="dlg-ending" class="px-dialog">
+    <div class="dlg-head">
+      <span class="dlg-title">结案</span>
+      <span id="end-dex" class="pill pill-gold">1/7</span>
+    </div>
+    <div id="end-body" class="end-body"></div>
+    <div class="dlg-foot">
+      <button id="btn-replay" type="button" class="px-btn px-btn-gold dlg-btn">重玩</button>
+    </div>
+  </dialog>
+
+  <script src="audio.js"></script>
+  <script src="art.js"></script>
+  <script src="data.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
