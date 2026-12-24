@@ -2,7 +2,16 @@ name: Publish Game Jam
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'themes/**', '.github/workflows/pages.yml']
+    paths:
+      - 'index.html'
+      - 'themes/**'
+      - '.github/workflows/pages.yml'
+      - 'jiange/**'
+      - 'sanjin/**'
+      - 'huzi/**'
+      - 'afa/**'
+      - 'meijie/**'
+      - 'lige/**'
   workflow_dispatch:
   workflow_call:
 
@@ -27,7 +36,10 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Prepare homepage and closed rounds only
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Prepare homepage, archived games and direct play links
         shell: bash
         run: |
           set -eu
@@ -38,6 +50,7 @@ jobs:
             [[ -d "$dir" ]] || continue
             cp -R "$dir" _site/themes/
           done
+          node themes/system/previews.mjs
           if find _site -type l | grep -q .; then exit 1; fi
       - uses: actions/upload-pages-artifact@v5
         with:

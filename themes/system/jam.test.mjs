@@ -1,9 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import Jam from './calendar.js'
 import { run } from './jam.mjs'
 
@@ -125,4 +126,44 @@ test('a missed Saturday closes on Monday and an empty round stays empty', t => {
   assert.equal(metadata('002').closed, false)
   assert.match(read('AGENTS.md'),/\/002\//)
   assert.throws(() => run('open',next), /未提交/)
+})
+
+test('direct links follow main without listing games early or changing settled snapshots', t => {
+  const { commit, git } = project(t)
+  const publish = () => execFileSync(process.execPath, [fileURLToPath(new URL('./previews.mjs', import.meta.url))])
+  run('open', open)
+  const homepage = read('index.html')
+  const entry = 'jiange/001/index.html'
+  const html = '<title>试玩版</title><img src="assets/月亮.png">'
+  writeFileSync(entry, html)
+  mkdirSync('jiange/001/assets')
+  writeFileSync('jiange/001/assets/月亮.png', Buffer.from([0, 255, 1]))
+  writeFileSync('jiange/001/.env', 'private')
+  writeFileSync('jiange/001/example.test.js', 'throw Error()')
+  writeFileSync('huzi/001/index.html', '<!-- placeholder -->')
+  writeFileSync('lige/001/index.html', '<title>有链接的作品</title>')
+  symlinkSync('../../index.html', 'lige/001/link.html')
+  mkdirSync('jiange/002')
+  writeFileSync('jiange/002/index.html', '还未开期')
+  commit(open + 1000)
+  publish()
+  assert.equal(read('_site/' + entry), html)
+  assert.deepEqual([...readFileSync('_site/jiange/001/assets/月亮.png')], [0, 255, 1])
+  for (const path of ['jiange/001/.env', 'jiange/001/example.test.js', 'jiange/002', 'huzi', 'lige', 'afa', 'themes']) {
+    assert.equal(existsSync('_site/' + path), false, path)
+  }
+  assert.equal(read('index.html'), homepage)
+  assert.deepEqual(metadata('001').games, [])
+  rmSync('_site', { recursive: true })
+  assert.equal(git('status', '--porcelain'), '')
+
+  run('close', deadline)
+  const settled = read('index.html')
+  assert.deepEqual(metadata('001').games, [{ player: 'jiange', title: '试玩版' }])
+  writeFileSync(entry, '<title>更新版</title>')
+  commit(deadline + 1000)
+  publish()
+  assert.equal(read('_site/' + entry), '<title>更新版</title>')
+  assert.equal(read('themes/001/jiange/index.html'), html)
+  assert.equal(read('index.html'), settled)
 })

@@ -44,7 +44,7 @@ function publish(rounds) {
     '<script id="rounds" type="application/json">' + data + '</script>')
 }
 
-function submitFiles(commit, player, id) {
+export function copyGame(commit, player, id, directory, include = () => true) {
   const base = player + '/' + id + '/'
   const files = git('ls-tree', '-rz', commit, '--', base).split('\0').filter(Boolean).map(row => {
     const tab = row.indexOf('\t')
@@ -63,7 +63,8 @@ function submitFiles(commit, player, id) {
   if (!html) return
   const title = html.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1].replace(/\s+/g, ' ').trim().slice(0, 80)
   for (const { hash, name } of files) {
-    const dest = 'themes/' + id + '/' + player + '/' + name
+    if (!include(name)) continue
+    const dest = directory + '/' + name
     mkdirSync(dirname(dest), { recursive: true })
     const blob = execFileSync('git', ['cat-file', 'blob', hash], { maxBuffer: 128 * 1024 * 1024 })
     writeFileSync(dest, blob, { flag: 'wx' })
@@ -81,7 +82,7 @@ function settle(round) {
   const [stamp, commit] = row.split(' ')
   if (Number(stamp) * 1000 < Date.parse(round.start)) throw Error('找不到本期开期提交，请检查主分支与系统时间')
   const id = Jam.number(round.number)
-  round.games = Jam.members.map(player => submitFiles(commit, player, id)).filter(Boolean)
+  round.games = Jam.members.map(player => copyGame(commit, player, id, 'themes/' + id + '/' + player)).filter(Boolean)
   round.commit = commit
   round.closed = true
   writeFileSync(pathFor(round), JSON.stringify(round, null, 2) + '\n')
