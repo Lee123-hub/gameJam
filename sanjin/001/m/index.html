@@ -6485,7 +6485,7 @@ const has=i=>game.skills.includes(i),maxHP=()=>100+(has(6)?30:0)+(game.post||0)*
 const pad=document.getElementById('pad'),rim=document.getElementById('rim')
 const safe=document.getElementById('safe'),stage=document.getElementById('stage')
 const padCtx=pad.getContext('2d'),fingers=new Map()
-const stick={x:144,y:587,dx:0,dy:0,amount:0,id:null}
+const stick={x:144,y:587,scale:1.2,dx:0,dy:0,amount:0,id:null}
 let deck=W,side=0,turned=false,contextButton=null
 const moves=[
  {id:'jump',label:'跳跃',dx:318,y:631,r:53,light:'#5fb5ba',body:'#237789'},
@@ -6559,7 +6559,8 @@ function locate(e){
 }
 function inRect(x,y,r){return r&&x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h}
 function moveStick(x,y){
- const dx=x-stick.x,dy=y-stick.y,len=dist(dx,dy),f=min(1,64/max(1,len))
+ // 摇帽跟随手指，移动死区和达到全速的距离保持不变。
+ const dx=x-stick.x,dy=y-stick.y,len=dist(dx,dy),f=min(1,64*stick.scale/max(1,len))
  stick.dx=dx*f;stick.dy=dy*f*.68
  // 横向行程决定速度，竖直或微小抖动不会触发移动。
  const amount=clamp((abs(dx)-10)/37)
@@ -6627,7 +6628,7 @@ function actionInk(id){
   path('M25 5Q23 -24 -9 -13L-10 -21L-27 -7L-6 2L-8 -6Q15 -15 25 5Z',MILK,INK,3.3)
  }
 }
-function joystick(x,y,focus){
+function joystick(x,y,focus,scale=1){
  const awake=stick.id!==null
  at(x,y,()=>{
   if(focus)alpha(.64+.23*sin(time*5),()=>circ(0,0,101+sin(time*5)*3,null,GOLD,5))
@@ -6640,7 +6641,7 @@ function joystick(x,y,focus){
    at(0,0,()=>path('M59 -20L82 0L59 20L63 0Z',active||focus&&s>0?GOLD:PAPER,INK,3),s,1)
    circ(0,s*72,3,PAPER)
   }
-  at(stick.dx,stick.dy,()=>{
+  at(stick.dx/scale,stick.dy/scale,()=>{
    circ(1,6,45,'#281820',INK,3)
    circ(0,0,46,awake?GOLD:PAPER,INK,4)
    circ(0,-3,39,grad(0,-43,0,35,'#ffedab','#edaf56','#ad572d'),INK,2.5)
@@ -6648,7 +6649,7 @@ function joystick(x,y,focus){
    star(0,-1,23,RED,4,.1,INK,2.8,.42)
    circ(0,-1,6,GOLD,INK,2)
   })
- },1,1)
+ },scale)
 }
 function actionCap(a,x,y,focus,scale=1,guide=false){
  const down=!guide&&heldKey(a.id),r=a.r,attack=a.id==='attack'
@@ -6688,7 +6689,8 @@ function paintPad(){
   const p=P,lesson=p.drill?['pair','moon'].includes(p.drill.part)?'[send]':'':world.sign?.open?'':openingLesson(p)||''
   const glow=id=>lesson.includes('['+id+']')
   const overlap=(x,y,r)=>abs(x-(p.x-camX+side))<r+38&&abs(y-(p.y-lift()-56))<r+48
-  alpha(overlap(stick.x,stick.y,93)?.49:.88,()=>joystick(stick.x,stick.y,glow('right')))
+  const nearStick=dist(max(0,abs(stick.x-(p.x-camX+side))-38),max(0,stick.y-(p.y-lift())))<93*stick.scale
+  alpha(nearStick?.62:.88,()=>joystick(stick.x,stick.y,glow('right'),stick.scale))
   for(const a of moves){
    const x=deck-a.dx,y=a.y
    let opacity=heldKey(a.id)?1:overlap(x,y,a.r)?.34:glow(a.id)?1:.94
@@ -11788,7 +11790,7 @@ function touchDown(e){
  }
  const a=nearestAction(pos.x,y)
  if(a){activate(e.pointerId,a);return}
- if(stick.id===null&&pos.x<stick.x+168&&y>stick.y-170){
+ if(stick.id===null&&pos.x<stick.x+168*stick.scale&&y>stick.y-170*stick.scale){
   stick.id=e.pointerId;activate(e.pointerId,'stick');moveStick(pos.x,y);return
  }
  if(!P.drill&&atSign()&&abs(x-world.sign.x+camX)<86&&y>floorY-282&&y<floorY-69)activate(e.pointerId,'interact')
