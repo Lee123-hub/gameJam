@@ -3,6 +3,24 @@
   "theme": "月亮正在退货",
   "start": "2026-12-21T00:00:00.000Z",
   "end": "2026-12-26T09:04:21.000Z",
-  "closed": false,
-  "games": []
+  "closed": true,
+  "games": [
+    {
+      "player": "jiange",
+      "title": "月亮退货官"
+    },
+    {
+      "player": "sanjin",
+      "title": "退货勇者 · 月亮正在退货"
+    },
+    {
+      "player": "meijie",
+      "title": "今晚不宜赏月 · No refunds，thanks"
+    },
+    {
+      "player": "lige",
+      "title": "潮来搭去 · 海不再接受任何东西"
+    }
+  ],
+  "commit": "abecc8896c19d41e90d4fd5679ca1cb2208384b2"
 }

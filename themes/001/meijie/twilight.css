@@ -1,0 +1,69 @@
+/* Warm overhead light, cooler terminal panels and two-colour screen print accents. */
+:root{--shadow:#221c38;--ink:#2d2240;--pale:#fff0d4;--paper:#f9e9cf;--gold:#f6c182;--yellow:#fac287;--teal:#93e2ca;--red:#f7a0a4;--space:#41345e}
+body,#viewport{color:var(--pale);background:#3f335b}
+.sky{background:linear-gradient(#342951 0%,#514579 48%,#98608a 76%,#3a385b 85%)}
+.sky:before{background:radial-gradient(ellipse at 50% 23%,#da97b750,transparent 37%),linear-gradient(180deg,#25214614,transparent 58%)}
+html[data-retro=on] body:after{opacity:.55}
+.moon{filter:drop-shadow(0 2px 0 #2e1d45) drop-shadow(0 0 14px #f7bb9c5c)}
+.moon img{filter:brightness(1.07) saturate(.92)}
+.wide .spr-rocket,.wide .spr-junk,.flying .spr-rocket,.debris,.spr-dart,.site .spr,.orbiter .part{filter:brightness(1.09) drop-shadow(0 2px 1px #291e3eb0)}
+.flightlines{filter:brightness(1.18)}
+.flame{background:linear-gradient(180deg,#eb728200,#db6473cc 28%,#eb7866 65%,#ffbb84)}
+.flame i{background:linear-gradient(#ee9185,#f3a370 64%,#ffe9b3)}
+.down{filter:drop-shadow(0 0 6px #ea626c64)}
+.bracket{color:#ffaea1}.bracket b{background:#b44963;color:#fff3cf;border-color:#f7ad9b}
+.site.aimed b{background:#873d58;color:#fff4d6;border-color:#f79b8a}
+.site b,.site.gun b,.site.lot b{box-shadow:0 2px #241633}
+.site.gun b,.site.lot b{background:#343151;color:#ffdb9a;border-color:#dbac95}
+.plus,.tall .plus{background:#4e354fb0;color:#ffdd9f;border-color:#ffcb82}
+.sky .quip{background:#ffebcb;color:#35254c;box-shadow:0 0 0 2px #e7aa9e,0 4px 0 2px #2d1e43}
+.hud2,.foot{background:linear-gradient(180deg,#5b456c 0 4px,#403359 5px 100%);color:#fcebd6;border-color:#927290}
+.hud2{box-shadow:0 3px #2d1e42,0 5px #ca869625}
+.hud2:after,.foot:after{background:linear-gradient(90deg,#ec848f 0 7%,#edb884 7% 11%,#70c5b3 11% 14%,#86678b 14% 86%,#70c5b3 86% 89%,#edb884 89% 93%,#ec848f 93%)}
+.meter:before{background:#7a6087}
+.meter small,.goal b small{color:#e9d6e0}
+.brand{color:#ffe7c9;text-shadow:2px 2px #9b4967}
+.brand span{color:#ff9c9f}
+.science small{color:#a5ecd6;background:#2c505f}
+.goalbar i{background:#675078;box-shadow:inset 0 2px #332544}
+.goalbar i.ok{background:#f0a07b;box-shadow:inset 0 3px #ffd397,inset 0 -3px #cd687c}
+.rail,.rightRail{background:#392e52ed;border-color:#81bcba;color:#fff0d5;box-shadow:0 0 0 3px #291e40,4px 6px #2e1b407d}
+.rightRail{border-color:#df8d9b;background:#462f50f2}
+.rail h3{color:#b1efdc;background:#365668;border-color:#638390;box-shadow:inset 0 2px #5a8290}
+.rightRail h3{color:#ffbec3;background:#713852;border-color:#b26b81;box-shadow:inset 0 2px #aa6982}
+.rail h3 span{color:#fcebd3}
+.resource strong{color:#9addc9}
+.resource span:not(.part),.sidefoot,.legend,.grant{color:#ecdae5}
+.resource+.resource,.sidefoot{border-top-color:#776386}
+.risk i{background:#664360}
+.risk:first-of-type em{background:#f28591}.risk em{background:#e99e86}.risk:last-of-type em{background:#ebbe8a}
+.risk b{color:#ffb19f}
+.led{background:#97e3c1;box-shadow:0 0 0 2px #517675,0 0 7px #4fccaa69}
+.legend b:first-child{--legend:#92dac5}
+.legend b:nth-child(2){--legend:#f99398}
+.legend b:nth-child(3){--legend:#f2c37e}
+.navKey,.pause2,.dialog .close{color:#fff0d8;background:#63527e;border-color:#2f2140;box-shadow:inset 0 2px #9d85a6,inset 0 -5px #493765,0 3px #2f2241}
+.navKey.primary{color:#30233f;background:#f3bd83;box-shadow:inset 0 3px #ffe0aa,inset 0 -5px #c9796a,0 3px #261c36}
+.navKey[data-to=build]{background:#476878;box-shadow:inset 0 2px #79a8a4,inset 0 -5px #334963,0 3px #2f2241}
+.navKey.warn{background:#824966;box-shadow:inset 0 2px #bd7891,inset 0 -5px #60364e,0 3px #2f2241}
+.grant em{color:#ffdda3;background:#593e5b;border-color:#976881}
+.dialog{background:var(--paper)}
+.dialogHeader{background:#52406e;color:#ffebcb}
+.dialogHeader small{color:#f4dedf}
+.option{background:#fff2dc}
+.option.selected,.intervals .selected{background:#f9dca4;box-shadow:inset 0 0 0 3px #e6a66c,0 3px #54364d}
+.budget,.aside{background:#efdcc7}
+.go{background:#f4be80;box-shadow:inset 0 3px #fdddab,inset 0 -6px #d18471,0 3px #342538}
+.speed{background:#365865;color:#b6edda}
+.alarmView .dialogHeader,.redAction{background:#a74860;color:#fff2d8}
+.incident{background-image:url(art/base.png)}
+.page-start,.intro.stars{background:radial-gradient(ellipse at 17% 50%,#644571,transparent 44%),radial-gradient(ellipse at 90% 10%,#40607a,transparent 43%),linear-gradient(170deg,#352950,#503357 80%,#77435d)}
+.intro.stars:before{opacity:.72}
+.intro .official,.intro .motto{color:#efcecc}
+.intro .keyart{filter:brightness(1.06)}
+.intro .logotype{color:#ffe6c8;filter:drop-shadow(3px 3px 0 #cc647a) drop-shadow(-2px -1px #6facae)}
+.intro .logotype .bigword{color:#f7b880;text-shadow:0 6px #e1787b}
+.intro .logotype .bigword span{color:#eb8e9d;text-shadow:0 5px #913751}
+.intro .task{color:#9ce3cb}
+.intro .story{color:#fbead5}
+.official svg,.brand svg,.rail .symbol,.navKey svg{filter:brightness(1.08)}

@@ -1,0 +1,50 @@
+/* Reused disc and glove atlas, unified with the 166px disc and 1600px world. */
+#viewport .sky .moon { width:166px; height:166px }
+.moon .mitt9.grip {background-position:100% 0}
+.moon .mitt9.grip b {right:auto;left:-.5px;bottom:3px;transform:rotate(36deg)}
+.moon .mitt9.index {background-position:0 100%}
+.moon .mitt9.index b {bottom:29px;right:-6px;transform:rotate(68deg)}
+.moon .mitt9.palm b {bottom:0;right:7px;transform:rotate(-22deg)}
+.moon .expression11,.moon .motion11 {position:absolute;inset:0;overflow:visible;width:100%;height:100%;pointer-events:none}
+.moon .motion11 {z-index:4}
+.moon .expression11,.moon .whistle11,.moon .taunt11,.moon .motion11>g {display:none}
+.moon:is([data-act=whistle],[data-act=taunt]) .expression11,
+.moon[data-act=whistle] :is(.whistle11,.notes11),
+.moon[data-act=taunt] .taunt11,
+.moon:is([data-act=wake],[data-act=taunt]) .alert11,
+.moon[data-act$=Prep]:not([data-act=sweepPrep]) .wind11,
+.moon:is([data-act=sweep],[data-act=pitch],[data-act=meteor],[data-act=rock],[data-act=block],[data-act=throw]) .wisp11,
+.moon:is([data-act=meteorPrep],[data-act=rockPrep]) .meteor11{display:block}
+.moon[data-act=rockPrep] :is(.spark11,.flame11){display:none}
+.moon .notes11,.moon .wind11 {filter:drop-shadow(1px 2px 0 #482340a6)}
+.moon[data-act=meteorPrep] .cracks11 {display:block}
+.moon[data-act=meteorPrep] .meteor11 {filter:drop-shadow(0 0 8px #ff9968)}
+.moon[data-act=meteorPrep] .stone11 path:first-child{stroke:#ffca79;fill:#e0785f}
+.moon[data-act=meteorPrep] .stone11 path:nth-child(4){stroke:#ffdd82}
+.moon .huff{left:96px;top:115px}
+
+
+.moon .arm9.reaching{z-index:auto}
+.moon .arm9.reaching .rope9{z-index:1}
+.moon .arm9.reaching .mitt9{z-index:3}
+
+/* The gesture and its accents are sampled from the simulation clock. */
+.moon .salute14,.moon .smirk14,.moon .mitt9.salute b{display:none}
+.moon[data-act=retort] :is(.expression11,.smirk14){display:block}
+.moon .mitt9.salute{background:none}
+.moon .mitt9.salute .salute14{display:block;position:absolute;inset:0;overflow:visible;width:100%;height:100%}
+
+
+/* The face artwork stays in place underneath the moving eyelids and mouth. */
+.moon :is(.ink16,.spin16){position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.moon .spin16{z-index:1}
+.moon :is(.ink16,.grit16,.roar16,.rotor16){display:none}
+.moon:is([data-mood=grit],[data-mood=roar]) .ink16,
+.moon[data-mood=grit] .grit16,.moon[data-mood=roar] .roar16{display:block}
+
+/* The projected face occupies the same 166px disc as the original art. */
+.moon .sphere17{display:none;position:absolute;inset:0;width:100%;height:100%}
+.moon .turning17 .sphere17{display:block}
+.moon .turning17>:is(img,.ink16){visibility:hidden}
+html[data-color=dusk] .moon .sphere17{filter:brightness(1.07) saturate(.92)}
+.moon .rim20{position:absolute;left:-45px;top:-45px;width:256px;height:256px;pointer-events:none;z-index:2}
