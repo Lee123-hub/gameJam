@@ -21,7 +21,8 @@ const Jam = (() => {
     if (active) return { round: latest, target: Date.parse(latest.end), playing: true }
     const { start, end, next } = windowAt(now)
     // If the publish job is late, stay at zero and wait for the actual topic.
-    const target = now < first ? first : now < end ? start : next
+    const currentEnded = latest && Date.parse(latest.start) === start && (latest.closed || now >= Date.parse(latest.end))
+    const target = now < first ? first : now < end && !currentEnded ? start : next
     return { number: (latest?.number || 0) + 1, target, playing: false }
   }
   return { members, first, number, windowAt, clock, china, state }
