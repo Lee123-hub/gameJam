@@ -1,0 +1,78 @@
+/* Two linked readouts keep the payout timer and the data milestone in view. */
+.wide .hud2{height:78px;gap:18px;padding:0 28px}
+.wide .meter:before{left:calc(-2vw + 4px);height:40px}
+.wide .rail{top:103px}
+.wide .brand{font-size:23px}
+.hud2 .meter.funding,.hud2 .meter.science{flex-direction:column;align-items:stretch;gap:3px;white-space:nowrap;text-align:left}
+.wide .meter.funding{width:208px}
+.wide .meter.science{width:265px}
+.hud2 .readout,.nextGrant,.bonusRow,.bonusRow strong{display:flex;align-items:center}
+.hud2 .readout{gap:9px;height:29px}
+.hud2 .readout small{margin-left:auto}
+.hud2 .readout .digits{font-size:28px}
+.meter .limit{color:#d9c7dc;font-size:16px}
+.hud2 .meter .nextGrant,.bonusRow{font-size:14px;justify-content:space-between;color:#eddae5;line-height:20px;gap:8px}
+.nextGrant strong,.bonusRow strong{color:#ffcf90;font-size:16px;letter-spacing:.1px}
+.nextGrant .digits{font-size:20px;color:#fff0cc;min-width:55px}
+.nextGrant .pixelDigits{width:100%}
+.bonusRow strong{gap:4px}
+.meter .bonusRow .gift{width:18px;height:18px}
+.rewardTrack{
+  display:block;position:relative;flex:1;height:13px;background:#28213c;
+  box-shadow:inset 0 1px #17162a,0 1px #816585;
+  border:2px solid #2a1d3a;border-radius:2px;overflow:hidden;
+}
+.rewardTrack:before,.rewardTrack i{
+  position:absolute;top:0;bottom:0;left:0;right:0;
+  mask-image:linear-gradient(90deg,#000 82%,transparent 82%);mask-size:6.666667% 100%;
+}
+.rewardTrack:before{content:"";background:#594667}
+.rewardTrack i{background:linear-gradient(#c7f0ce 0 20%,#83cfb7 20% 74%,#529e96 74%);clip-path:inset(0 calc(100% - var(--fraction,0%)) 0 0)}
+.receiptNote:not([hidden]){position:absolute;top:calc(100% + 19px);left:50%;transform:translateX(-50%);padding:5px 11px;font-size:15px;letter-spacing:.2px;white-space:nowrap;background:#325561;color:#e2ffdb;border:2px solid #69ab9c;box-shadow:0 3px #251d37;border-radius:3px}
+.wide .navKey{min-width:164px}
+.wide .navKey.primary{min-width:210px}
+.wide .foot nav{gap:17px}
+.wide .foot:before{
+  content:"";position:absolute;left:3.5%;right:3.5%;top:50%;height:8px;opacity:.28;
+  background:repeating-linear-gradient(120deg,#af8ca7 0 7px,transparent 7px 13px);
+  mask-image:linear-gradient(90deg,#000,transparent 22%,transparent 78%,#000)
+}
+.fundsView .ledgerTop{margin-bottom:12px;padding-bottom:12px}
+.fundsView .ledgerTop .amount b{font-weight:normal}
+.fundsView .paytime{margin-top:12px;padding-top:10px}
+.bonusDetail{margin-top:14px;padding:10px 13px 9px;background:#463752;color:#ffedce;border-radius:4px;box-shadow:inset 0 -3px #32283e}
+.bonusDetail>div{display:flex;align-items:center;gap:6px;font-size:15px}
+.bonusDetail .bit{width:20px;height:20px}
+.bonusDetail strong{color:#ffcb88}
+.bonusDetail>div>span{margin-left:auto;color:#9fe4cb;font-size:15px}
+.bonusDetail .rewardTrack{margin:6px 0 7px;height:12px}
+.bonusDetail p{margin:0;font-size:13px;font-weight:600;color:#f3dcd6}
+.bonusDetail p b{color:#97e4ca}
+.fundsView .inner .attend{height:72px}
+.fundsView .inner .aside{margin:10px 0}
+.fundsView .inner .go{margin-top:10px}
+.tall .hud2{height:109px;grid-template-rows:56px 29px;grid-template-columns:42% 1fr 33px;gap:5px 9px;padding:7px 12px 8px}
+.tall .hud2 .meter.funding,.tall .hud2 .meter.science{width:100%;margin-right:0;gap:3px}
+.tall .hud2 .readout{gap:5px;height:23px}
+.tall .hud2 .readout .digits{font-size:22px}
+.tall .readout .limit{font-size:12px}
+.tall .hud2 .readout small{font-size:12px;padding:1px 3px}
+.tall .hud2 .meter .nextGrant,.tall .bonusRow{font-size:12px;letter-spacing:0;gap:4px;line-height:18px}
+.tall .nextGrant .digits{min-width:41px;font-size:15px}
+.tall .nextGrant strong,.tall .bonusRow strong{font-size:12px}
+.tall .meter .bonusRow .gift{width:14px;height:14px}
+.tall .meter .bonusRow .rewardTrack{height:11px}
+.tall .bonusRow .rewardTrack:before,.tall .bonusRow .rewardTrack i{mask-size:10% 100%}
+.tall .hud2 .meter.funding{position:static}
+.tall .receiptNote:not([hidden]){font-size:12px;top:121px;left:auto;right:12px;transform:none;padding:2px 5px}
+.wide .receiptNote:not([hidden]){left:0;transform:none}
+.tall .foot{height:72px;justify-content:center;padding:3px 14px 0}
+.tall .foot nav{margin:0;gap:8px}
+.tall .navKey{height:48px;font-size:16px}
+/* A face and two separate hand sprites. Their pivot points stay at the wrists. */
+.wide .sky button.moon{width:134px}
+.tall .sky button.moon{width:89px}
+.moon,.alarmMoon{aspect-ratio:1;isolation:isolate}
+.sky .moon{display:block;overflow:visible;border-radius:50%;cursor:pointer}
+.moon .moonFace,.alarmMoon .moonFace{width:100%;height:100%;position:static;display:block;pointer-events:none;transform:none}
+.gesture{position:absolute;display:block;aspect-ratio:1;background:url("art/hands.png") 0 0/200% 200% no-repeat;filter:brightness(1.09) drop-shadow(0 2px 0 #291a3a4f)}
