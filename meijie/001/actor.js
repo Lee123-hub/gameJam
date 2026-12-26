@@ -254,21 +254,21 @@ const MoonHands20=(()=>{
    const k=(...a)=>key(t,...a);
    if(fast){
      // A tucked elbow, then a straight drive with a short final finger lead.
-     const rest=restDir(m.hand),arm=k(-10,aim-20,-5,aim-19,0,aim-6,5,aim-3,9,aim-7,20,rest+20,27,rest);
+     const rest=restDir(m.hand),arm=k(-10,aim-20,-5,aim-19,0,aim-6,5,aim*.56+34,11,82,16,69,22,rest+38,27,rest);
      const flex=k(-8,-5,0,6,6,8,13,-4,24,0);
      return {arm,heading:arm+flex,roll:k(-10,43,0,146,5,159,16,108,25,48),
        tilt:k(-10,-13,-3,13,0,29,4,10,16,42,26,8),settle:ease(19,27,t),
        curls:[0,.04,.27,.56].map((l,j)=>k(-4,1,j<2?0:-1,.045+l,7,.18+l,21,.98)),
        spread:k(-3,0,2,.29,8,.18,17,0),thumb:k(-5,1,-1,.12,9,.36,22,1),
-       aim,heavy:false,contact:k(-4,0,-2,.5,0,1,6,1,13,0)};
+       aim,heavy:false,contact:k(-4,0,-2,.5,0,1,5,1,12,0)};
    }
-   const finish=heavy?7:5;
+   const finish=heavy?9:8;
    // Drive the distal forearm first. The wrist adds only a local bend.
    // In a cross-body wind-up, travel through -180, never spin via zero.
    const cross=!side&&!front,ray=aim-(cross?360:0);
    const rest=m.hand>0?-26:-64;
    const held=side?-38:front?-45:-96,snap=side?ray-24:front?ray-5:ray+15;
-   const through=side?57:front?86:-219;
+   const through=side?72:front?79:-242;
    // One acceleration into release. Restarting an ease at each key creates
    // a false stop in the middle of a fast throw.
    const u=clamp((t+10)/10),drive=u+u*(1-u)*(.92*u-.31);
@@ -281,7 +281,7 @@ const MoonHands20=(()=>{
    // During recovery the fingers fold around the thumb and the projected
    // palm shortens before the forearm comes up. No flat half-turn to idle.
    const roll=side?k(-8,-15,-4,26,-1,86,1,139,finish,169,12,157,18,146,26,50):
-     front?k(-8,26,-3,74,0,145,finish,187,12,177,19,147,26,50):
+     front?k(-8,26,-5,53,1,155,finish,187,12,177,19,147,26,50):
      k(-8,15,-4,-52,-1,-112,1,-157,finish,-188,12,-180,19,-157,26,-58);
    const tilt=side?k(-8,6,-3,28,0,7,finish,-16,12,-11,19,38,23,47,27,8):
      front?k(-8,12,-2,55,0,41,finish,-10,12,-14,19,39,23,46,27,8):
@@ -290,9 +290,9 @@ const MoonHands20=(()=>{
    // Thumb gives way first. The two propelling fingers finish together.
    const curls=[peel(-2,1,.02),peel(-2,0,.09),peel(-3,0,.29),peel(-4,-1,.52)];
    const fan=m.mode==='cluster'?1.4:burst?1.48:rock?.55:front?.63:side?.87:1.04;
-   const twist=m.mode==='pitch'?k(-10,0,-6,-36,-2,16,2,27,8,0)*(cross?-1:1):0;
+   const twist=m.mode==='pitch'?k(-10,-14,-8,-33,-4,4,2,24,8,0)*(cross?-1:1):0;
    return {arm,heading,roll:roll+twist,tilt,curls,settle:ease(20,27,t),spread:k(-6,.02,0,fan*.54,3,fan,10,.42,18,.02),
-     thumb:k(-6,1,-2,.1,2,0,12,.33,18,.68,23,.98),t,aim,heavy,contact:k(-5,0,-2,.66,0,1,1,1,9,0)};
+     thumb:k(-6,1,-2,.1,2,0,12,.33,18,.68,23,.98),t,aim,heavy,contact:k(-5,0,-2,.66,0,1,3,1,11,0)};
  }
  // The idle drawing's axis from the cuff centre to the knuckles.
  function blendPose(base,dir,target,w,followArm=false){
@@ -333,7 +333,7 @@ const MoonHands20=(()=>{
      thumb:k(-5,.34,-1,.44,4,.20,10,.45,22,1),spread:k(-5,.36,-1,.09,3,.11,8,.45,20,0),
      settle:ease(15,23,t)};
  }
- function gesture({style,sign,cast,ct,active,pose,p,st,beat,power,wrench,lag,drop,wheel,grab,pointing=0}){
+ function gesture({style,sign,cast,ct,active,pose,p,st,beat,power,wrench,lag,drop,wheel,grab,pointing=0,swipe}){
    const rest=restDir(sign);
    const open=(heading,roll,tilt,curl,spread,thumb=.2,trail=.12,arm=heading,settle=0)=>({
      arm,heading,roll,tilt,curls:[curl,curl+trail*.23,curl+trail*.65,curl+trail],spread,thumb,settle
@@ -380,6 +380,9 @@ const MoonHands20=(()=>{
        const hold=key(t,-136,0,-104,1,-52,1,-30,0);
        grip.curls=grip.curls.map((f,i)=>mix(f,.56+.38*press+.02*i,hold));
        grip.thumb=mix(grip.thumb,.33+.64*press,hold);
+       // Cup the outside of the payload. Leave its inside edge clear
+       // for the other palm at both pressure peaks.
+       grip.press=hold*(.5+.5*press);
      }
      return grip;
    }
@@ -388,8 +391,8 @@ const MoonHands20=(()=>{
    if(cast&&!active&&cast.mode==='cluster'&&ct>=-139&&ct< -27){
      const u=ease(-139,-104,ct)*(1-ease(-52,-27,ct));
      const squeeze=key(ct,-104,0,-91,1,-78,0,-65,1,-52,0);
-     const dir=mix(rest,-111,u);
-     const support=open(dir-u*13,42+109*u,9+20*u,mix(.97,.18+.49*squeeze,u),
+     const dir=mix(rest,-128-12*squeeze,u);
+     const support=open(dir-u*12,42+78*u,9+11*u,mix(.97,.13+.15*squeeze,u),
        .48*u*(1-squeeze),1-u*(.8-.33*squeeze),.12*u,dir,1-u);
      support.bow=.38*u;return support;
    }
@@ -418,10 +421,18 @@ const MoonHands20=(()=>{
      // Curl the short fingers first and rotate around the long axis.
      // Closing the hand moves its cuff back to the painted fist pivot.
      const close=Math.max(1-ease(-.613,-.435,t),ease(.59,.82,t));
-     const arm=k(-.613,4,-.43,-33,-.25,-60,.06,-74,.20,-66,.39,-44,.55,-38,.82,-51);
-     const flex=k(-.613,0,-.43,-7,-.25,-15,.06,-25,.20,-25,.39,-21,.55,-16,.82,0);
-     const vertical=open(arm+flex,k(-.613,36,-.43,-18,-.25,8,.04,25,.16,66,.21,78,.38,149,.55,176,.82,48),
-       k(-.613,8,-.45,34,-.08,9,.17,1,.37,-29,.67,37,.82,8),
+     // Keep the fingers high, pitch them in depth and roll the striking
+     // edge towards the actual rebound. An inside return uses the other edge.
+     const [vx,vy]=swipe.arc.v,signRoll=vx<0?-1:1;
+     const phi=Math.atan2(vy,vx)/rad,delta=.60*Math.min(phi,180-phi);
+     const aim=phi-(signRoll>0?90+delta:270-delta);
+     const roll=signRoll*Math.atan2(Math.sin(40*rad),Math.tan(delta*rad))/rad;
+     const strike=aim+20;
+     const arm=k(-.613,4,-.43,-33,-.25,-60,-.04,-73,.20,strike,.40,strike+17*signRoll,.56,-52,.82,-45);
+     const flex=k(-.613,0,-.43,-7,-.25,-15,.06,-23,.20,-20,.39,-9,.58,-5,.82,0);
+     const vertical=open(arm+flex,k(-.613,36,-.43,-18*signRoll,-.25,8*signRoll,.04,24*signRoll,
+       .20,roll,10/45,mix(roll,104*signRoll,.32),12/45,104*signRoll,.414,155*signRoll,.51,146*signRoll,.82,42),
+       k(-.613,8,-.45,34,-.08,9,.20,40,.37,-19,.67,34,.82,8),
        k(-.613,1,-.45,.53,-.29,.05,.3,.025,.56,.16,.69,.54,.82,1),
        k(-.613,0,-.23,.39,.17,.22,.36,.27,.63,.31,.8,0),
        k(-.613,1,-.25,.21,.17,.74,.38,.16,.67,.62,.82,1),.19,arm,close);
@@ -493,7 +504,7 @@ const MoonHands20=(()=>{
      for(let n=0;n<5;n++)thumb[n]=fist(thumb[n],...pad[n]);
    }
    fingers.push({j:4,pts:thumb,tip:thumb[4],radius:mix(5.85,6.7,closed),depth:thumb[2][2]});
-   const offset=[0,0];
+   const offset=[sign*(s.press||0)*10,0];
    if(s.contact){
      // World-space centre stays at the gameplay anchor. Slide the pads
      // around the object until the middle fingertip touches its rear edge.
@@ -675,7 +686,7 @@ function drawSat20(mitt,rig,scale,t){
  const g=surface.getContext('2d'),unit=surface.width/160;
  if(!g)return;
  g.save();g.setTransform(unit,0,0,unit,surface.width/2,surface.height/2);
- const r=19/scale;
+ const r=19/scale*Math.min(1,scale);
  g.beginPath();g.rect(-38,-38,76,76);
  if(t< -3){
    for(const f of rig.fingers.slice(0,2)){
@@ -804,6 +815,29 @@ function saluteArm20(holder,sign,p,time,shift,y,tilt){
    const co=Math.cos(pose.rad),si=Math.sin(pose.rad);
    return [pose.shift+u*pose.squash*co-v/pose.squash*si,pose.y+u*pose.squash*si+v/pose.squash*co,depth];
  }
+// Gloves and brush marks share integer ticks in the 1600 × 900 arena.
+// Rounded Hermite joins pass each moving target. The last step and the
+// follow-through share the exact tangent of the rebounding craft.
+function sweepReach20(arc,t){
+ const {knots,v,speed}=arc,last=knots.at(-1);
+ if(t>=-1){
+   const d=speed*(1+(t<0?t:8/3*(1-Math.max(0,1-t/8)**3)));
+   return [last.p[0]+v[0]*d,last.p[1]+v[1]*d];
+ }
+ if(t<=knots[0].t)return knots[0].p;
+ const i=knots.findIndex(o=>o.t>=t),a=knots[i-1],b=knots[i],h=b.t-a.t;
+ const u=(t-a.t)/h,w=u*u*(3-2*u);
+ function tangent(j,k){
+   if(!j)return 0;
+   if(j===knots.length-1)return speed*v[k];
+   const l=knots[j-1],m=knots[j],r=knots[j+1];
+   const inV=(m.p[k]-l.p[k])/(m.t-l.t),outV=(r.p[k]-m.p[k])/(r.t-m.t);
+   return inV*outV<=0?0:2*inV*outV/(inV+outV);
+ }
+ return [0,1].map(k=>a.p[k]*(1-w)+b.p[k]*w+
+   h*u*(1-u)*((1-u)*tangent(i-1,k)-u*tangent(i,k)));
+}
+
 function animateActor(root,x){
  const face=root.querySelector('.moon');if(!face)return;
  const get=s=>face.querySelector('.'+s);
@@ -834,8 +868,9 @@ function animateActor(root,x){
  const parry=block||!!lead;
  const swing=lead?anticipate:block?key(0,1,.18,1.04,.36,.97,.55,.84,.72,.24,.83,-.035,.94,0):0;
  const coil=wind?key(0,0,.08,.14,.16,.88,.21,1.13,.29,1,.71,1,.85,1.14,.97,1.14,1,1.1):0;
- const range=sweep?key(0,0,.066,.05,.11,.19,.155,.62,.20,1,.305,1,.37,1.07,.435,1.08):0;
- const returning=sweep?key(0,0,.44,0,.565,.07,.68,.47,.76,.95,.805,1.07,.91,.99,1,1):0;
+ const sweepTime=wind?p*84-93:sweep?p*45-9:0;
+ const range=wind||sweep?ramp20(x.swipe.arc.knots[0].t-3,2,sweepTime):0;
+ const returning=sweep?ramp20(5,28,sweepTime):0;
  const slap=range*(1-returning);
  const latched=x.grab;
  const pitcher=pitch||pose==='pitch', armThrow=casting||pitcher||rock||pose==='rock'||meteor||pose==='meteor';
@@ -854,7 +889,7 @@ function animateActor(root,x){
  const fast=cast?.mode==='fast',cluster=cast?.mode==='cluster',curveball=cast?.mode==='pitch';
  const press=cluster?track(ct,-139,0,-104,1,-52,1,-27,0):0;
  const crush=cluster&&ct>=-104&&ct<=-52?Math.sin(Math.PI*(ct+104)/26)**2:0;
- const draw=fast?track(ct,-139,0,-73,1,-15,1,-5,.96,-1,0):0;
+ const draw=fast?track(ct,-139,0,-73,.73,-43,.92,-15,1.08,-5,1,-1,0):0;
  const twist=curveball?track(ct,-27,0,-20,1,-12,-.65,-6,.56,-1,-.61,6,0):0;
  // The torso winds first. Its weight has already shifted when the wrist snaps.
  const loop=wheel?.strength||0;
@@ -884,14 +919,28 @@ function animateActor(root,x){
    tired?sag*(8+breath*(3-2*p)):block?-side*14*swing:taunt?8+3*beat:
    wind||sweep?side*(-19*load+43*slap):casting||prep||release?(armThrow?side:1)*(19*wrench-22*power):st*1.1;
  if(cast){
-   y=14*wrench+32*power-8*loop+track(ct,12,0,18,11,22,0);
-   shift=side*(18*wrench-29*power+12*loop);
-   tilt=side*(-14*wrench+17*power-13*loop);
+   // Transfer weight from the loaded shoulder into the actual lane. The
+   // ribcage leads the palm, then sinks under the momentum of the empty arm.
+   const lateral=cast.route==='side',cross=cast.route==='cross';
+   const aim=side*(cast.target-800)/700;
+   const loadTurn=lateral?-1:1;
+   const carryX=fast?aim*27:cross?-26+aim*6:lateral?15+aim*12:aim*30;
+   const roll=fast?-aim*12:cross?16:lateral?-10-aim*3:5-aim*13;
+   const rise=track(ct,0,0,7,11,13,19,18,11,24,-2,31,0);
+   const coil=cast.style==='rock'?track(ct,-180,0,-148,1,-124,.57,-101,0):0;
+   y=(cross?16:9)*wrench+(fast?9:cross?20:lateral?9:17)*power+rise-8*loop+9*coil;
+   shift=side*(17*loadTurn*wrench+carryX*power+12*loop+10*coil);
+   tilt=side*(-14*loadTurn*wrench+roll*power-13*loop-8*coil);
    if(fast){
-     shift=side*(27*draw-20*power);tilt=side*(-17*draw+11*power);y=3*draw+7*power;
+     shift=side*(23*draw+carryX*power);tilt=side*(-15*draw+roll*power);y+=5*draw;
    }else if(cluster){
      shift*=1-press;y+=16*press+7*crush;tilt*=1-press;
    }else if(curveball){tilt+=side*9*twist;shift-=side*8*twist}
+   if(cast.style==='meteor'){
+     // Roll back from the fan as all three fragments pass the far cheek.
+     const clear=track(ct,-4,0,1,.21,7,1,11,1,19,0);
+     shift+=side*33*clear;y-=16*clear;
+   }
    if(wheel){
      shift-=side*wheel.strength*26;
      y+=wheel.strength*(7-1.8*Math.cos(wheel.theta));
@@ -900,47 +949,37 @@ function animateActor(root,x){
  }
  let sweepX=0,sweepY=0;
  if(wind||sweep){
-   // Keep the contacts in world coordinates. Move the shoulder and the rest
-   // of the character with the swipe, leaving some elastic reach at full travel.
-   const {first:f,last:g,count}=x.swipe;
-   const arc=Math.min(1,range),pass=Math.min(1,Math.max(0,(arc-.27)/.73));
-   const outward=Math.max(0,(range-1)*12.5);
-   const edge=Math.abs(lerp(f[0],g[0],pass)-800)*widthScale+outward*26;
-   const down=(lerp(f[1],g[1],pass)-188)*heightScale;
-   const travel=arc*(1-Math.min(1,returning));
-   const d=lerp(115,75,load),z=lerp(-13,75,load);
-   sweepX=lerp(d,edge,travel);
-   sweepY=lerp(z,down,travel)+(sweep?((count>1?6:27)*Math.sin(arc*Math.PI)-21*outward-26*returning)*(1-returning):0);
-   // For a very close target, start inside its lane and level the palm
-   // before contact. The far reach, the hit itself and recovery stay exact.
-   if(sweep&&arc<1){
-     const near=1-ramp20(105,310,Math.abs(g[0]-800));
-     sweepX-=160*arc*(1-arc)*near;
-     sweepY=lerp(sweepY,down,near*ramp20(0,.76,arc));
+   const {arc,last}=x.swipe,t=sweepTime;
+   const start=arc.knots[0].t,open=ramp20(start-24,start,t),drive=open*(1-returning);
+   const [u,v]=sweepReach20(arc,t);
+   const peel=ramp20(5,15,t)*(1-ramp20(15,28,t));
+   const back=arc.v[0]<0;
+   const inside=back&&arc.marks.some(m=>Math.abs(m.p[0]-800)<95);
+   sweepX=lerp(lerp(115,75,load),u*widthScale,drive)+(back?(inside?26:-42):62)*arc.v[1]*peel;
+   sweepY=lerp(lerp(-13,75,load),v*heightScale,drive)-67*peel;
+   // Pick the shoulder lane once, before moving. A high inside target
+   // passes above the head; for a low one the moon ducks under the arm.
+   const edge=side*(last[0]-800)*widthScale,down=(last[1]-188)*heightScale;
+   const reach=Math.max(.20,1-192/Math.max(1,Math.hypot(edge,down)));
+   const lean=edge*reach,bob=down*reach;
+   const lead=ramp20(-9,2,t)*(1-returning);
+   const near=1-ramp20(70,180,edge);
+   shift=side*(lean*lead-15*load*(1-lead)-50*near*drive);
+   y=bob*lead+8*load*(1-lead)-36*near*drive;
+   if(arc.knots[0].p[0]<44)y-=38*drive*(1-lead);
+   if(back){
+     tilt=side*(18*load-39*slap);
+     shift-=side*56*peel;
    }
-   const length=Math.hypot(sweepX,sweepY),reach=Math.min(1,203/Math.max(1,length));
-   const drive=Math.min(1,travel*1.65);
-   const follow=Math.max(1-reach,drive*.29);
-   shift=side*(sweepX*follow-15*load*(1-drive));
-   y=sweepY*follow+8*load*(1-drive);
-   // The near palm can pass in front of the eyes. Pull the head clear
-   // without shifting the swept lane or the wrist at impact.
-   const clear=(1-ramp20(65,160,Math.abs(g[0]-800)))*(1-ramp20(270,340,g[1]))*
-     ramp20(0,.45,arc)*(1-ramp20(.62,.91,p));
-   shift-=side*48*clear;y-=38*clear;
-   if(count>1){
-     // The inside craft also rebounds on this tick. Keep the head above
-     // its flight line while the extended arm sweeps the outside one.
-     const farX=(g[0]-800)*widthScale,farY=(g[1]-188)*heightScale;
-     const travelAtHit=Math.max(.29,1-203/Math.max(1,Math.hypot(farX,farY)));
-     const gap=side*((f[0]-800)*widthScale-farX*travelAtHit);
-     const rise=farY*travelAtHit-(f[1]-188)*heightScale;
-     const clock=wind?p-1:p;
-     const clear=(1-ramp20(76,145,Math.abs(gap)))*ramp20(-.04,.195,clock)*(1-ramp20(.29,.72,clock));
-     const tuck=ramp20(4,62,rise);
-     shift-=side*Math.max(0,100-gap)*tuck*clear;
-     y-=Math.min(108,Math.max(0,98+rise))*clear;
+   let ceiling=Infinity,dip=0;
+   for(const m of arc.marks){
+     const x=side*(m.p[0]-800)*widthScale,h=(m.p[1]-188)*heightScale;
+     const avoid=1-ramp20(84,134,Math.max(0,x-lean));
+     if(h<bob-23)dip=Math.max(dip,(h+122)*avoid);
+     else ceiling=Math.min(ceiling,h-112+(1-avoid)*340);
    }
+   if(dip&&ceiling>bob)y=lerp(y,dip,ramp20(-11,0,t)*(1-ramp20(12,28,t)));
+   else y-=Math.max(0,y-Math.max(-90,ceiling))*ramp20(-18,-7,t)*(1-ramp20(12,27,t));
  }
  if(latched){
    const dist=(latched.contact[0]-800)*widthScale;
@@ -951,12 +990,15 @@ function animateActor(root,x){
    y-=39*close*(latched.contact[1]<188?-1:1);
    tilt+=latched.extent*side*6;
  }
+ if(wake){
+   const settle=key(0,0,.31,0,.45,1,.73,-.36,.9,.24,1,0);
+   y+=4.5*settle;tilt+=2.3*settle;
+ }
  const showOff=retort?key(0,0,.10,0,.148,.1,.208,1.15,.245,1.15,.32,1,.72,1,.79,1.05,.875,.91,.962,-.05,1,0):0;
  const dip=retort?key(0,0,.08,.74,.122,1,.19,0,.86,0,.933,.52,1,0):0;
- // Finish the raised fingers and return to idle before a scheduled slap.
- const retreat=incoming?1-ramp20(incoming.secondary?9:13,incoming.secondary?13:17,incoming.lead):0;
- const salutePhase=lerp(p,1,retreat);
- const reaction=retort&&retreat<1?reaction20(x):null,angry=reaction==='angry';
+ // The simulation reserves the whole gesture before either slap lead.
+ // Both wrists and the face use the same uninterrupted clock.
+ const reaction=retort?reaction20(x):null,angry=reaction==='angry';
  if(reaction){
    const snap=key(0,0,.18,0,.29,1,.38,0,.48,0,.53,.6,.63,0);
    const lift=ease(.16,.43)*(1-ease(.69,.96));
@@ -991,7 +1033,7 @@ function animateActor(root,x){
  // Conserve area while the body compresses, stretches and springs back.
  const volume=cast?track(ct,-32,1,-24,1.035,-19,1.065,-15,1.095,-10,1.085,
    -7,1.02,-4,.961,-1,.925,2,.925,6,.966,12,.98,18,1.065,23,.98,27,1.01,31,1)
-   +.017*loop+.048*crush+.034*(latched?.extent||0):1+.065*load-.1*hit+(.08*dip-.036*showOff)*(1-retreat);
+   +.017*loop+.048*crush+.034*(latched?.extent||0):1+.065*load-.1*hit+(.08*dip-.036*showOff);
  const squash=lerp(volume,1-.1*Math.max(0,traveling),carry);
  let yaw=0,nod=0;
  if(cast){
@@ -999,13 +1041,14 @@ function animateActor(root,x){
    const pull=curveball||cast.style==='rock'?track(ct,-125,0,-88,1,-28,.94,-16,0):0;
    const lock=track(ct,-14,0,-9,.25,-4,.9,0,1,7,1,19,.14,25,-.08,31,0);
    const lateral=cast.route==='side',front=cast.route==='front';
-   const aim=lateral?25:front||fast?(cast.target-800)*side*.037:-24;
+   const aim=lateral?24:front||fast?(cast.target-800)*side*.037:-23;
    const windTurn=fast?-17*draw:(lateral?-20:front?17:24)*wrench;
-   yaw=side*(look*23-pull*(17+5*loop)+windTurn+aim*lock+twist*5);
+   const quarry=cast.style==='rock'?track(ct,-180,0,-146,15,-125,8,-103,0):0;
+   yaw=side*(look*23+quarry-pull*(17+5*loop)+windTurn+aim*lock+twist*5);
    nod=(cast.style==='meteor'?-13:-4+20*ramp20(188,261,latched?.contact[1]||188))*look+
      pull*(4+loop*5)-8*wrench+(front||fast?17:12)*lock+press*14+crush*5;
  }else if(wind||sweep){
-   yaw=side*(11*load+10*slap);nod=7*(load+slap);
+   yaw=side*(x.swipe.arc.v[0]<0?18*load-25*slap:11*load+10*slap);nod=7*(load+slap);
  }else if(parry&&!reaction){
    yaw=strikeSide*(21*swing+(lead?0:9*Math.sin(Math.PI*ramp20(0,13,jabAge))));
    nod=14*swing;
@@ -1020,7 +1063,7 @@ function animateActor(root,x){
    y-=(py>179?1:-1)*88*clear*ramp20(-13,-3,t)*(1-ramp20(3,21,t));
  }
  face.rim16={shift,y,squash,rad:tilt*Math.PI/180,yaw:Math.max(-22,Math.min(27,yaw)),pitch:nod};
- const facePose=retort&&!reaction?'idle':pose;
+ const facePose=pose;
  if(face.dataset.act!==facePose||face.dataset.reaction!==(reaction||'')){
    // Expose the original angry eyes and jaw. Keep the warm cheeks
    // for whistling and laughing, out of the half-lidded sneer.
@@ -1070,7 +1113,7 @@ function animateActor(root,x){
  if(wake||taunt)transform(get('alert11'),pos(150,14+st*3)+' rotate(22) scale('+(1+.13*beat)+')');
 
  face.held20=null;
- let rx=0,ry=0,sx=0,sy=0;
+ let rx=0,ry=0;
  for(const sign of [-1,1]){
    const holder=get(sign<0?'left':'right');
    const throwingHand=sign===side,turning=cast||wind||sweep||parry;
@@ -1080,11 +1123,8 @@ function animateActor(root,x){
    if(pose==='idle'){
      dx+=sign*beat*4;h+=sign*23+st*6;angle-=sign*19;by+=sign*12;
    }else if(retort){
-     if(retreat<1){
-       saluteArm20(holder,sign,salutePhase,time,shift,y,tilt);
-       continue;
-     }
-     dx=idleX;h=idleY;angle=idleAngle;by+=sign*12;
+     saluteArm20(holder,sign,p,time,shift,y,tilt);
+     continue;
    }else if(quiet){
      dx=123+sign*beat*5;h=77+sign*17+st*6;angle=-106-sign*14;style='palm';
      bend=[99,1,91+5*beat,57+sign*8];
@@ -1128,7 +1168,10 @@ function animateActor(root,x){
      style=g&&!g.held||meteor&&p<.57||ct>=0&&ct<23?'palm':g?.sat?'grip':'fist';
      const arm=sign*socket[0],up=track(ct,-26,0,-13,1,0,0);
      const across=cast.route==='cross'?track(ct,-12,0,-5,1,6,1,20,0):0;
-     bend=[arm+33+29*up+27*draw-55*press,y+54-112*up-85*across+68*press,dx,h];
+     const drive=track(ct,-9,0,-2,.76,5,1,13,.68,21,0);
+     const sink=track(ct,-1,0,6,1,13,1.46,23,0);
+     bend=[arm+33+29*up+27*draw-55*press+drive*(dx-arm)*.59,
+       y+54-112*up-85*across+68*press-77*drive+69*sink,dx,h];
      if(wheel)bend=[arm+45,y+6,wheel.cx,wheel.cy];
      if(ct>=28)angle=-MoonHands20.throwPose(cast,ct).arm-Math.atan2(21,13)*180/Math.PI;
    }else if(cast){
@@ -1139,24 +1182,28 @@ function animateActor(root,x){
      bx=sign*shift+122+36*wrench;by=y+39-55*power;
      if(cluster&&ct< -27){
        const u=ramp20(-139,-104,ct)*(1-ramp20(-52,-27,ct));
-       dx=lerp(115,49-16*crush,u);h=lerp(-13,119-11*crush,u);
+       dx=lerp(115,38-21*crush,u);h=lerp(-13,133-13*crush,u);
        bx=lerp(99,146,u);by=lerp(52,133,u);
      }
      if(fast){dx-=34*draw;h+=112*draw;bx+=48*draw;by+=57*draw}
+     if(cast.style==='rock'){
+       const brace=track(ct,-180,0,-145,1,-115,.56,-88,0);
+       dx+=21*brace;h-=27*brace;by-=28*brace;
+     }
      if(cast.route==='cross'){
+       // Tuck the free wrist behind the leading shoulder. Its old low
+       // resting point lay right in the path of the descending fingers.
        const tuck=track(ct,-14,0,-5,1,10,1,20,0);
-       dx=lerp(dx,sign*shift+92,tuck);h=lerp(h,104,tuck);
+       dx=lerp(dx,sign*shift+46,tuck);h=lerp(h,y+18,tuck);
+       bx=lerp(bx,sign*shift+106,tuck);by=lerp(by,y+18,tuck);
      }
    }else if((wind||sweep)&&sign===side){
-     // Return above the departing craft. Keep the outbound reach and
-     // contact entirely unchanged, then bend the elbow as the hand closes.
-     const lift=sweep?45*ease(.48,.674)*(1-ease(.674,.816)):0;
-     dx=sweepX;h=sweepY-lift;
+     dx=sweepX;h=sweepY;
      angle=-13-49*load-76*slap;
      style=wind&&p<.386||sweep&&p>.82?'fist':'palm';
      bx=lerp(95+57*load,(dx+sign*shift+53)*.5-14,Math.min(1,slap*1.6));
      by=lerp(47+26*load,(h+y)*.5+44,Math.min(1,slap*1.6));
-     sx=83+sign*dx;sy=83+h;
+
    }else if(wind||sweep){
      dx=sign*shift+115+14*load-22*slap;h=y-13-39*load+103*slap;angle=-13+44*load;
      bx=sign*shift+95;by=y+42;
@@ -1175,7 +1222,7 @@ function animateActor(root,x){
      angle=lerp(angle,-13-sign*19,u);bx=lerp(bx,95,u);by=lerp(by,47+sign*12,u);
    }
    const active=sign===(sweep||wind||armThrow?side:parry?strikeSide:1);
-   let gesture=MoonHands20.gesture({style,sign,cast,ct,active,pose,p,st,beat,wheel,grab:latched,power,wrench,lag,drop,pointing});
+   let gesture=MoonHands20.gesture({style,sign,cast,ct,active,pose,p,st,beat,wheel,grab:latched,power,wrench,lag,drop,pointing,swipe:x.swipe});
    if(parry&&sign!==strikeSide){
      const amt=block?1-ease(.78,.99):anticipate;
      dx=lerp(block?idleX:dx,sign*shift+115+23*(block?swing:1),amt);
@@ -1218,7 +1265,12 @@ function animateActor(root,x){
    holder.classList.toggle("reaching",active&&(armThrow||retort||block));
    const pop=active?(parry ? .16*hit : retort ? .27*showOff : sweep||wind ? .10*load+.29*hit : release||casting ? .065*hit : 0):0;
    const cross=cast?.route==='cross';
-   const behind=cast&&!supporting&&!throwingHand&&cross&&ct>=9&&ct<=15;
+   // Move the hand AND its cargo through the same depth plane. Never
+   // switch layers at the instant of contact or during a secondary slap.
+   const z=cast&&throwingHand?
+     track(ct,-32,0,-18,fast?-96:-72,-12,-66,-7,-28,-3,38,1,cast.route==='front'?115:82,9,87,18,46,27,0)
+     +(wheel?.dz||0):0;
+   const behind=cast&&!supporting&&(throwingHand?z< -24:cross&&ct>=-13&&ct<=15);
    const front=socket&&socket[2]>17&&!behind&&!(throwingHand&&cross&&ct>=-10&&ct<=23);
    holder.firstElementChild.style.zIndex=front?'3':'1';
    holder.lastElementChild.style.zIndex=behind?'1':'4';
@@ -1226,21 +1278,21 @@ function animateActor(root,x){
    holder.lastElementChild.style.opacity=active?1-.2*spinning:1;
    const px=83+sign*dx,py=83+h;
    if(sign===(armThrow?side:1)){rx=px;ry=py}
-   const reach=cast?(active?1+.13*power-.12*draw+.082*press+.06*crush+(wheel?.dz||0)*.0016:1+.09*press):1+pop;
+   const reach=cast?(active?1+.0015*z-.09*draw*(1-ramp20(-40,-19,ct))+.082*press+.06*crush:1+.09*press):1+pop;
    const zoom=lerp(reach,1+(sign===parryHand?.16:0)*Math.max(0,traveling),carry);
    glove11(holder,sign,px,py,bx,by,angle,style,y,shift,zoom,zoom,tilt,bend,gesture,active&&latched?.held&&latched.sat,ct,socket);
-   if(active&&latched?.held)face.held20={mitt:holder.lastElementChild,zoom};
+   if(active&&cast)face.held20={mitt:holder.lastElementChild,zoom,behind};
  }
  if(prep){
    const ring=get('wind11');
    ring.setAttribute('stroke',cluster?'#ff9567':fast?'#a6ebff':curveball?'#ffb3cf':meteor?'#ffdc93':rock?'#ffc89d':'#ffe694');
-   ring.style.opacity=(pitch?Math.max(0,latched?.pulled||0)*.95:.35+.65*charge)*track(ct,-15,1,-8,0)*(1-spinning);
+   ring.style.opacity=(1-.91*press)*(pitch?Math.max(0,latched?.pulled||0)*.95:.35+.65*charge)*track(ct,-15,1,-8,0)*(1-spinning);
    const theta=fast?Math.atan2(cast.v[1],cast.v[0])*180/Math.PI:cluster?25*crush:p*560;
    const width=fast?.55:cluster?1.09-.31*crush:1+Math.sin(7*Math.PI*p)*.085;
    transform(ring,pos(rx,ry)+' rotate('+theta+') scale('+width+' '+(fast?1.24:1)+')');
  }
  const trails=get('wisp11');
- get('motion11').style.zIndex=wind||sweep||parry?'1':'5';
+ get('motion11').style.zIndex=wind||sweep||parry||face.held20?.behind?'1':'5';
  if(cast){
    const strength=fast?track(ct,-5,0,-2,.96,3,.97,8,0):track(ct,-12,0,-7,.6,-1,.9,3,.79,8,.26,12,0);
    trails.style.display=strength>0?'block':'none';
@@ -1272,13 +1324,17 @@ function animateActor(root,x){
      path.setAttribute('d',d.join(' '));
    });
  }else if(sweep){
-   const baseX=83+side*68,baseY=160;
-   trails.style.opacity=Math.min(1,Math.max(0,(p-.10)*14),Math.max(0,(.49-p)*5.9));
+   const t=sweepTime,arc=x.swipe.arc;
+   trails.style.opacity=ramp20(-9,-3,t)*(1-ramp20(2,10,t));
    [...trails.children].forEach((path,i)=>{
-     const step=(i-1)*9,offset=step*side;
-     const cuspX=(baseX+sx)*.5,cuspY=sy+65;
-     path.setAttribute('d','M'+(baseX+offset)+' '+(baseY+step)+' Q'+(cuspX+offset)+' '+(cuspY+step)+' '+(sx+offset)+' '+(sy+step));
-   })
+     const samples=[];
+     for(let j=0;j<=20;j++){
+       const [a,b]=sweepReach20(arc,t-5+j*.25);
+       const off=(i-1)*(10-j*.26);
+       samples.push((j?'L':'M')+(83+side*a*widthScale)+' '+(83+b*heightScale+off));
+     }
+     path.setAttribute('d',samples.join(' '));
+   });
  }
  if(meteor||rock){
    const node=get('meteor11'),travel=key(0,0,.30,0,.4,.21,.50,.59,.57,1),glow=rock?ease(.10,.27):ease(.035,.16);
@@ -1286,7 +1342,7 @@ function animateActor(root,x){
    const mx=meteor?lerp(560,rx,travel):rx;
    const my=meteor?lerp(213,ry,travel)-30*Math.sin(Math.PI*travel):ry;
    node.style.opacity=glow;
-   transform(node,pos(mx,my)+' scale('+(meteor?1-.31*clutch:.68)+')');
+   transform(node,pos(mx,my)+' scale('+((meteor?1-.31*clutch:.68)*(face.held20?.zoom||1))+')');
    transform(get('stone11'),'rotate('+(meteor?360*travel:60*p)+') scale('+(meteor?1:.91)+')');
    if(meteor){
      const cracks=get('cracks11'),shatter=ease(.82,.93);
