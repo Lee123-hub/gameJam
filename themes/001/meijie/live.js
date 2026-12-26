@@ -1005,7 +1005,10 @@ window.Live=(()=>{
         kinds[b.i]=b.type;x.construction=null;
         x.hp[b.i]=maxHP(b.type);x.cooldowns[b.i]=0;
         if(x.ruins[b.i]){x.rebuilt++;x.ruins[b.i]=false}
-        if(b.type==='pad')x.plans[b.i]=template(pads.length===0,true);
+        if(b.type==='pad'){
+          const startWithSat=pads.length===0&&levelSpec.firstPayload!=='lander';
+          x.plans[b.i]=template(startWithSat,true);
+        }
         x.notice=num(b.i)+' 号'+(b.type==='pad'?'发射台已建成，请开启发射':'拦截炮已就绪');x.noticeAt=time();
         refresh();burst([xOf(b.i),680],'online');
       }

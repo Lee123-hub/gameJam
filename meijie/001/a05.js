@@ -1,4 +1,4 @@
-// 《假装没看见》正式版。三种配器同速同相位，游戏时钟驱动音量交叉变化。
+// 《假装没看见》正式版。三种配器同速同相位，音频时钟保持拍位，关卡状态控制配器。
 window.A05=(()=>{
   'use strict';
   const duration=96, demoPeriod=48, gameVolume=.34, fade=.085;
@@ -200,21 +200,25 @@ window.A05=(()=>{
           if(cue?.key!=='count'||Math.abs(ctx.currentTime-cue.origin-at)>.06)playCue('count',at);
           return;
         }
-        running=running&&audible&&page==='battle'&&!countdown;
+        running=running&&audible&&!countdown;
       }
       stopCue();
-      // 从倒数结束起累计模拟时间。苏醒、换轮、切档均不重置乐句。
-      if(!running||!x||x.result||x.prompt){
+      if(!running||!x||x.result||(!scene&&x.prompt)){
         pauseLoop();
-        if(!x||x.result||!x.seconds)paused=0;
+        if(!x||x.result||(!scene&&!x.seconds))paused=0;
         return;
       }
       if(!tracks||ctx.state!=='running')return;
-      const target=wrap(x.seconds),next=battle(x),drift=Math.abs(target-position());
-      const switching=preview;
+      // 实战按 Web Audio 时钟连续播放。暂停时关卡秒数冻结，恢复时不回拨乐句。
+      // 双参数的独立时间轴仍支持按模拟时间跳转。
+      const next=battle(x),switching=preview;
       preview=false;
-      if(!voice||Math.min(drift,duration-drift)>.16)begin(target,next);
-      else if(switching||next!==current)change(next);
+      if(!voice){begin(scene?paused:x.seconds,next);return}
+      if(!scene){
+        const drift=Math.abs(wrap(x.seconds)-position());
+        if(Math.min(drift,duration-drift)>.16){begin(x.seconds,next);return}
+      }
+      if(switching||next!==current)change(next);
     }
     function setVolume(n){
       if(!Number.isFinite(n))return;
