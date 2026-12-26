@@ -3,10 +3,10 @@ const levels=[
     "id": 1,
     "name": "初次登月",
     "difficulty": "简单",
-    "intro": "先让第一艘落地，再学会用卫星养活基地。",
-    "tip": "先建两座发射台。卫星入轨后，试着在月亮开始用力时切换发舱。",
+    "intro": "建好发射台，启用自动发射，让第一批登月舱安全落地。",
+    "tip": "建好第一座发射台，直接启用。保持每 10 秒发一艘登月舱，累计着陆 4 艘即可。",
     "seconds": 235,
-    "landings": 8,
+    "landings": 4,
     "sites": [
       1,
       2,
@@ -20,9 +20,9 @@ const levels=[
     "economy": {
       "base": 85,
       "stipend": 60,
-      "cash": 2200,
-      "cool": 6,
-      "strongCool": 4
+      "cash": 2300,
+      "cool": 16,
+      "strongCool": 10
     },
     "moon": {
       "probe": [
@@ -46,8 +46,8 @@ const levels=[
       "投石"
     ],
     "defense": {
-      "pad": 5,
-      "gun": 6
+      "pad": 9,
+      "gun": 7
     },
     "layout": [
       "lot",
@@ -58,16 +58,17 @@ const levels=[
       "lot",
       "lot",
       "lot"
-    ]
+    ],
+    "firstPayload": "lander"
   },
   {
     "id": 2,
     "name": "碎石来信",
     "difficulty": "较易",
     "intro": "一颗球，三块碎片。先替发射台留出炮位。",
-    "tip": "试试拦截炮与柔性捕获网。能拦下碎片，回收才有收入。",
-    "seconds": 265,
-    "landings": 9,
+    "tip": "建两座发射台并分别启用。一台发星、一台发舱，也可以两台都发舱。",
+    "seconds": 245,
+    "landings": 6,
     "sites": [
       1,
       2,
@@ -80,9 +81,9 @@ const levels=[
     "economy": {
       "base": 85,
       "stipend": 60,
-      "cash": 2100,
-      "cool": 5,
-      "strongCool": 3.5
+      "cash": 2250,
+      "cool": 14,
+      "strongCool": 10
     },
     "moon": {
       "probe": [
@@ -109,8 +110,8 @@ const levels=[
       "分裂球"
     ],
     "defense": {
-      "pad": 5,
-      "gun": 6
+      "pad": 8,
+      "gun": 7
     },
     "layout": [
       "lot",
@@ -128,9 +129,9 @@ const levels=[
     "name": "横扫警报",
     "difficulty": "中等",
     "intro": "月亮开始横扫半边天空。发得早，也得落得巧。",
-    "tip": "左右分台，给途中的舱留出间隔。取得轨道中继后，双轨在线可将航程缩到 17 秒。",
-    "seconds": 300,
-    "landings": 12,
+    "tip": "强攻刚开始时试着切换发舱。左右分台，及时重建被毁的发射台。",
+    "seconds": 270,
+    "landings": 8,
     "sites": [
       2,
       3,
@@ -142,15 +143,15 @@ const levels=[
     "economy": {
       "base": 85,
       "stipend": 60,
-      "cash": 2000,
-      "cool": 4,
-      "strongCool": 3
+      "cash": 2150,
+      "cool": 5,
+      "strongCool": 3.5
     },
     "moon": {
       "probe": [
+        15,
         13,
-        11,
-        9
+        11
       ],
       "attack": 22,
       "rest": 11,
@@ -174,7 +175,7 @@ const levels=[
       "横扫"
     ],
     "defense": {
-      "pad": 5,
+      "pad": 8,
       "gun": 6
     },
     "layout": [
@@ -194,8 +195,8 @@ const levels=[
     "difficulty": "较难",
     "intro": "流星会同时落向三处，高速直球只给一次短促的预警。",
     "tip": "把防区放在常遭袭击的台前，留一笔重建经费。",
-    "seconds": 320,
-    "landings": 14,
+    "seconds": 310,
+    "landings": 11,
     "sites": [
       2,
       3,
@@ -206,15 +207,15 @@ const levels=[
     "economy": {
       "base": 85,
       "stipend": 60,
-      "cash": 1850,
+      "cash": 1950,
       "cool": 4,
-      "strongCool": 2.5
+      "strongCool": 3
     },
     "moon": {
       "probe": [
-        12,
-        10,
-        8
+        15,
+        13,
+        11
       ],
       "attack": 24,
       "rest": 10,
@@ -241,7 +242,7 @@ const levels=[
       "流星"
     ],
     "defense": {
-      "pad": 5,
+      "pad": 7,
       "gun": 6
     },
     "layout": [
@@ -262,7 +263,7 @@ const levels=[
     "intro": "空地紧张，月亮还会在强攻末段补一次追击。",
     "tip": "观察疲劳和追击预兆，分批点火。优先重建还能赶上下一批发射的台。",
     "seconds": 350,
-    "landings": 16,
+    "landings": 14,
     "sites": [
       2,
       4,
@@ -272,7 +273,7 @@ const levels=[
     "economy": {
       "base": 85,
       "stipend": 60,
-      "cash": 1800,
+      "cash": 1900,
       "cool": 4,
       "strongCool": 2.5
     },
@@ -308,7 +309,7 @@ const levels=[
       "追击"
     ],
     "defense": {
-      "pad": 5,
+      "pad": 6,
       "gun": 6
     },
     "layout": [
