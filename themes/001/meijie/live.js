@@ -379,23 +379,22 @@ window.Live=(()=>{
       m.turn=[157,-47];
       m.guide=[169,-20];
       m.knuckle=[125+aim*.12,34+aim*.065+extra*.55+(meteor?9:0)];
-      m.follow=[m.knuckle[0]+aim*.15-23,m.knuckle[1]+42];
     }else if(side){
-      m.top=[89,-64];
-      m.turn=[111,-79];
-      m.guide=[125,-63];
+      m.top=[82,-100];
+      m.turn=[115,-91];
+      m.guide=[132,-76];
       m.knuckle=[147+54*far+extra,7-20*far-extra*.52];
-      m.follow=[m.knuckle[0]+29+8*far,m.knuckle[1]+36-9*far];
     }else{
-      m.top=[140+extra,-53];
-      m.turn=[32,-88];
-      m.guide=[-108,-119];
+      // Coil high on the rear shoulder. Clear the crown early so the
+      // delivery is already descending as the hand reaches the far cheek.
+      m.top=[72+extra,-115];
+      m.turn=[-23,-122];
+      m.guide=[-76,-115];
       m.knuckle=[-140-37*far-extra,32-17*far-extra*.55];
-      m.follow=[m.knuckle[0]-22-20*far,m.knuckle[1]+37-12*far];
     }
     if(mode==='cluster'){
-      m.top=[100,-47];m.knuckle[1]+=8;
-      m.follow=[m.knuckle[0]+(front?-13:side?30:-30),m.knuckle[1]+43];
+      if(front)m.top=[100,-60];
+      m.knuckle[1]+=8;
     }
     m.out=launchPoint(m,m.knuckle);
     const dx=target-m.out[0],dy=709-m.out[1],speed=mode==='cluster'?26:pitch?31:heavy?27:meteor?24:26;
@@ -408,7 +407,6 @@ window.Live=(()=>{
     const u=-1/m.split,t=1-u;
     m.incoming=m.knuckle.map((x,i)=>
       (x-tangent[i]-m.turn[i]*u**3-3*m.guide[i]*u*u*t-x*t**3)/(3*u*t*t));
-    m.through=m.knuckle.map((x,i)=>x+tangent[i]*(side?1.08:front?1.26:1.62));
     return m;
   }
   function launchPoint(m,p){return [800+m.hand*p[0],188+p[1]];}
@@ -423,8 +421,38 @@ window.Live=(()=>{
     const dx=cx+u*ratio+.20*v,dy=cy+v-.13*u,dz=-18-.69*u+.14*v;
     return {k,theta,dx,dy,dz,r,cx,cy,ratio,strength,pos:launchPoint(m,[dx,dy])};
   }
+  // World-space follow-through, in the throwing shoulder's local frame.
+  // The pads trail the projectile. Once clear, the elbow rolls inward and
+  // the wrist falls past the shoulder before the fingers curl back to idle.
+  function followThrough(m,t){
+    const [x,y]=m.knuckle,speed=Math.hypot(...m.v);
+    const u=m.hand*m.v[0]/speed,v=m.v[1]/speed;
+    const drive=m.mode==='fast',cross=m.route==='cross',front=m.route==='front';
+    const dir=u>0?1:-1;
+    const fan=m.style==='meteor';
+    const coast=drive?20+12*ramp(.35,.78,Math.abs(u)):fan?48:3.66*speed;
+    const arc=drive?(u>0?57:77):fan?97:front?66:cross?74:83;
+    const bottom=drive?13:cross?12:m.style==='rock'?15:14;
+    const dip=drive?106:front?46:cross?62:86;
+    function swing(f){
+      const lead=drive?coast*(1-Math.exp(-f/8)):coast*(1-Math.exp(-f/4.45));
+      const cut=arc*ramp(1,drive?7:10,f);
+      // Let all three shards clear the fingertips before the wrist drops
+      // into the fan. Keep the third, near-vertical fragment in front.
+      const drop=dip*ramp(fan?7:drive?3:2,bottom,f);
+      return [x+lead*u-dir*v*cut,y+lead*v+dir*u*cut*(fan?.57:1)+drop];
+    }
+    if(t<=bottom)return swing(t);
+    const low=swing(bottom),inside=cross||drive&&u<-.45;
+    // Return below the face on a cross, folding the elbow first.
+    const outside=front||drive&&u<0&&!inside;
+    const a=[low[0]+(cross?68:outside?24:inside?-44:-60),low[1]+(cross?20:9)];
+    const b=[inside?163:outside?192:103,inside?166:outside?43:90];
+    return cubic(low,a,b,[115,-13],ramp(bottom,30,t));
+  }
   function windupPoint(m,t){
-    const {style,top,turn,knuckle,follow}=m;
+    const {style,top,turn,knuckle}=m;
+    if(t>=0)return followThrough(m,t);
     const start=[110,40],rest=[115,-13];
     if(m.mode==='fast'){
       if(t< -139)return cubic(rest,[148,13],[98,83],start,ramp(-180,-139,t));
@@ -433,15 +461,7 @@ window.Live=(()=>{
       if(t< -15)return cubic([192,-53],[172,-69],[top[0]+24,top[1]-5],top,ramp(-47,-15,t));
       if(t< -5)return top;
       const v=[m.hand*m.v[0],m.v[1]];
-      if(t<0)return knuckle.map((x,i)=>x+v[i]*t*(10+t)/9);
-      // The flight is already under its own clock. Let the empty wrist
-      // peel off to the outside so the fingers do not overtake the ball.
-      const reach=Math.min(t,10),press=3.6*reach*Math.exp(-reach/3);
-      const slip=65*ramp(0,10,reach),speed=Math.hypot(...v);
-      const end=[knuckle[0]+(press*v[0]+slip*v[1])/speed,
-                 knuckle[1]+(press*v[1]-slip*v[0])/speed];
-      if(t<=10)return end;
-      return cubic(end,[end[0]+23,end[1]+12],[172,0],rest,ramp(10,31,t));
+      return knuckle.map((x,i)=>x+v[i]*t*(10+t)/9);
     }
     if(m.mode==='cluster'&&t< -15){
       if(t< -139)return cubic(rest,[135,20],[88,91],start,ramp(-180,-139,t));
@@ -474,20 +494,11 @@ window.Live=(()=>{
       return top;
     }
     const side=m.route==='side',front=m.route==='front',split=m.split;
-    if(t < split&&!side&&!front)return cubic(top,[top[0]-4,top[1]-15],
-      [turn[0]+52,turn[1]+11],turn,(t+11)/(11+split));
+    if(t < split&&!side&&!front)return cubic(top,[top[0]-17,top[1]-9],
+      [turn[0]+31,turn[1]-4],turn,(t+11)/(11+split));
     if(t < split)return cubic(top,[top[0]+(side?-20:18),top[1]-2],
-      [turn[0]+(front?13:-9),turn[1]-(front?32:12)],turn,(t+11)/(11+split));
-    if(t < 0)return cubic(turn,m.guide,m.incoming,knuckle,1-t/split);
-    if(t < 7)return cubic(knuckle,m.through,[follow[0]+(side?4:front?-6:-8),follow[1]-2],follow,t/7);
-    const hang=[follow[0]*.97,follow[1]+11];
-    if(t < 11)return blend(follow,hang,ramp(7,11,t));
-    const tuck=[121,-21];
-    // Keep the empty returning hand clear of the falling satellite, even
-    // on the nearly vertical close lanes. The cross-body arc has more room.
-    if(t < 28)return cubic(hang,[side?133:front?89:-84,side||front?130:163],
-      [173,side||front?110:146],tuck,ramp(11,28,t));
-    return blend(tuck,rest,ramp(28,31,t));
+      [turn[0]+(front?13:-12),turn[1]-(front?32:9)],turn,(t+11)/(11+split));
+    return cubic(turn,m.guide,m.incoming,knuckle,1-t/split);
   }
   function wristAt(m,t){return launchPoint(m,windupPoint(m,t))}
   function snatch(pitch){
@@ -537,7 +548,8 @@ window.Live=(()=>{
   }
   function deflect(sat,origin,slot,mode='normal',impulse=null){
     const p=[...origin],end=[xOf(slot),709];
-    const bend=reboundBend(p,end[0]);
+    const slap=mode==='normal'&&!impulse;
+    const bend=slap?slapBend(p,end[0]):reboundBend(p,end[0]);
     const span=throws.span[mode]??4.7;
     if(mode==='shard'){
       // The fragments leave a visible fan and can each be intercepted once.
@@ -576,6 +588,12 @@ window.Live=(()=>{
     }
     // A fast wrist flick, a short hang at the apex, then a gravity-driven fall.
     const q=k+.078*Math.sin(2*Math.PI*k)+.029*Math.sin(4*Math.PI*k);
+    // Only the opening of a single slap changes. Rejoin the old curve
+    // above the defence zone with matching position and tangent.
+    if(d.mode==='normal'){
+      const old=reboundBend(d.p,d.end[0]),f=ramp(.035,.35,q);
+      return curve(d.p,blend(d.bend,old,f),d.end,q);
+    }
     return curve(d.p,d.bend,d.end,q);
   }
 
@@ -598,9 +616,42 @@ window.Live=(()=>{
     const urgent=all.reduce((a,b)=>a.eta<b.eta?a:b);
     const pickLeft=L.length===R.length ? urgent.side==='left' : L.length>R.length;
     const group=pickLeft?L:R;
-    const pts=group.map(f=>upAt(f,contact)).sort((a,b)=>Math.abs(a[0]-800)-Math.abs(b[0]-800));
-    const first=pts[0],last=pts[pts.length-1];
-    return {side:group[0].side,contact,first,last,count:group.length};
+    // One physical contact tick for the whole group. Use the earlier, actual
+    // flight positions for brushes on the way to the outermost target.
+    const marks=group.map(f=>{
+      const p=upAt(f,contact),b=reboundBend(p,xOf(f.slot));
+      const dx=b[0]-p[0],dy=b[1]-p[1],l=Math.hypot(dx,dy);
+      return {p,dir:[dx/l,dy/l],f,at:0};
+    }).sort((a,b)=>Math.abs(a.p[0]-800)-Math.abs(b.p[0]-800));
+    const end=marks.at(-1),side=end.f.side,sign=side==='left'?-1:1;
+    const local=p=>[sign*(p[0]-800),p[1]-188],target=local(end.p);
+    const v=[sign*end.dir[0],end.dir[1]],inward=v[0]<0;
+    let speed=15+Math.min(18,Math.hypot(...target)*.052);
+    // Shorten the follow-through only when the return lane crosses an
+    // earlier payload. Leave the rebound itself and its clock untouched.
+    for(const m of marks){
+      const dx=m.p[0]-end.p[0],dy=m.p[1]-end.p[1];
+      const along=dx*end.dir[0]+dy*end.dir[1],across=dx*end.dir[1]-dy*end.dir[0];
+      if(along>0&&Math.abs(across)<45)speed=Math.min(speed,Math.max(11,.17*along));
+    }
+    const behind=d=>[target[0]-v[0]*d,target[1]-v[1]*d];
+    const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const knots=[{t:-1,p:behind(speed)}];
+    // A central pad can be inside its own satellite. Reach around the
+    // far side before swatting it back in, instead of following screen X.
+    if(inward&&marks.length>1)knots.unshift({t:-4,p:behind(speed+55)});
+    for(let i=marks.length-2;i>=0;i--){
+      const m=marks[i],next=knots[0];
+      m.at=next.t-Math.max(2,Math.ceil(distance(local(m.p),next.p)/46));
+      m.brush=upAt(m.f,contact+m.at/60);
+      knots.unshift({t:m.at,p:local(m.brush)});
+    }
+    for(const m of marks){m.id=m.f.id;delete m.f}
+    const first=knots[0],start=inward&&marks.length===1?behind(speed+83):
+      [Math.min(71,first.p[0]-63),84];
+    knots.unshift({t:Math.min(-9,first.t-Math.max(4,Math.ceil(distance(start,first.p)/42))),p:start});
+    const arc={v,speed,knots,marks};
+    return {side,contact,first:marks[0].p,last:end.p,count:marks.length,arc};
   }
   const moon=missionRules.moon;
   const frames=s=>s==null?Infinity:Math.round(s*60);
@@ -778,6 +829,13 @@ window.Live=(()=>{
   function reboundBend(p,x){
     return [mix(p[0],x,.91),p[1]+(p[1]<200?48:94)];
   }
+  function slapBend(p,x){
+    const [bx,by]=reboundBend(p,x);
+    // Steepen shallow rebounds by sharing the change between X and Y.
+    // Capping the vertical boost keeps the flight descending as it rejoins.
+    const dx=bx-p[0],dy=Math.max(by-p[1],Math.min(by-p[1]+82,.63*Math.abs(dx)));
+    return [p[0]+Math.sign(dx)*Math.min(Math.abs(dx),dy/.63),p[1]+dy];
+  }
   // Rendering query only. Never reserve a craft, debit fatigue or mutate launch history.
   function blockLead(){
     if(!cycle||cycle.rest!==null||frame<cycle.start||frame>=cycle.end||
@@ -814,7 +872,7 @@ window.Live=(()=>{
         }
       }
       if(secondary&&lead>13)continue;
-      const p=upAt(f,f.eta-.04),bend=reboundBend(p,xOf(f.slot));
+      const p=upAt(f,f.eta-.04),bend=slapBend(p,xOf(f.slot));
       nearest={p,bend,lead,secondary,hand,side:f.side};
     }
     return nearest;
@@ -834,7 +892,7 @@ window.Live=(()=>{
         if(hover){
           state.uses.V++;state.hoverReadyFrame=frame+frames(20);
           f.hovered=true;f.hoverPoint=p;f.eta+=3;f.span+=3;
-          bend=reboundBend(p,xOf(f.slot));
+          bend=slapBend(p,xOf(f.slot));
         }else{
           inAir.splice(i,1);state.blocks++;
           if(!f.sat&&state.Y){state.uses.Y++;state.data+=40}
@@ -960,17 +1018,28 @@ window.Live=(()=>{
     if(x.retort && (x.pose!=='idle'||frame>=x.retort.endFrame))x.retort=null;
     if(x.retortDue===null)return;
     if(frame-x.retortDue>84||x.pose==='tired'){x.retortDue=null;return}
-    if(x.pose!=='idle'||x.grab)return;
-    const a=cycle.assault;
-    const gap=[a-120,a,a+frames(moon.sweep),a+frames(moon.meteor),a+frames(moon.pursuit),cycle.end,cycle.next]
-      .find(t=>t>frame)-frame;
-    if(gap<48)return;
-    // Finish the follow-through before the next planned throw or tell.
-    let span=Math.min(84,gap);
-    for(const flight of inAir){
-      const until=Math.round(flight.eta*60)-frame;
-      if(until>=48 && frame+until>=readyToBlock)span=Math.min(span,until);
+    if(x.pose!=='idle'||x.grab||x.result||!cycle)return;
+    // A free-hand slap can outlast the throw. Let the wrist finish its arc.
+    if(x.aux&&frame-frames(x.aux.at)<(x.aux.secondary?23:33))return;
+    const {assault:a,end,next}=cycle;
+    let stop=Math.min(frame+84,next,frames(missionRules.seconds));
+    // Disabled attacks have an infinite offset. Never let one hide the rest.
+    for(const t of [a-120,a,a+frames(moon.sweep),a+frames(moon.meteor),a+frames(moon.pursuit),end]){
+      if(t>frame)stop=Math.min(stop,t);
     }
+    const landings=[];
+    for(const flight of inAir){
+      const at=frames(flight.eta);
+      // Reserve the entire 17-frame lead, including a possible switch to
+      // the free hand (13 frames) when a new attack starts before arrival.
+      if(cycle.rest===null&&at>=readyToBlock&&at<end)stop=Math.min(stop,at-17);
+      if(!flight.sat&&at<stop)landings.push(at);
+    }
+    // Don't start a two-handed gesture immediately before a winning landing.
+    const remaining=missionRules.landings-x.landed;
+    if(remaining>0&&landings.length>=remaining)stop=Math.min(stop,landings.sort((a,b)=>a-b)[remaining-1]);
+    const span=stop-frame;
+    if(span<48)return;
     x.retort={start:frame/60,endFrame:frame+span,duration:span/60};
     x.retortDue=null;
   }
@@ -1267,10 +1336,12 @@ window.Live=(()=>{
       const closing=ramp(0,9,frame-g.touch),peel=ramp(-8,-1,frame-g.letGo);
       const angle=Math.atan2(800-g.contact[0],g.contact[1]-188);
       const turn=mix(mix(angle,-.23*g.hand,closing),Math.atan2(-v[0],v[1]),peel);
+      ctx.save();if(grip?.behind)behindMoon();
       tile(ctx,'lander',g.pos,mix(mix(20,28*(grip?.zoom||1),closing),38,peel),turn);
       if(grip&&typeof MoonHands20!=='undefined'){
         ctx.save();ctx.translate(...g.pos);MoonHands20.clasp(ctx,grip.mitt,grip.zoom);ctx.restore();
       }
+      ctx.restore();
     }
     for(const d of falling){
       ctx.save();
@@ -1335,6 +1406,26 @@ window.Live=(()=>{
     for(const node of root.querySelectorAll('.flash14')){
       node.style.removeProperty('filter');
       node.classList.remove('flash14');
+    }
+    // The glove has already brushed these craft. Keep the double crescent
+    // on each live flight until the common rebound replaces it with a burst.
+    if(state.swipe?.count>1&&now<state.swipe.contact){
+      const t=Math.round((now-state.swipe.contact)*60);
+      for(const m of state.swipe.arc.marks){
+        if(t<m.at)continue;
+        const f=inAir.find(o=>o.id===m.id);
+        if(!f)continue;
+        const age=t-m.at,spread=1-(1-clamp(age/5))**2;
+        ctx.save();behindMoon();ctx.translate(...upAt(f,now));
+        ctx.rotate(Math.atan2(m.dir[1],m.dir[0]));
+        ctx.lineCap='round';ctx.globalAlpha=1-.45*spread;
+        for(let i=0;i<2;i++){
+          ctx.strokeStyle=i?'#ffb95f':'#fff6ce';ctx.lineWidth=i?2:3.8;
+          const half=.97-.24*i;
+          ctx.beginPath();ctx.arc(0,0,22+7*i+9*spread,Math.PI-half,Math.PI+half);ctx.stroke();
+        }
+        ctx.restore();
+      }
     }
     for(const effect of fx){
       ctx.save();
