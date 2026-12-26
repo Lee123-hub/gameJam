@@ -427,9 +427,10 @@ function soundState() {
   };
 }
 function syncMusic(){
-  const audible=musicEnabled&&!opening&&!document.hidden&&!frozen&&window.readyPreview;
-  const running=audible&&page==='battle'&&!countdown;
-  music?.sync(Live.state,running,{page,countdown,audible});
+  // 重绘菜单会暂时清除 readyPreview。已在播放的音乐不必等待图片解码。
+  const audible=musicEnabled&&!opening&&!document.hidden&&!frozen&&(window.readyPreview||music?.playing);
+  const inGame=page==='battle'||page==='pause'||panelMode()||page==='funds';
+  music?.sync(Live.state,audible&&inGame&&!countdown,{page,countdown,audible});
 }
 let opening=null;
 function unlockSound(){

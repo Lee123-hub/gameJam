@@ -56,7 +56,10 @@ const Demo=(()=>{
  function phaseHint(x){
   if(x.wake===null){
     if(!pads.length)return x.construction?num(x.construction.i)+' 号施工中 · '+Math.ceil(buildETA(x.construction.left))+' 秒':'选择空地，先建一座发射台';
-    if(!x.launched&&pads.every(i=>x.plans[i].paused))return '选中发射台，开启发射';
+    if(!x.launched&&pads.every(i=>x.plans[i].paused)){
+      if(levelSpec.firstPayload==='lander')return '打开发射排期，启用登月舱';
+      return '选中发射台，开启发射';
+    }
     const n=x.sats+x.landers;
     return n?'在线 '+n+' / 4　驻留 '+Math.floor(x.oldest||0)+' / 40 秒':'在线 4 件或驻留 40 秒唤醒';
   }
