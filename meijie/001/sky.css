@@ -1,0 +1,35 @@
+.skyWindow{position:absolute;inset:0;overflow:hidden;z-index:-3;pointer-events:none}
+.skyDrift{
+  position:absolute;top:calc(14.6% - var(--deck));left:-4.25%;width:108.5%;height:100%;
+  background:url(art/base.png) center top/100% 100% no-repeat;
+  mask-image:linear-gradient(#000 0 62%,transparent 75%);
+}
+.skyWindow .starLayer{height:calc(100% - var(--deck) - 24px);mask-image:linear-gradient(#000 0 88%,transparent 100%)}
+.starLayer{position:absolute;top:0;left:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+html[data-color=night] .skyDrift{filter:saturate(.63) brightness(.78)}
+.page-start>.starLayer{z-index:0}
+.intro.stars{z-index:1}
+.intro.stars>.starLayer{z-index:-1;opacity:.82}
+.tall .skyDrift{left:-6.5%;width:113%;top:calc(14.6% - var(--deck) + 2%)}
+@keyframes nebulaDrift{
+  0%{transform:translate3d(-3.65%,1.15%,0)}
+  100%{transform:translate3d(3.65%,-1.15%,0)}
+}
+@keyframes slowStars{
+  from{transform:translate3d(2.3%,-.85%,0)}
+  to{transform:translate3d(-2.3%,.85%,0)}
+}
+@keyframes nearbyStars{
+  from{transform:translate(-2.2%,1.2%)}
+  to{transform:translate(2.2%,-1.2%)}
+}
+@keyframes glowA{0%,100%{opacity:.46}42%{opacity:1}72%{opacity:.67}}
+@keyframes glowB{0%,100%{opacity:.94}46%{opacity:.4}83%{opacity:.86}}
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-freeze]) .skyDrift{animation:nebulaDrift 31s ease-in-out -15.5s infinite alternate}
+ html:not([data-freeze]) .starLayer{animation:slowStars 44s ease-in-out -22s infinite alternate}
+ html:not([data-freeze]) .starLayer .depth0{animation:glowA 6.6s ease-in-out -2s infinite}
+ html:not([data-freeze]) .starLayer .depth1{animation:glowB 7.7s ease-in-out -1s infinite, nearbyStars 21s ease-in-out -10.5s infinite alternate}
+ html:not([data-freeze]) .starLayer .depth2{animation:glowA 9.8s ease-in-out -7s infinite, nearbyStars 28s ease-in-out -14s infinite alternate-reverse}
+ .page-menu .skyWindow *{animation-play-state:paused!important}
+}

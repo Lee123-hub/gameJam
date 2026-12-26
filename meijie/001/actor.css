@@ -1,0 +1,90 @@
+/* The arm, hand and its cargo share their shoulder pivot. */
+.limb,.sleeve{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;pointer-events:none}
+.limb .gesture{pointer-events:auto}
+.sleeve{filter:drop-shadow(0 1px #301a3980)}
+.leftArm{transform-origin:7% 53%}
+.rightArm{transform-origin:91% 53%}
+.leftArm .sleeve g{display:none}
+[data-pose=point] .sleeve .jab,[data-pose=fist] .sleeve .shake,[data-pose=stop] .sleeve .halt{display:block}
+.moon .moonFace,.alarmMoon .moonFace{position:relative;top:auto;right:auto;z-index:1}
+/* Position the sprite by the actual wrist in its atlas cell. */
+.limb .gesture{
+  width:calc(var(--size)*1%);
+  left:calc((var(--wrist-x) - var(--size)*var(--pivot-x)*.01)*1%);
+  top:calc((var(--wrist-y) - var(--size)*var(--pivot-y)*.01)*1%);
+  transform-origin:calc(var(--pivot-x)*1%) calc(var(--pivot-y)*1%);
+}
+.gesture .trim{position:absolute;display:block;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.trim .cuff{transform:translate(calc(var(--pivot-x)*1px),calc(var(--pivot-y)*1px)) rotate(var(--roll))}
+.rightHand{
+  --wrist-x:124;--wrist-y:39;--size:52;--pivot-x:21;--pivot-y:83;--roll:28deg;
+  background-position:100% 0;transform:rotate(5deg)
+}
+.leftHand{
+  --wrist-x:-32;--wrist-y:61;--size:52;--pivot-x:86;--pivot-y:40;--roll:-115deg;
+  background-position:0 100%;transform:rotate(-12deg)
+}
+[data-pose=fist] .leftHand{
+  --wrist-x:-31;--wrist-y:36;--size:54;--pivot-x:74;--pivot-y:80;--roll:-33deg;
+  background-position:0 0;transform:rotate(-6deg)
+}
+[data-pose=stop] .leftHand{
+  --wrist-x:-34;--wrist-y:46;--size:52;--pivot-x:64;--pivot-y:91;--roll:-18deg;
+  background-position:100% 100%;transform:rotate(-11deg)
+}
+[data-pose=fist] .rightHand{transform:rotate(-6deg)}
+[data-pose=stop] .rightHand{transform:rotate(14deg)}
+.wide .sky .quip{top:97px;right:calc(50% + 199px)}
+.tall .sky .quip{top:122px;right:calc(50% + 106px);font-size:13px;padding:5px 7px}
+.alarmMoon{position:absolute;z-index:1;top:36px;right:82px;width:105px;transform:rotate(7deg)}
+.incident .returned:before{right:-55%}
+@keyframes pointArm{0%{transform:rotate(13deg)}23%{transform:rotate(-6deg)}42%{transform:rotate(4deg)}63%{transform:rotate(-5deg)}100%{transform:rotate(0deg)}}
+@keyframes jab{0%{transform:rotate(-22deg)}27%,65%{transform:rotate(-24deg)}44%,100%{transform:rotate(-10deg)}}
+@keyframes shake{18%,51%,83%{transform:rotate(-16deg)}33%,66%{transform:rotate(7deg)}}
+@keyframes raiseFist{0%{transform:rotate(-17deg)}24%,58%,91%{transform:rotate(4deg)}40%,70%{transform:rotate(-6deg)}}
+@keyframes halt{0%{transform:rotate(-28deg)}27%{transform:rotate(3deg)}65%{transform:rotate(-18deg)}}
+@keyframes palmUp{0%{transform:rotate(-24deg)}35%{transform:rotate(3deg)}67%{transform:rotate(-5deg)}}
+@keyframes heft{0%,71%,100%{transform:rotate(0)}83%{transform:rotate(-6deg)}94%{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:no-preference){
+ html:not([data-freeze]) .page-battle [data-pose=point] .leftArm{animation:pointArm .95s ease-out}
+ html:not([data-freeze]) .page-battle [data-pose=point] .leftHand{animation:jab .95s ease-out}
+ html:not([data-freeze]) .page-battle [data-pose=fist] .leftArm{animation:raiseFist 1.05s ease-in-out}
+ html:not([data-freeze]) .page-battle [data-pose=fist] .leftHand{animation:shake 1.05s ease-in-out}
+ html:not([data-freeze]) .page-battle [data-pose=stop] .leftArm{animation:palmUp .74s ease-out}
+ html:not([data-freeze]) .page-battle [data-pose=stop] .leftHand{animation:halt .74s ease-out}
+ html:not([data-freeze]) .page-battle .rightArm{animation:heft 3.25s ease-in-out infinite}
+ html:not([data-freeze]) .page-battle .rightHand{transition:transform .38s ease-in-out}
+}
+
+
+/* Leave the speech bubble clear on squarer landscape layouts. */
+@media(max-aspect-ratio: 16/9) {
+ .wide .receiptNote:not([hidden]){top:calc(100% + 91px);font-size:14px;padding:4px 8px}
+}
+/* Keep the shoulder and the wrist fixed in each local frame. Only the two
+   Bezier handles flex as the arm follows through and settles. */
+@keyframes pointFlex{
+  0%,54% { d:path("M12 54 C-5 54 -18 46 -32 61") }
+  26%,68% { d:path("M12 54 C-5 40 -18 37 -32 61") }
+}
+@keyframes fistFlex{
+  0%,42%,74% { d:path("M12 51 C-14 74 -21 71 -31 36") }
+  24%,58%,87% { d:path("M12 51 C-9 65 -16 62 -31 36") }
+}
+@keyframes stopFlex{
+  0%,60% { d:path("M12 52 C-12 75 -25 81 -34 46") }
+  30% { d:path("M12 52 C-10 64 -20 70 -34 46") }
+}
+@keyframes holdFlex{
+  0%,69%,100% { d:path("M88 51 C106 69 116 69 124 39") }
+  80% { d:path("M88 51 C108 74 116 73 124 39") }
+  92% { d:path("M88 51 C106 64 114 67 124 39") }
+}
+@supports (d:path("M0 0 L1 1")) {
+  @media (prefers-reduced-motion:no-preference){
+    html:not([data-freeze]) .page-battle [data-pose=point] .jab path{animation:pointFlex .95s ease-in-out}
+    html:not([data-freeze]) .page-battle [data-pose=fist] .shake path{animation:fistFlex 1.05s ease-in-out}
+    html:not([data-freeze]) .page-battle [data-pose=stop] .halt path{animation:stopFlex .74s ease-out}
+    html:not([data-freeze]) .page-battle .hold path{animation:holdFlex 3.25s ease-in-out infinite}
+  }
+}

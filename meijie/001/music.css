@@ -1,0 +1,4 @@
+/* Keep the exit, soundtrack switch and resume action on one row. */
+#viewport .pauseView .decide{display:grid;grid-template-columns:1.14fr 1fr 1fr;gap:16px}
+#viewport .pauseView .decide button{width:100%;min-width:0;padding:0 5px;font-size:19px;height:58px;white-space:nowrap}
+#viewport .pauseView [data-music][aria-pressed=true]{color:#b6f8e6}

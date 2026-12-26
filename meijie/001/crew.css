@@ -1,0 +1,35 @@
+.crew-hall{
+  position:absolute;bottom:75px;left:0;right:0;height:44px;pointer-events:none;overflow:hidden;
+  background:linear-gradient(0deg,#1f192f99 0 2px,#49324c55 5px,transparent 26px);
+}
+.crew-hall::after{
+  position:absolute;left:0;right:0;bottom:0;height:2px;content:"";
+  background:repeating-linear-gradient(90deg,#a3848c 0 14px,#5f5073 14px 16px,#856986 16px 47px,#484161 47px 49px);
+}
+.crew-jobs{position:absolute;inset:0}
+.crew-unit{position:absolute;left:0;bottom:2px;overflow:visible;display:block;transform-origin:center bottom}
+.crew-mint{--glint:#d6fee9;--shell:#80d7c5;--shade:#418f95}
+.crew-gold{--glint:#ffedbb;--shell:#ffc159;--shade:#d27b4e}
+.crew-red{--glint:#ffdec1;--shell:#ff897b;--shade:#b9485d}
+.crew-step,.crew-arc{opacity:0}
+.crew-next .crew-stride{opacity:0}
+.crew-next .crew-step,.crew-flash .crew-arc{opacity:1}
+.crew-next .crew-bob,.crew-strike .crew-bob{transform:translateY(1px)}
+.crew-unit .crew-load{transform:translateY(var(--load-y,0px))}
+.crew-weld:not(.crew-strike) .crew-arm{transform:translateY(-3px)}
+/* A worksite is clipped at the runway. Moving the gate cannot cover its number. */
+.sky .sitework14{position:absolute;bottom:0;left:50%;margin-left:-80px;width:160px;height:132px;
+  transform-origin:50% 100%;transform:scale(var(--yard-scale));overflow:hidden;pointer-events:none}
+.sitework14 svg{display:block;position:absolute;inset:0;width:100%;height:100%}
+.sitework14 .yard-section,.sitework14 .yard-whole{position:absolute;bottom:0;left:50%;
+  width:var(--assembled-size);margin-left:calc(var(--assembled-size) / -2)}
+.sitework14 .spr{width:100%}
+.sitework14 .yard-lamp{fill:var(--yard-blink)}
+#viewport .sky .site.work{height:calc(var(--ss) * 1.78)}
+#viewport .sky .site.work .siteState{bottom:calc(100% + 4px)}
+@media(prefers-reduced-motion:reduce){
+  .crew-weld .crew-arc{opacity:.68}
+  .crew-weld .crew-bob,.crew-next .crew-bob,.crew-weld:not(.crew-strike) .crew-arm{transform:none}
+  .sitework14 .yard-sparks{display:none}
+  .sitework14 .yard-lamp{fill:#ffc067}
+}
