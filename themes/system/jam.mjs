@@ -96,7 +96,12 @@ export function run(action, now = Date.now(), theme) {
   const rounds = readdirSync('themes').filter(f => /^\d{3,}\.json$/.test(f))
     .map(f => JSON.parse(read('themes/' + f))).sort((a, b) => a.number - b.number)
   const last = rounds.at(-1)
-  const { start, end } = Jam.windowAt(now)
+  // Organizer-approved one-off round 002: open during the otherwise off week.
+  const bonusStart = Date.parse('2026-12-27T16:25:18+08:00')
+  const bonusEnd = Date.parse('2027-01-02T18:00:00+08:00')
+  const bonus = action === 'open' && last?.number === 1 && last.closed &&
+    theme?.trim() === '会逃跑的行李箱' && now >= bonusStart && now < bonusEnd
+  const { start, end } = bonus ? { start: bonusStart, end: bonusEnd } : Jam.windowAt(now)
   if (last && !last.closed && now >= Date.parse(last.end)) settle(last)
   if (action === 'open' && now >= Jam.first && now < end && (!last || Date.parse(last.start) < start)) {
     const number = (last?.number || 0) + 1
