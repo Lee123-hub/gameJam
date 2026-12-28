@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6faff">
+<title>宝可梦行李箱大逃亡</title>
+<link rel="icon" href="./pack/wheel.svg">
+<link rel="stylesheet" href="./pack/pack.css">
+<link rel="stylesheet" href="./pack/pocket.css">
+</head>
+<body>
+<section id="lobby" aria-label="游戏首页">
+  <div class="skyArt" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="lobbyTop">
+    <button class="passport" id="passport">
+      <span class="badge" data-icon="medal"></span>
+      <span>冒险进度 <b id="completion"></b><span id="stamps"></span></span>
+    </button>
+    <button class="round" id="mute" aria-label="切换声音" data-icon="speaker"></button>
+    <button class="round" id="settings" aria-label="设置" data-icon="sliders"></button>
+  </div>
+  <div class="splash">
+    <div class="brandArea">
+      <h1 aria-label="宝可梦行李箱大逃亡">
+        <span class="titleTop" data-word="宝可梦">宝可梦</span>
+        <span class="titleMain"><span data-word="行李箱">行李箱</span><span data-word="大逃亡">大逃亡</span></span>
+        <svg class="jet" viewBox="0 0 220 84" aria-hidden="true"><path d="M3 72C42 35 89 86 112 53S72 42 98 57Q120 69 181 28" fill="none" stroke="#5aa4d4" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="6 9"/><path fill="#ff9e39" stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M148 25 216 5l-29 59-12-22-16 7 1-14Z"/><path d="m160 35 48-24-33 31-16 7Z" fill="#e77542"/></svg>
+      </h1>
+      <button id="play" class="primary"><span id="playLabel">开始冒险</span><i data-icon="go"></i></button>
+      <div id="resumeLabel"></div>
+    </div>
+    <div id="showpiece" aria-hidden="true">
+      <div class="orbit"></div><div class="aura"></div>
+      <img class="friend cat" src="./pack/art/52.png" alt="">
+      <img class="friend duck" src="./pack/art/54.png" alt="">
+      <div id="sceneCase"></div>
+      <img class="friend fox" src="./pack/art/37.png" alt="">
+      <img class="friend fish" src="./pack/art/129.png" alt="">
+      <i class="glint"></i><i class="glint"></i><i class="glint"></i><i class="glint"></i>
+    </div>
+  </div>
+  <div class="lobbyDock">
+    <button id="selectMap"><i data-icon="map"></i>关卡选择</button>
+    <button id="library"><i data-icon="cards"></i>进化图鉴</button>
+    <button id="lessonBook"><i data-icon="guide"></i>玩法教学</button>
+  </div>
+</section>
+<div id="evolution" hidden role="status"><div class="evoRays"></div><div class="evoStage"></div><strong></strong><button id="endEvo">跳过动画</button></div>
+<div id="app" hidden>
+
+  <header>
+    <button id="backHome" aria-label="返回首页"><i data-icon="home"></i><span>宝可梦行李箱大逃亡</span></button>
+    <button id="levels" class="level"><b id="levelNum"></b><span id="levelName"></span><i>▾</i></button>
+    <nav><button id="atlas">图鉴</button><button id="help">教学</button><button id="reset">重开</button><button id="options" aria-label="设置" data-icon="sliders"></button></nav>
+  </header>
+  <section id="valley" aria-label="逃跑路线">
+    <div id="viewport"><span class="peek" id="peep" role="img"></span></div>
+    <div class="stats"><span>已跑 <b id="runs">0</b> 趟</span><span>送达 <b id="sent">0 / 4</b></span></div>
+    <div id="markers"></div>
+    <div id="speedPanel" hidden><button id="fast">1×</button><button id="skip">跳过动画</button></div>
+    <div id="cast" hidden></div>
+    <div id="live" hidden></div>
+    <div id="guide" class="coach" hidden>
+      <div><b id="lesson"></b><span id="message" role="status"></span></div>
+      <button id="exitGuide" hidden></button>
+    </div>
+  </section>
+  <main id="desk">
+    <section id="bin" class="panel">
+      <div class="row"><h2>行李箱</h2><small id="capacity"></small><small id="weight" aria-live="polite"></small><button id="empty">清空</button></div>
+      <div class="caseArea">
+        <div class="shell">
+          <span class="handle"></span>
+          <span class="peek" aria-hidden="true"></span>
+          <div id="grid" aria-label="行李箱格子"></div>
+          <span class="roller"></span><span class="roller two"></span>
+        </div>
+      </div>
+      <div class="binActions"><button id="undo">↶ 撤销操作</button></div>
+    </section>
+    <section id="depot" class="panel">
+      <div class="row"><h2>待运队伍</h2><small id="waiting"></small><span id="stoneMeter" aria-live="polite"><i class="crystal" aria-hidden="true"></i>剩余进化次数 <b id="stoneCount">1</b></span></div>
+      <div id="crew"></div>
+      <div class="actions">
+        <button id="hint">提示</button>
+        <button class="go" id="launch">发车 <span>▶</span></button>
+      </div>
+    </section>
+  </main>
+  <section id="drive" hidden><b id="driveTitle"></b><div id="journey"></div><span id="driveDetail"></span></section>
+</div>
+<div id="popup" hidden>
+  <article role="dialog" aria-modal="true" aria-labelledby="title">
+    <div class="row"><h2 id="title"></h2><button id="close" aria-label="关闭">×</button></div>
+    <div id="content"></div><div id="choices"></div>
+  </article>
+</div>
+<div id="drag" hidden></div>
+<div id="demoHand" aria-hidden="true" hidden>
+  <svg viewBox="0 0 36 40" width="36" height="40">
+    <path d="M9 23V5a3.5 3.5 0 0 1 7 0v11-3a3.3 3.3 0 0 1 6.6 0v4-2a3.1 3.1 0 0 1 6.2 0v4a3 3 0 1 1 6 0v7c0 5-2 7-4 10H13L3 24c-3-4 1-8 6-1Z" fill="#fffef6" stroke="#143d43" stroke-width="2.3" stroke-linejoin="round"/>
+    <path d="M14 36h16" stroke="#ffbe25" stroke-width="4" stroke-linecap="round"/>
+  </svg>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="./three.min.js"></script>
+<script src="./pack/rules.js"></script>
+<script src="./pack/case.js"></script>
+<script src="./pack/sound.js"></script>
+<script src="./pack/geology.js"></script>
+<script src="./pack/effects.js"></script>
+<script src="./pack/skills.js"></script>
+<script src="./pack/valley.js"></script>
+<script src="./pack/pack.js"></script>
+</body>
+</html>
