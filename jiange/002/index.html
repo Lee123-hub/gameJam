@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>箱子跑了</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' shape-rendering='crispEdges'%3E%3Crect x='3' y='1' width='6' height='2' fill='%23F2EFE9'/%3E%3Crect x='2' y='3' width='8' height='8' fill='%23F5C242'/%3E%3Crect x='3' y='6' width='6' height='1' fill='%23181E28'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <div id="app">
+    <div id="game"></div>
+
+    <svg width="0" height="0" aria-hidden="true">
+      <defs>
+        <symbol id="ico-shirt" viewBox="0 0 12 12"><path fill="currentColor" d="M3 1h2v1h2V1h2l2 2-1 2-1-1v7H3V4L2 5 1 3z"/></symbol>
+        <symbol id="ico-crown" viewBox="0 0 12 12"><path fill="currentColor" d="M1 3h2l1 2 2-3 2 3 1-2h2l-1 6H2zM2 10h8v1H2z"/></symbol>
+        <symbol id="ico-sticker" viewBox="0 0 12 12"><path fill="currentColor" d="M1 1h10v10H1z"/><path fill="var(--d)" d="M3 3h6v6H3z"/><path fill="currentColor" d="M4 4h1v1H4zm2 0h1v1H6zM4 6h3v1H4zM5 8h2v1H5z"/></symbol>
+        <symbol id="ico-pause" viewBox="0 0 12 12"><path fill="currentColor" d="M2 1h3v10H2zm5 0h3v10H7z"/></symbol>
+        <symbol id="ico-sound-on" viewBox="0 0 12 12"><path fill="currentColor" d="M1 4h2l3-3v10l-3-3H1zM8 3a4 4 0 0 1 0 6M9 1a7 7 0 0 1 0 10" fill-rule="evenodd"/></symbol>
+        <symbol id="ico-sound-off" viewBox="0 0 12 12"><path fill="currentColor" d="M1 4h2l3-3v10l-3-3H1zm8-1 2 2-2 2m2-4-2 2 2 2"/></symbol>
+      </defs>
+    </svg>
+
+    <section id="view-start" class="view">
+      <h1 class="start-title">箱子跑了</h1>
+      <div class="start-card">
+        <div class="stat-row">
+          <span class="stat"><svg aria-hidden="true"><use href="#ico-crown"/></svg><span id="start-best">0</span></span>
+          <span class="stat"><svg aria-hidden="true"><use href="#ico-sticker"/></svg><span id="start-stickers">0/15</span></span>
+        </div>
+        <button id="btn-start" type="button">开始</button>
+      </div>
+    </section>
+
+    <section id="view-play" class="view" hidden>
+      <div class="topbar">
+        <div class="hp-fever">
+          <div id="hp-pips" aria-label="衣物"><span class="hp-pip"><svg class="hud-icon"><use href="#ico-shirt"/></svg></span><span class="hp-pip"><svg class="hud-icon"><use href="#ico-shirt"/></svg></span><span class="hp-pip"><svg class="hud-icon"><use href="#ico-shirt"/></svg></span></div>
+          <div class="meter"><span id="fever-fill"></span></div>
+          <div id="magnet-wrap" class="meter" hidden><span id="magnet-fill"></span></div>
+        </div>
+        <div class="score-box"><div id="hud-score">000000</div><div id="hud-mult">×3</div></div>
+        <div class="top-actions">
+          <button id="btn-pause" class="icon-btn" type="button" aria-label="暂停"><svg class="hud-icon"><use href="#ico-pause"/></svg></button>
+          <button id="btn-mute" class="icon-btn" type="button" aria-label="静音"><svg class="hud-icon"><use href="#ico-sound-on"/></svg></button>
+        </div>
+      </div>
+      <div id="popup-layer" aria-hidden="true"><span class="score-pop"></span><span class="score-pop"></span><span class="score-pop"></span><span class="score-pop"></span><span class="score-pop"></span><span class="score-pop"></span><span class="score-pop"></span><span class="score-pop"></span></div>
+      <div id="key-hint">← →　SPACE</div>
+    </section>
+
+    <dialog id="dlg-pause" aria-labelledby="pause-title">
+      <div class="modal-card">
+        <h1 id="pause-title">PAUSED</h1>
+        <div class="modal-actions">
+          <button id="btn-resume" type="button" autofocus>继续</button>
+          <button id="btn-pause-mute" type="button" aria-label="静音"><svg class="hud-icon"><use href="#ico-sound-on"/></svg></button>
+          <button id="btn-restart" type="button">重开</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="dlg-over" aria-labelledby="over-title">
+      <div class="modal-card">
+        <h1 id="over-title">OVER</h1>
+        <div id="over-score">000000</div>
+        <div class="over-stat"><svg aria-hidden="true"><use href="#ico-crown"/></svg><span id="over-best">0</span></div>
+        <div class="over-stat"><svg aria-hidden="true"><use href="#ico-sticker"/></svg><span id="over-stickers">0/15</span></div>
+        <button id="btn-replay" type="button" autofocus>重玩</button>
+      </div>
+    </dialog>
+  </div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
