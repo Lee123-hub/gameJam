@@ -82,7 +82,23 @@ drive(canyon.road,A,['wall','vine']);
 drive(canyon.road,B,['wall','vine']);
 drive(['gap'],[A.find(p=>p.id===3)],['gap'],false);
 drive(['gap'],[grown[3][0]],['gap'],false);
-drive(stages[0].road,load('77755/77755/33222/33222/33x22'),['rocks']);
+const lesson=load('9955./9955./33222/33222/33x22'),graduate=evolve(lesson,5);
+assert.equal(packMask(lesson),stages[0].mask);
+assert.equal(usedSlots(lesson),22);
+assert.equal(usedSlots(graduate),24);
+assert.equal(drive(stages[0].road,graduate,['rocks']).hits[0].who.id,3);
+assert.equal(C.rateClear(stages[0],{runs:1}).stars,2);
+const score=(runs,evolved)=>C.rateClear(canyon,{runs,evolved});
+const fast=score(2,false),slow=score(3,true),perfect=score(2,true);
+assert.deepEqual(fast.goals,[true,false,true]);
+assert.deepEqual(slow.goals,[true,true,false]);
+assert.equal(score(3,false).stars,1);
+assert.equal(C.bestClear(slow,fast),fast);
+assert.equal(C.bestClear(fast,slow),fast);
+assert.equal(C.bestClear(fast,perfect),perfect);
+assert.equal(C.bestClear(perfect,slow),perfect);
+assert.equal(C.rateClear(canyon,{runs:2}).stars,2);
+assert.equal(C.rateClear(canyon,null),null);
 const layoutA=load('11155/11155/11222/..222/..x22'),layoutB=load('55222/55222/11122/111../11x..');
 const left=drive(canyon.road,layoutA,['wall','vine']),right=drive(canyon.road,layoutB,['wall','gap']);
 const passengers=packMask(layoutA);
@@ -225,6 +241,12 @@ function audit(level){
   assert(once&&once.flat().filter(p=>p.evolved).length===1);
   assert.equal(level.requiresStone,!normal);
   assert.equal(minimum,Math.min(once.length,normal?.length??Infinity));
+  assert.equal(solution.flat().filter(p=>p.evolved).length,1);
+  assert.equal(once.length,minimum,level.name+' 无法同局三星');
+  const rating=C.rateClear(level,{runs:once.length,evolved:true});
+  assert.equal(rating.target,minimum);
+  assert.equal(rating.stars,3);
+  assert.equal(C.rateClear(level,{runs:minimum}).stars,normal?.length===minimum?2:3);
   assert(minimum<=5);
   // Independent shortest path check for both exact stone budgets. Infinity
   // proves impossibility at any depth since every edge removes a passenger.

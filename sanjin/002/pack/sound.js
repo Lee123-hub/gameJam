@@ -41,7 +41,8 @@ const score=(()=>{
     leave:['magic',.84,.48],land:['snap',.62,.68],win:['shine',.93,.7],
     stone:['break',.76,.81],ice:['shine',1.32,.51],spark:['magic',1.67,.53],
     wave:['magic',.72,.54],fly:['magic',1.32,.45],evolve:['magic',.82,.6],
-    fail:['break',.48,.52],reveal:['shine',1.05,.76]
+    fail:['break',.48,.52],reveal:['shine',1.05,.76],
+    award0:['shine',1.14,.34],award1:['shine',1.36,.39],award2:['shine',1.62,.46]
   };
   function hit(cue){
     if(!enabled||!prefs.fx||prefs.mute||document.hidden)return;

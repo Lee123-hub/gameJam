@@ -10,6 +10,28 @@
 <link rel="stylesheet" href="./pack/pocket.css">
 </head>
 <body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+  <defs>
+    <path id="starShape" d="M44 10 Q50 -1 56 10 L67 31 91 35 Q102 37 94 45 L77 62 81 86 Q83 97 72 92 L50 81 28 92 Q17 97 19 86 L23 62 6 45 Q-2 37 9 35 L33 31 Z"/>
+    <linearGradient id="starGold" x1=".3" x2=".65" y1="0" y2="1">
+      <stop stop-color="#ffffd0"/><stop offset=".36" stop-color="#ffea65"/>
+      <stop offset=".6" stop-color="#ffce27"/><stop offset="1" stop-color="#ffa21b"/>
+    </linearGradient>
+    <linearGradient id="starBevel" x1="0" y1="0" x2=".15" y2="1">
+      <stop stop-color="#fff9b1"/><stop offset=".48" stop-color="#ffcd39"/><stop offset="1" stop-color="#e88224"/>
+    </linearGradient>
+    <g id="goldStar">
+      <use href="#starShape" transform="translate(0 2)" fill="#e78723" stroke="#dc8026" stroke-width="2.5"/>
+      <use href="#starShape" fill="url(#starBevel)" stroke="#ffb02a" stroke-width="2.3"/>
+      <use href="#starShape" transform="translate(5 4) scale(.9)" fill="url(#starGold)" stroke="#fff5ac" stroke-width="2"/>
+      <path d="M13 40 36 36 50 10 50 53Z" fill="#fff" opacity=".34"/>
+      <path d="m50 53 36-13-15 19 4 27Z" fill="#ef8621" opacity=".23"/>
+      <path d="m50 53 25 33-25-12-25 12Z" fill="#ffa11e" opacity=".28"/>
+      <path d="M18 41 35 38M41 32 49 17" stroke="#fff" stroke-width="4.3" stroke-linecap="round" fill="none" opacity=".9"/>
+      <path d="m64 41 2.2 6.8L73 50l-6.8 2.2L64 59l-2.2-6.8L55 50l6.8-2.2Z" fill="#fffbd7"/>
+    </g>
+  </defs>
+</svg>
 <section id="lobby" aria-label="游戏首页">
   <div class="skyArt" aria-hidden="true"><i></i><i></i><i></i></div>
   <div class="lobbyTop">

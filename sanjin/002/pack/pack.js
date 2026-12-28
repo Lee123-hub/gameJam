@@ -8,8 +8,6 @@
   const orientations=all.map(()=>0);
   let stones=1,evoTip=-1,evoBits=0,movingFinal=false;
   const solveBox=(box=pack)=>planner(level).hint(done,road,box,stones);
-  const evoName=p=>all[p.id].name+' → '+finals[p.id].name;
-  const growth=id=>all[id].size+' → '+finals[id].size+' 格';
   const stageNum=i=>String(i+1).padStart(2,'0');
   const added=(p,k)=>p.evolved&&!(p.origin.bits&bit(k));
   let valley;
@@ -17,14 +15,30 @@
     console.error(err);
     $('viewport').className='flat';
   }
-  let best=[];
-  try{best=JSON.parse(localStorage.getItem('pack.best.v4')||'[]')||[]}catch{}
+  let best=[],lastClear=null;
+  try{
+    const data=JSON.parse(localStorage.getItem('pack.best.v5')||localStorage.getItem('pack.best.v4')||'[]');
+    if(Array.isArray(data))best=stages.map((s,i)=>{
+      const entry=data[i],runs=typeof entry==='number'?entry:entry?.runs;
+      return Number.isSafeInteger(runs)&&runs>0?{runs,evolved:entry?.evolved}:null;
+    });
+  }catch{}
+  function recordClear(){
+    const i=level.index;
+    lastClear=Cargo.rateClear(level,{runs,evolved:stones===0});
+    const winner=Cargo.bestClear(Cargo.rateClear(level,best[i]),lastClear);
+    best[i]={runs:winner.runs,evolved:winner.evolved};
+    cleared=Math.max(cleared,i+1);
+    try{
+      localStorage.setItem('pack.best.v5',JSON.stringify(best));
+      localStorage.setItem('pack.unlocked.v1',String(cleared));
+    }catch{}
+  }
   const occupied=()=>pack.reduce((m,p)=>m|p.bits,0);
   const inCase=id=>pack.find(p=>p.id===id);
   const stageCheck=()=>check(road,pack);
   const name=t=>terrain[t].name;
   const path=h=>[h.before,h.type,h.after].filter((t,i,a)=>i===0||t!==a[i-1]).map(name).join(' → ');
-  const changes=hits=>hits.filter(h=>h.before!==h.after).map(path).join('，');
   function explain(h){
     if(!h.ok)return h.type==='vine'?'藤桥限 18 格，需要减重或带能过桥的宝可梦':'缺少通过'+name(h.type)+'的能力';
     if(!h.who)return h.type==='vine'?'未超出 18 格承重':'畅通';
@@ -39,7 +53,7 @@
       return options[id].find(p=>p.bits===bits);
     });
   }
-  const studentPlan=sequence([3,2,7,5],['77755','77755','33222','33222','33x22']);
+  const studentPlan=sequence(stages[0].ids,['9955.','9955.','33222','33222','33x22']);
   const twoTripPlan=[
     sequence([0,2],['00000','00000','00222','..222','..x22']),
     sequence([1,3,4,5],['55444','55444','33111','33111','33x11'])
@@ -47,19 +61,23 @@
   const practiceBox=sequence([1,4,5,9],['44499','44499','..111','55111','55x11']);
   const firstDog=sequence([3],['333..','333..','.....','.....','..x..'])[0];
   const uprightDog=sequence([3],['33...','33...','33...','.....','..x..'])[0];
-  const practiceGrowth=evolved(evolve([uprightDog],3)).bits&~uprightDog.bits;
+  const practiceGrowth={
+    3:evolved(evolve([uprightDog],3)).bits&~uprightDog.bits,
+    5:evolved(evolve(studentPlan,5)).bits&~studentPlan[3].bits
+  };
   const course=[
     ['drag','拖入','按住卡蒂狗，拖到箱子左上角的虚线里松手。',firstDog],
     ['rotate','旋转','点卡蒂狗卡片右侧的旋转按钮，让它竖起来。',uprightDog],
-    ['evolve','进化','点卡蒂狗卡片上的「进化」。'],
-    ['revert','取舍','多了 2 格，点风速狗卡片上的「撤销」。'],
+    ['evolve','进化','点卡蒂狗卡片上的「进化」。',null,3],
+    ['revert','取舍','风速狗失去了抓地能力。点「撤销」，把进化石留给可达鸭。',null,3],
     ['move','车轮','拖动卡蒂狗，让它占住左下角轮子的位置。',studentPlan[0]],
     ['rotate','转向','碎石已亮绿勾！旋转烈雀，让缺口对准锁格。',studentPlan[1]],
     ['drag','装箱','把转好方向的烈雀拖到右下角。',studentPlan[1]],
-    ['drag','装箱','把大舌贝拖到左上角。',studentPlan[2]],
-    ['drag','装箱','把可达鸭拖到右上角，正好装满 24 格。',studentPlan[3]],
-    ['launch','发车','全员装箱，点「发车」！']
-  ].map(([action,label,text,place])=>({action,label,text,place}));
+    ['drag','装箱','把喵喵拖到左上角。',studentPlan[2]],
+    ['drag','装箱','把可达鸭拖到喵喵旁边，最右边留出 2 格。',studentPlan[3]],
+    ['evolve','进化','点可达鸭卡片上的「进化」，用空出的 2 格进化成哥达鸭。',null,5],
+    ['launch','发车','刚好装满 24 格！点「发车」，一趟拿三星。']
+  ].map(([action,label,text,place,actor])=>({action,label,text,place,actor}));
   const mandatory=()=>lesson&&level.index===0;
   const instruction=()=>mandatory()?course[step]:null;
   const activeTask=()=>mandatory()?instruction().place:lesson?twoTripPlan[done?1:0].find(p=>!inCase(p.id)):suggestion;
@@ -85,7 +103,7 @@
     const symmetric=shapeKey(id,r,c.evolved)===shapeKey(id,r+1,c.evolved);
     const label=symmetric?'旋转后形状相同':'旋转'+c.name;
     const disabled=symmetric||cue&&(cue.action!=='rotate'||cue.place.id!==id);
-    const canEvolve=cue?id===3&&cue.action===(c.evolved?'revert':'evolve'):
+    const canEvolve=cue?id===cue.actor&&cue.action===(c.evolved?'revert':'evolve'):
       !lesson&&(c.evolved||!!stones&&!evolved(pack));
     const status=(pick?' chosen':'')+(p?' packed':'')+(c.evolved?' upgraded':'');
     return '<div class="crewItem'+status+'" style="--item:'+c.color+'">'+
@@ -128,8 +146,7 @@
   const icon=k=>'<svg viewBox="0 0 24 24" class="pict" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+icons[k]+'</svg>';
   document.querySelectorAll('[data-icon]').forEach(b=>b.innerHTML=icon(b.dataset.icon));
   let home=true,hasSession=false,evolving=false,lobbyArt,cleared=0;
-  if(!Array.isArray(best))best=[];
-  while(cleared<stages.length&&Number.isInteger(best[cleared])&&best[cleared]>0)cleared++;
+  while(cleared<stages.length&&best[cleared])cleared++;
   // Older versions allowed free selection. Keep those scores without letting
   // them skip a new stage after the first gap in the old records.
   try{
@@ -187,18 +204,24 @@
   $('selectMap').onclick=$('passport').onclick=chooseLevel;
   $('library').onclick=book;
   $('lessonBook').onclick=()=>help();
+  function starIcon(gold){
+    return '<svg viewBox="-4 -4 108 108" aria-hidden="true" class="'+(gold?'gold':'hollow')+'">'+
+      '<use href="#'+(gold?'goldStar':'starShape')+'"/></svg>';
+  }
+  function levelStars(record){
+    return '<span class="levelStars" role="img" aria-label="'+record.stars+' 星">'+
+      record.goals.map(starIcon).join('')+'</span>';
+  }
   function chooseLevel(){
     const cards=stages.map((s,i)=>{
       const open=unlocked(i),won=i<cleared;
-      const status=won?'最佳 '+best[i]+' 趟':open?'可挑战':'通过第 '+stageNum(i-1)+' 关解锁';
+      const status=won?levelStars(Cargo.rateClear(s,best[i])):open?'可挑战':'通过第 '+stageNum(i-1)+' 关解锁';
       return '<div class="stop '+(won?'won':open?'current':'locked')+'">'+
         '<button class="levelRow" data-i="'+i+'" '+(open?'':'disabled')+'><b>'+stageNum(i)+'</b>'+
         '<span>'+s.name+'<small>'+status+'</small></span>'+
-        (!open?icon('lock'):'')+'</button>'+
-        (open?'<button data-solution="'+i+'">解法</button>':'')+'</div>';
+        (!open?icon('lock'):'')+'</button></div>';
     });
     dialog('关卡选择 · '+cleared+' / '+stages.length,'<div class="mapGrid">'+cards.join('')+'</div>',[[home?'返回首页':'继续当前关',null,true]],true);
-    $('content').querySelectorAll('[data-solution]').forEach(b=>b.onclick=()=>showPlan(stages[+b.dataset.solution]));
     $('content').querySelectorAll('.levelRow:enabled').forEach(b=>b.onclick=()=>{close();confirmLoad(+b.dataset.i)});
   }
   let evolveTimer,revealTimer;
@@ -295,7 +318,8 @@
     const boxes=growthChoices(id),a=all[id],b=finals[id],extra=b.size-a.size;
     const missing=usedSlots(pack)+(placed?extra:b.size)-capacity;
     const tip=!boxes.length?(missing>0?'还缺 '+missing+' 格，先挪出空间。':'空位形状不合，试试旋转或重摆。'):
-      teaching?'风速狗能给电门断电，但会失去碎石路上的抓地能力。进化后全队重 26，箱子只能装 24。试着进化，再撤销。':
+      teaching&&id===3?'风速狗能给电门断电，但会失去碎石路上的抓地能力。试着进化，再撤销。':
+      teaching?'哥达鸭多占 2 格，刚好装满箱子。卡蒂狗仍能带大家通过碎石。':
       (placed?'保留原位置，紫色 + 是新增格。':'确认后按预览位置装箱并进化，紫色 + 是新增格。');
     let index=0;
     const names='<div class="evoHead">'+portrait(a)+'<b>'+a.name+'</b><i>→</i>'+portrait(b)+'<b>'+b.name+'</b>'+
@@ -332,14 +356,14 @@
     update();
   }
   const pages=[
-    ['送到终点','每关有一批宝可梦等着过关。你只负责装箱和发车，行李箱会自动逃跑。<b>把全部宝可梦送到终点</b>就过关。','每次正式发车计一趟，包括失败。没有时间和分数要求，通关时只记录最少趟数。'],
+    ['送到终点','每关有一批宝可梦等着过关。你只负责装箱和发车，行李箱会自动逃跑。<b>把全部宝可梦送到终点</b>就过关。','每次发车计一趟，失败也算。通关得一星，送达一只进化后的宝可梦、用最少趟数通关各得一星。三星要在同一局拿齐。'],
     ['摆放与调整','按住宝可梦的头像拖进箱子。点它卡片右侧的 ↻ 旋转，装箱后也能转。电脑选中后可以按 R。摆放以形状最上行靠左的格子为起点，靠近边界会尝试贴边。','箱子为 5×5，底部中央锁住，可用 24 格。装到 10 格时箱子开始鼓起，装到 20 格时能从拉链缝里看到乘客。拖动已装箱的格块可以重摆。第一关要跟着手势练习，其他关也可点选再点格子放置。撤销可恢复上一步，清空只清本趟。'],
     ['激活能力','点卡片的「详情」查看效果、条件和其他变化。'+skillGuide,'卡蒂狗要占住任一轮子的位置。左下角和右下角各有一个轮胎图标，占住其中一格即可。路牌上的橙色问号表示还过不去，绿色对勾表示能通过。'],
     ['出手顺序','从上往下逐行看箱子，每行从左到右。每只宝可梦第一次出现的位置决定顺序，角标只给已激活的宝可梦。每段路都由<b>排在最前且能处理它</b>的宝可梦出手。','例如烈雀先飞过岩墙。到断崖时，蛋蛋排在烈雀前面就会架桥，烈雀在前就会飞越。换位置就能改变路线。'],
     ['地形联动','穿山鼠炸墙留下碎石，落石会填平紧接着的断崖。可达鸭把熔岩变成积水，水花能让紧接的电门断电。霹雳电球拆门会让紧接的积水变成带电水。','这些变化<b>当趟马上生效</b>。改变脚下地形的宝可梦能带你通过这一段，下一段要按新地形重新判断。路牌箭头指向预计送达后的地形。'],
     ['安排多趟','送达的宝可梦留在终点，空箱免费返回，地形保留。蛋蛋架桥的当趟不限重，之后藤桥限载 18 格。超重可以飞过去，或者让六尾通过后烧断桥。','发车前看看还在等候的队伍。若下一趟仍要穿过同一段熔岩，记得给他们留一只能过熔岩的宝可梦。'],
     ['一次进化','每关有一枚进化石。点卡片的<b>“进化”</b>预览新能力和摆法，在弹窗底部确认。每格计 1 点重量。只能选一只进化。进化后会多占 1～6 格，出手顺序和承重会重新计算。点“换方向”预览其他位置。','瓦斯弹从 6 格长到 7 格，进化成双弹瓦斯后能打通岩墙和晶墙，但过不了电门。进化石送达时消耗，发车前点卡片“撤销”可换人，失败不会扣石。'],
-    ['失败与提示','失败会退回整箱，本趟的地形变化不保留。点“提示”会先尝试保留已放的宝可梦，逐只标出一种能送完的摆法。','若送达后剩下的队伍走不通，可以在弹窗中点“撤回上趟”，取回宝可梦并还原地形。已跑趟数保留。点“重开”可以从零趟开始。']
+    ['失败与提示','失败会退回整箱，本趟的地形变化不保留。点“提示”会先尝试保留已放的宝可梦，逐只标出一种能送完的摆法。','送达后直接装下一趟。若剩下的队伍走不通，点“提示”再选“撤回上趟”，可取回宝可梦并还原地形。已跑趟数保留。点“重开”可以从零趟开始。']
   ];
   function help(i=0){
     const [title,a,b]=pages[i];
@@ -367,7 +391,7 @@
       }
     };
     if(hasSession&&!finished&&(done||pack.length||runs)){
-      dialog('重新开始？','本局进度会清空，历史最佳趟数会保留。',[['取消'],['重新开始',begin,true]]);
+      dialog('重新开始？','本局进度会清空，历史最佳星数和对应趟数会保留。',[['取消'],['重新开始',begin,true]]);
     }else begin();
   }
   function centerTile(p){
@@ -406,45 +430,12 @@
     });
     dialog('同队两解 · 落石峡谷','<p>都不用进化石，首趟装 3 只，留 4 格直接发车。烈雀飞过岩墙，再看谁先过崖。</p>'+rows.join('')+'<p>这两种首箱都能三趟送完。想少跑一趟，可以让穿山鼠和烈雀先走，穿山鼠排在前面。</p>',[['返回装箱',null,true]]);
   }
-  function showPlan(stage,mode=null,target=null){
-    if(!unlocked(stage.index))return;
-    const pl=planner(stage);
-    const paths=[pl.hint(0,stage.road,[],0),pl.hint(0,stage.road,[],1,true)];
-    mode??=paths[0]&&(!paths[1]||paths[0].length<=paths[1].length)?0:1;
-    const report=pl.optimal();
-    const alternatives=report.variants.filter(v=>v.id>=0);
-    const variant=mode&&(alternatives.find(v=>v.id===target)||alternatives[0]);
-    const plan=variant?variant.plan:paths[mode];
-    let current=stage.road;
-    const rows=plan.map((load,i)=>{
-      const sim=check(current,load),advanced=evolved(load);
-      const row='<div class="answer">'+diagram(load)+'<div><b>第 '+(i+1)+' 趟　'+usedSlots(load)+' / '+capacity+' 格</b>'+
-        (advanced?'<div class="evoLine">'+spark+evoName(advanced)+' · '+growth(advanced.id)+'</div>':'')+
-        '<div>'+load.map(p=>unit(p).name).join('、')+'</div>'+
-        '<div class="delta">'+sim.hits.map(h=>name(h.type)+' · '+(h.who?.name||'畅通')).join('，')+'</div>'+
-        (changes(sim.hits)?'<div class="delta">送达后　'+changes(sim.hits)+'</div>':'')+'</div></div>';
-      current=sim.next;
-      return row;
-    });
-    const tabs='<div class="methods">'+paths.map((p,i)=>{
-      const label=p?p.length+' 趟':'无解';
-      return '<button data-mode="'+i+'" aria-pressed="'+(mode===i)+'" '+(p?'':'disabled')+'>'+(i?'进化一次':'不进化')+' · '+label+'</button>';
-    }).join('')+'</div>';
-    const picker=variant&&alternatives.length>1?'<label class="variant">进化对象<select id="targetForm">'+alternatives.map(v=>
-      '<option value="'+v.id+'" '+(v===variant?'selected':'')+'>'+evoName(v)+' · '+v.count+' 种分组'+(v.acts?'':'（随行）')+'</option>').join('')+'</select></label>':'';
-    const intro='最少 '+report.depth+' 趟，共 '+report.count+' 种最优分组。'+
-      (mode?'先放原形，进化补上紫色 + 格。':'本方案保留初始形态。');
-    dialog(stageNum(stage.index)+'　'+stage.name+' · 解法',tabs+picker+'<p>'+intro+'</p>'+rows.join(''),
-      [['关卡选择',chooseLevel],[home?'返回首页':'继续当前关',null,true]]);
-    if(picker)$('targetForm').onchange=e=>showPlan(stage,mode,+e.target.value);
-    $('content').querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>showPlan(stage,+b.dataset.mode));
-  }
   function load(i,tutorial=false){
     if(!unlocked(i))return;
     enter();
     stones=1;evoTip=-1;evoBits=0;movingFinal=false;level=stages[i];road=level.road.slice();pack=[];done=0;runs=0;chosen=-1;turn=0;history=[];trips=[];
-    step=0;orientations.fill(0);
-    running=false;finished=false;lesson=i===0||tutorial;suggestion=null;readyHint=false;drive=null;
+    step=0;orientations.fill(0);$('crew').scrollTop=0;
+    running=false;finished=false;lastClear=null;lesson=i===0||tutorial;suggestion=null;readyHint=false;drive=null;
     $('app').classList.remove('running');$('drive').hidden=$('speedPanel').hidden=$('live').hidden=true;
     $('levelName').textContent=level.name;$('levelNum').textContent=stageNum(i);
     $('toast').hidden=true;
@@ -494,7 +485,6 @@
     $('weight').textContent='重量：'+weight;
     $('weight').classList.toggle('heavy',road.includes('vine')&&weight>Cargo.bridgeLimit);
     $('waiting').textContent=waiting.length-pack.length+' 只';
-    $('crew').className=waiting.length>5?'dense'+(waiting.length>9?' many':''):'';
     const current=evolved(pack);
     // The stored orientation follows restores and cancelled growth as well.
     for(const p of pack)orientations[p.id]=(p.origin||p).rot;
@@ -524,7 +514,7 @@
       }else if(k!==locked){
         b.ariaLabel='第'+(Math.floor(k/side)+1)+'行第'+(k%side+1)+'列';
         if(task?.tiles.includes(k)&&cue?.action!=='rotate')b.classList.add('mark');
-        if(cue?.action==='evolve'&&(practiceGrowth&bit(k)))b.classList.add('growthHint');
+        if(cue?.action==='evolve'&&(practiceGrowth[cue.actor]&bit(k)))b.classList.add('growthHint');
         if(evoBits&bit(k))b.classList.add('growthHint');
       }
       if(Cargo.corners.includes(k)){
@@ -565,7 +555,7 @@
       const selector=cue.action==='rotate'?'[data-rotate="'+cue.place.id+'"]':
         cue.action==='drag'?'#crew [data-unit="'+cue.place.id+'"]':
         cue.action==='move'?'#grid .token':
-        cue.action==='evolve'||cue.action==='revert'?'[data-evolve="3"]':'#'+cue.action;
+        cue.action==='evolve'||cue.action==='revert'?'[data-evolve="'+cue.actor+'"]':'#'+cue.action;
       mark(document.querySelector(selector));
       requestAnimationFrame(showStep);
     }
@@ -800,6 +790,8 @@
       if(!source||!node.matches(source)||id!==cue.place.id)return;
     }
     if(lesson&&!cue&&activeTask()?.id!==id)return;
+    // Let swipes on the text scroll the roster without starting a drag.
+    if(e.pointerType==='touch'&&node.matches('.unit:not(.focus):not(.chosen)')&&!e.target.closest('.portrait'))return;
     drag={id,x:e.clientX,y:e.clientY,pid:e.pointerId,moving:false};
   });
   window.addEventListener('pointermove',e=>{
@@ -884,7 +876,7 @@
   function recall(){
     if(!trips.length)return;
     ({done,road,stones}=trips.pop());pack=[];history=[];finished=false;lesson=false;
-    resetSelect();notice('已撤回上趟');valley?.set(level,road);paint();
+    $('crew').scrollTop=0;resetSelect();notice('已撤回上趟');valley?.set(level,road);paint();
   }
   function runningUI(active){
     running=active;score.drive(active);$('cast').hidden=true;
@@ -979,12 +971,11 @@
       trips.push({done,road,stones,load:[...pack]});
       if(evolved(pack))stones--;
       road=next;done|=packMask(pack);pack=[];history=[];
+      $('crew').scrollTop=0;
       readyHint=false;
       if(done===level.mask){
         lesson=false;finished=true;
-        best[level.index]=Math.min(best[level.index]||Infinity,runs);
-        cleared=Math.max(cleared,level.index+1);
-        try{localStorage.setItem('pack.best.v4',JSON.stringify(best));localStorage.setItem('pack.unlocked.v1',String(cleared))}catch{}
+        recordClear();
       }
     }
     valley?.set(level,road);paint();
@@ -994,20 +985,36 @@
       const t=terrain[direct],helpers=level.ids.filter(i=>!(done&bit(i))).flatMap(i=>stones?[all[i],finals[i]]:[all[i]]).filter(c=>c.types.includes(direct));
       const tips=helpers.map(helper).join('');
       dialog(t.fail+'，本趟未送达','<p>'+(ch.cause?ch.cause.who.name+'触发'+ch.cause.why+'。':'')+explain(ch)+'。本趟已计入，地形已还原，进化石不会扣除。</p>'+tips,[['帮我重配',hint],['再调整一下',null,true]]);
-    }else if(!solveBox([])){
-      dialog('送达了，但下一趟走不通','剩下的宝可梦无法应对整段路线。你可以撤回刚送出的一趟，或重开本关重新规划。',[['重开本关',()=>load(level.index)],['撤回上趟',recall,true]]);
     }
+  }
+  function awards(result){
+    const labels=['通过关卡','进化一次',result.target+' 趟通关'];
+    return '<div class="awards" role="group" aria-label="本局 '+result.stars+' 星">'+
+      labels.map((label,i)=>{
+        const earned=result.goals[i];
+        const burst=earned?Array.from({length:10},(_,j)=>
+          '<i style="--angle:'+(36*j+13)+'deg"></i>').join(''):'';
+        return '<div class="award '+(earned?'earned':'missed')+'" style="--delay:'+(290+i*570)+'ms" role="img" aria-label="'+label+(earned?'，已达成':'，未达成')+'">'+
+          '<span class="awardArt">'+starIcon(false)+(earned?starIcon(true)+burst:'')+'</span>'+
+          '<span class="goal">'+label+'</span></div>';
+      }).join('')+'</div>';
   }
   function result(){
     const last=level.index===stages.length-1;
     const crew=trips.flatMap(t=>t.load.map(unit));
     const art=crew.map(c=>'<span title="'+c.name+'" class="'+(c.evolved?'raised':'')+'">'+portrait(c)+'</span>').join('');
-    const destination=last?'十关全部完成':('已解锁　第 '+stageNum(level.index+1)+' 关 · '+stages[level.index+1].name);
-    const stamp='<div class="finishStamp">'+icon('medal')+'<div class="summary">'+runs+' 趟</div>'+
-      '<div>送达 '+crew.length+' 只　·　本关最佳 '+best[level.index]+' 趟</div>'+
-      '<div class="arrivals">'+art+'</div><b>'+destination+'</b></div>';
-    dialog('全部送达 · '+level.name,stamp+(level.index===0?'<p>下一关试试“分趟跟练”。让穿山鼠炸开岩墙，看看飞出去的石块落在哪里。</p>':level.index===1?compareButton:''),[
-      ['再玩一次',()=>load(level.index)],...(level.index===0?[['分趟跟练',()=>load(1,true)]]:level.index===1?[['进化跟练',practice]]:[]), [last?'选择关卡':'下一关',last?chooseLevel:()=>load(level.index+1),true]]);
+    const stamp='<div class="finishStamp">'+awards(lastClear)+'<div class="arrivals">'+art+'</div></div>';
+    dialog('全部送达 · '+level.name,stamp,[
+      ['再玩一次',()=>load(level.index)],
+      [last?'选择关卡':'下一关',last?chooseLevel:()=>load(level.index+1),true]
+    ]);
+    // Trigger only on a visible star's animation. Closing the dialog
+    // cancels later cues without leaving timers running on the next level.
+    $('content').querySelectorAll('.award').forEach((el,i)=>{
+      el.addEventListener('animationstart',event=>{
+        if(event.animationName==='starLand'&&modal)score.hit('award'+i);
+      });
+    });
   }
   function resize(){
     if(home)return;

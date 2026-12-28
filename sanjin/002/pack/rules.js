@@ -123,7 +123,7 @@ const Cargo = (()=>{
   const usedSlots=pack=>pack.reduce((n,p)=>n+p.tiles.length,0);
   const usedBits=pack=>pack.reduce((m,p)=>m|p.bits,0);
   const stages=[
-    ['车轮初试',[3,2,7,5],['rocks'],'把四只宝可梦一起带走。让卡蒂狗占住任一轮子的位置。'],
+    ['车轮初试',[3,2,9,5],['rocks'],'把四只宝可梦一起带走。让卡蒂狗占住任一轮子的位置。'],
     ['落石峡谷',[0,1,2,3,4,5],['wall','gap'],'穿山鼠炸墙可填平下一段断崖。下趟记得带能过碎石的精灵。'],
     ['雨落闸口',[1,4,5,6,7,9,10,12,13],['fire','gate','gap','wall'],'给瓦斯弹多留 1 格，进化成双弹瓦斯打通岩墙。门交给谁？'],
     ['带电水道',[1,2,3,4,5,6,7,8,9,10,11,13,14],['gate','water','gap'],'霹雳电球拆门会让积水带电。试试先把水冻住，或让海星星安全断电。'],
@@ -301,9 +301,14 @@ const Cargo = (()=>{
       const left=level.mask&~done,max=idsOf(left).length;
       const extra=usedSlots(pinned)-mass(packMask(pinned));
       for(let n=Math.ceil((mass(left)+Math.max(extra,Number(required)))/capacity);n<=max;n++){
-        for(let budget=Number(required||!!evolved(pinned));budget<=stones;budget++){
-          const answer=solve(done,road,n,budget,first,required);
-          if(answer)return answer;
+        // Prefer the evolution star only among plans with the same trip count.
+        if(stones){
+          const upgraded=solve(done,road,n,1,first,true);
+          if(upgraded)return upgraded;
+        }
+        if(!required&&!evolved(pinned)){
+          const base=solve(done,road,n,0,first);
+          if(base)return base;
         }
       }
       return null;
@@ -342,6 +347,24 @@ const Cargo = (()=>{
     }
     const pl={hint,solve,transitions,optimal};plans.set(level,pl);return pl;
   }
-  return {side,area,locked,capacity,bridgeLimit,finals,evolve,evolved,unit,usedSlots,grown,expansions,cells,corners,bit,form,options,creatures,terrain,stages,packMask,idsOf,mass,awake,order,free,check,travel,planner,roadKey};
+  // A score belongs to one completed attempt. Keep the source facts so
+  // old saves and replays can be judged against the same solver target.
+  function rateClear(stage,record){
+    if(!Number.isSafeInteger(record?.runs)||record.runs<1)return null;
+    const pl=planner(stage),target=pl.hint().length;
+    const {runs}=record;
+    // A pre-star save only contains the number of trips. Infer evolution
+    // only if no unevolved plan could have achieved that record.
+    const evolved=typeof record.evolved==='boolean'?record.evolved:
+      runs>=target&&runs<(pl.hint(0,stage.road,[],0)?.length??Infinity);
+    const goals=[true,evolved,runs===target];
+    return {runs,evolved,target,goals,stars:goals.filter(Boolean).length};
+  }
+  function bestClear(previous,current){
+    if(!previous||current.stars>previous.stars||
+       current.stars===previous.stars&&current.runs<previous.runs)return current;
+    return previous;
+  }
+  return {rateClear,bestClear,side,area,locked,capacity,bridgeLimit,finals,evolve,evolved,unit,usedSlots,grown,expansions,cells,corners,bit,form,options,creatures,terrain,stages,packMask,idsOf,mass,awake,order,free,check,travel,planner,roadKey};
 })();
 if(typeof module!=='undefined')module.exports=Cargo;
