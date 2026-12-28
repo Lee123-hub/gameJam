@@ -182,7 +182,7 @@
     const s=continuing?level:stages[nextIndex()];
     $('completion').textContent=String(cleared).padStart(2,'0')+' / '+stages.length;
     $('stamps').innerHTML=stages.map((_,i)=>'<i class="'+(i<cleared?'earned':'')+'"></i>').join('');
-    $('playLabel').textContent=continuing?'继续装箱':cleared===stages.length?'再度出发':cleared?'继续冒险':'开始冒险';
+    $('playLabel').textContent=continuing?'继续':cleared===stages.length?'再度出发':cleared?'继续冒险':'开始冒险';
     $('resumeLabel').textContent='第 '+stageNum(s.index)+' 关　'+s.name;
     soundIcon();window.scrollTo(0,0);
   }
