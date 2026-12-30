@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ecebe2"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>行李，别跑！ · 会逃跑的行李箱</title><link rel="stylesheet" href="./style.css?v=1">
+</head>
+<body>
+<div id="app">
+<header class="masthead"><div class="brand"><svg viewBox="0 0 36 40" aria-hidden="true"><path d="M12 10V5h12v5M9 35v3m18-3v3"/><rect x="5" y="10" width="26" height="25" rx="6"/><path d="M14 15v15m8-15v15"/></svg><div><h1>行李，别跑<span>！</span></h1><small>BAGGAGE CONTROL / 002</small></div></div><button id="fullscreen" class="icon-button" aria-label="全屏" title="全屏">⛶</button></header>
+<main class="workspace">
+<section class="mission"><div class="eyebrow">一条好路线，二十个目的地。</div><nav id="levels" aria-label="选择关卡"></nav><h2 id="level-name"></h2><p id="level-brief"></p><div class="stats"><div><small>送达</small><strong><span id="saved">0</span><em>/20</em></strong></div><div><small>掉落</small><strong id="lost">0</strong></div><div><small>已出发</small><strong id="spawned">0<em>/20</em></strong></div></div><div class="instruction"><span class="turn-symbol">↻</span><p><b>点一下，转 90°</b><br>赶在箱子前面，把路接到出口。</p></div></section>
+<section class="stage" aria-label="传送带棋盘"><canvas id="board" tabindex="0" aria-label="点击传送带旋转。方向键选择格子，空格或回车旋转，Esc 暂停。"></canvas><div id="burst" aria-live="polite"><b>全线接通！</b><span>加速输送</span></div><div id="notice" role="status"></div><div id="paused" hidden><b>稍等一下</b><span>箱子也暂停了</span><button id="resume">继续输送 →</button></div></section>
+<section class="controls"><div id="status" role="status">准备好了，就放行第一只箱子。</div><div class="control-row"><button id="primary">开始输送 <span>→</span></button><button id="restart" class="icon-button" aria-label="换张地图重玩" title="换张地图重玩">↺</button></div><p class="smallprint">每次重玩换图 · 接通就加速 · 每关 20 箱</p></section>
+</main><footer>THREE LITTLE TRANSFERS <span>单人 · 手机点按 / 鼠标点击</span></footer>
+</div>
+<div id="results" class="overlay" hidden><section class="result-card" role="dialog" aria-modal="true" aria-labelledby="result-title"><div class="eyebrow">本批行李已结算</div><h2 id="result-title"></h2><div class="result-number"><span id="result-saved"></span><small>/ 20 箱送达</small></div><div id="result-details"></div><div id="result-dots" aria-hidden="true"></div><button id="next">下一关 →</button><button id="retry" class="text-button">换张地图，再挑战一次</button></section></div>
+<script type="module" src="./app.mjs?v=3"></script>
+</body></html>
