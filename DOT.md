@@ -22,7 +22,7 @@
 
     gh workflow run jam.yml --repo Lee123-hub/gameJam --ref main -f action=open -f theme="$THEME"
 
-等待本次运行结束。核实本周只有一个新编号，主题文件记录了周一 08:00 开始、周六 18:00 截止。六位成员 jiange、sanjin、huzi、afa、meijie、lige 均有「成员名/三位期号/index.html」入口，原有作品未被清空。确认 AGENTS.md 和首页已更新、网站显示主题与截止倒计时。汇报期号、主题、截止时间、工作流链接和网站链接。
+等待本次运行结束。核实本周只有一个新编号，主题文件记录了周一 08:00 开始、周六 18:00 截止。六位成员 jiange、sanjin、superman、afa、meijie、lige 均有「成员名/三位期号/index.html」入口，原有作品未被清空。确认 AGENTS.md 和首页已更新、网站显示主题与截止倒计时。汇报期号、主题、截止时间、工作流链接和网站链接。
 
 ## 任务二「Game Jam 周六结算」
 

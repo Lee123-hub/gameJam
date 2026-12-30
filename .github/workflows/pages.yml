@@ -8,7 +8,7 @@ on:
       - '.github/workflows/pages.yml'
       - 'jiange/**'
       - 'sanjin/**'
-      - 'huzi/**'
+      - 'superman/**'
       - 'afa/**'
       - 'meijie/**'
       - 'lige/**'

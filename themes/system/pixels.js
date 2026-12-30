@@ -74,13 +74,13 @@ const Pixels = (() => {
     const colors = [
       ['#ff9741','#d85836','#ffdd85','#30abb1','#18718b'],
       ['#f7f4e7','#b4aeee','#fffdf1','#ef5c5d','#b3325c'],
-      ['#81cf5f','#36985b','#c2ed72','#fbc546','#e18635'],
+      ['#46c9ad','#219085','#a1f5ce','#ff5546','#be3050'],
       ['#73aff8','#4068b5','#a6e5ff','#e96240','#b53b35'],
       ['#ff99b5','#d85887','#ffd0d6','#945cd4','#653e9f'],
       ['#ffcf50','#ee913f','#ffef89','#46bda4','#157d83']
     ][index]
     const [a,b,c,d,e] = colors
-    const palette = { x:ink, a,b,c,d,e, w:paper, p:'#ff887d', t:'#f79c45', h:'#664564' }
+    const palette = { x:ink, a,b,c,d,e, w:paper, p:'#ff887d', t:'#f79c45', h:'#664564', g:'#ffda4e' }
     const heads = [
       [ // Fox
         '..xx..........xx..',
@@ -116,19 +116,22 @@ const Pixels = (() => {
         '..xxbbbbbbbbbbxx..',
         '....xxxxxxxxxx....'
       ],
-      [ // Frog
-        '..xxxx......xxxx..',
-        '.xccccx....xccccx.',
-        'xcaaaacxxxxcaaaacx',
-        'xawwwwaaaaawwwwabx',
-        'xawxxwaaaaawxxwabx',
-        'xawxxwaaaaawxxwabx',
-        'xaaaaaaacaaaaaaabx',
-        'xappaxaaaaaaxappbx',
-        'xaaaawxxxxxxwaaabx',
-        '.xawwwwwwwwwwwwbx.',
-        '..xxwwwwwwwwwwxx..',
-        '....xxxxxxxxxx....'
+      [ // Masked raccoon
+        '........xx........',
+        '..xxx.xxaxx..xxx..',
+        '.xcacxxcaaxxxcacx.',
+        '.xapbaacaaabbbpax.',
+        '.xbaaaccaaaaaabbx.',
+        '..xcawwaaaawwabx..',
+        '.xawwwwwaawwwwwbx.',
+        'xaxxxxxxwwxxxxxxbx',
+        'xwxxwwxxxxxxwwxxwx',
+        'xwxxxwxxxxxxwxxxwx',
+        'xwppxxwwwwwwxxppwx',
+        '.xwwwwwxxxxwwwwwx.',
+        '..xwwwwwxxwwwwwx..',
+        '...xxwwwwwwwwxx...',
+        '.....xxxxxxxx.....'
       ],
       [ // Penguin
         '.......xxxx.......',
@@ -183,7 +186,32 @@ const Pixels = (() => {
     if (index === 0 || index === 4) {
       sprite(box, 0, 14, ['.xx....','xwwx...','xwwx...', 'xwaax..','xbaaxxx','.xbaaaa','..xxbbb','....xxx'], palette)
     }
-    sprite(box, 5, 14, [
+    if (index === 2) {
+      // Wind-swept cape and a gold star clasp.
+      sprite(box, 0, 13, [
+        '...xxx.......',
+        'xxxppdxxxx...',
+        'xdddddppdxxx.',
+        '.xddddddddddx',
+        '..xeedddddddx',
+        '..xdddeeedddx',
+        '.xdddddddeex.',
+        'xddxxxeeeex..',
+        'xxx...xxxx...'
+      ], palette)
+    }
+    sprite(box, 5, 14, index === 2 ? [
+      '...xxxxxxxxxxxx...',
+      '..xdddddggdddddx..',
+      '.xxeeeedggdeeeexx.',
+      'xaxxaaggggggaaxxax',
+      'xcaxaaagwwgaaaxacx',
+      'xbaxaaggggggaaxabx',
+      '.xxbbaggbbggabbxx.',
+      '...xxxxxxxxxxxx...',
+      '...xeedx..xdeex...',
+      '...xxxxx..xxxxx...'
+    ] : [
       '...xxxxxxxxxxxx...',
       '..xedddddddddddx..',
       '.xxeeeeeeeeeeeexx.',

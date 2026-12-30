@@ -1,6 +1,6 @@
 // Monday 08:00 at UTC+8 is exactly Monday 00:00 UTC, independent of host TZ.
 const Jam = (() => {
-  const members = ['jiange', 'sanjin', 'huzi', 'afa', 'meijie', 'lige']
+  const members = ['jiange', 'sanjin', 'superman', 'afa', 'meijie', 'lige']
   const hour = 3_600_000
   const cycle = 14 * 24 * hour
   const first = Date.parse('2026-12-21T08:00:00+08:00')

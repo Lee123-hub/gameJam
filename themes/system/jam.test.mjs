@@ -83,7 +83,7 @@ test('open only once, publish cutoff snapshot and retain previous games', t => {
   mkdirSync('sanjin/001/assets')
   writeFileSync('sanjin/001/assets/飞 翔.bin', Buffer.from([0,255,42]))
   writeFileSync('afa/001/index.html','   <!-- 还没写完 -->')
-  writeFileSync('huzi/001/index.html','<title></script><script>bad()</script></title>')
+  writeFileSync('superman/001/index.html','<title></script><script>bad()</script></title>')
   const onTime = commit(deadline)
   writeFileSync('sanjin/001/index.html','<title>赛后修改</title>')
   writeFileSync('lige/001/index.html','<title>迟交</title>')
@@ -92,7 +92,7 @@ test('open only once, publish cutoff snapshot and retain previous games', t => {
   const result = metadata('001')
   assert.equal(result.commit, onTime)
   assert.equal(result.closed, true)
-  assert.deepEqual(result.games.map(g=>g.player), ['sanjin','huzi'])
+  assert.deepEqual(result.games.map(g=>g.player), ['sanjin','superman'])
   assert.equal(result.games[0].title, '飞呀')
   assert.doesNotMatch(read('index.html'), /<script>bad/)
   assert.equal(read('themes/001/sanjin/index.html'),'<title>飞呀</title><canvas></canvas>')
@@ -140,7 +140,7 @@ test('direct links follow main without listing games early or changing settled s
   writeFileSync('jiange/001/assets/月亮.png', Buffer.from([0, 255, 1]))
   writeFileSync('jiange/001/.env', 'private')
   writeFileSync('jiange/001/example.test.js', 'throw Error()')
-  writeFileSync('huzi/001/index.html', '<!-- placeholder -->')
+  writeFileSync('superman/001/index.html', '<!-- placeholder -->')
   writeFileSync('lige/001/index.html', '<title>有链接的作品</title>')
   symlinkSync('../../index.html', 'lige/001/link.html')
   mkdirSync('jiange/002')
@@ -149,7 +149,7 @@ test('direct links follow main without listing games early or changing settled s
   publish()
   assert.equal(read('_site/' + entry), html)
   assert.deepEqual([...readFileSync('_site/jiange/001/assets/月亮.png')], [0, 255, 1])
-  for (const path of ['jiange/001/.env', 'jiange/001/example.test.js', 'jiange/002', 'huzi', 'lige', 'afa', 'themes']) {
+  for (const path of ['jiange/001/.env', 'jiange/001/example.test.js', 'jiange/002', 'superman', 'lige', 'afa', 'themes']) {
     assert.equal(existsSync('_site/' + path), false, path)
   }
   assert.equal(read('index.html'), homepage)
