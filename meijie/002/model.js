@@ -9,15 +9,15 @@
     book:['厚字典',3,1,'#ffa28a','同排紧挨哑铃一起甩出，重击持续两段。'],
     bottle:['保温壶',2,1,'#9ddbe3','与肥皂同排贴着甩出，能冲刺一段。'],
     shoe:['运动鞋',1,1,'#ffce82','和弹簧同排、紧挨着甩出，跳跃持续两段。'],
-    dumbbell:['哑铃',4,2,'#b9b0e8','甩出后下一段重击木箱。同排紧挨厚字典，连击两段。'],
-    spring:['弹簧',2,2,'#ffdc71','甩出后下一段起跳。同排紧挨运动鞋，连跳两段。'],
-    cola:['可乐',1,1,'#ff9784','甩出后下一段冲刺。同排紧挨薄荷糖，连冲两段。'],
+    dumbbell:['哑铃',4,2,'#b9b0e8','甩出时立刻砸开本段木箱。紧挨厚字典一起甩出，连击两段。'],
+    spring:['弹簧',2,2,'#ffdc71','甩出时立刻蹬地起跳。紧挨运动鞋一起甩出，连跳两段。'],
+    cola:['可乐',1,1,'#ff9784','甩出时立刻冲刺。紧挨薄荷糖一起甩出，连冲两段。'],
     mint:['薄荷糖',1,1,'#a4e3be','与可乐同排、紧挨着甩出，冲刺持续两段。'],
     fan:['小风扇',1,1,'#ffe08e','在箱内与电池上下或左右相邻，持续提供冲刺。'],
-    cell:['电池',2,1,'#a9df8d','上下左右贴住风扇即可供电。两者有一个掉了就停。'],
+    cell:['电池',2,1,'#a9df8d','每段出发时紧贴风扇就能冲刺。掉出一件，下一段断电。'],
     balloon:['氦气球',-2,1,'#ffaea4','让所在一侧轻 2 kg。甩掉后浮力消失。'],
-    pillow:['软枕头',1,1,'#a3cde6','甩出后铺成一块软垫，让你在下一段通过地刺。'],
-    umbrella:['雨伞',2,2,'#9ee1d4','甩出后撑开，下一段能借风口滑翔。'],
+    pillow:['软枕头',1,1,'#a3cde6','甩出时立刻铺成软垫，护住轮子通过本段地刺。'],
+    umbrella:['雨伞',2,2,'#9ee1d4','甩出时立刻撑开，借本段的风口滑翔。'],
     cat:['橘猫',2,1,'#ffcc80','不会掉。每次颠簸后跳到同排镜像空格。紧贴纸箱时不跳。'],
     box:['纸箱',1,1,'#f0c28b','甩完一排后，仍与纸箱上下左右紧贴的猫会原地蹲好。'],
     tape:['绑带',1,1,'#a0cfc8','出发时扣住右边相邻的单格行李。绑带甩掉后它仍留到终点。']
@@ -29,7 +29,7 @@
      hint:'看看椅子两边的空位。最先甩掉的那排只影响起步，其他排还会影响之后的方向。',goal:'绕开障碍，从正中的电梯溜走。',win:'他刚把头发打湿。你已经退房了。'},
     {title:'请勿打扰',roads:['PC.','JJJ','B.C','...'],
      stock:['spring','bottle','soap','shoe','book','dumbbell'],initial:[['bottle',3,0],['shoe',0,1]],
-     hint:'弹簧是在甩出后才弹起来的。别等轮子碰到了栏杆才想起来。',goal:'越过橙色矮栏，进电梯。',win:'保洁员站在走廊尽头，认真数了一遍你的轮子。'},
+     hint:'第几排的弹簧，就在第几条黄带上起跳。越过矮栏后，剩下的行李会把你带向哪边？',goal:'越过橙色矮栏，进电梯。',win:'保洁员站在走廊尽头，认真数了一遍你的轮子。'},
     {title:'关门请当心',roads:['.C.','.PS','SSS','...'],
      stock:['cola','mint','bottle','book','soap','dumbbell'],initial:[['book',0,0],['bottle',2,2]],
      hint:'可乐会让箱子冲刺一段。如果紧挨着薄荷糖一起甩出，效果可以多撑一段。',goal:'想过蓝闸，得跑得够快。',win:'广播刚说完请勿奔跑。你只有轮子，问题不大。'},
@@ -46,10 +46,10 @@
 
     // 海滨，五条黄带。处理浮力和连击，安排途中短暂的平衡。
     {title:'力大出奇迹',roads:['.CP','CXB','PXC','.B.','C.P','...'],
-     stock:['dumbbell','book','bottle','shoe','soap','mint'],initial:[['book',3,1],['bottle',0,1]],
+     stock:['dumbbell','book','bottle','shoe','soap','spring'],initial:[['book',3,1],['bottle',0,1]],
      hint:'哑铃只能撞一次。一起甩出的字典够厚，能再补一记。直行时别忘了两边要一样重。',goal:'撞破两道木箱，绕开行李堆。',win:'救生员在岸边捡到一块木板。又捡到了十七块。'},
     {title:'轻装上阵',roads:['P.C','CBF','B.P','.CB','P.C','...'],
-     stock:['balloon','pillow','book','bottle','shoe'],initial:[['balloon',0,0],['pillow',1,1]],
+     stock:['balloon','pillow','book','bottle','shoe','soap'],initial:[['balloon',0,0],['pillow',1,1]],
      must:'balloon',hint:'气球让一侧变轻。它一飞走，这一侧反而变重。地刺需要枕头。',goal:'带上氦气球出发，用枕头垫过地刺。',win:'漏气声响了好一阵。还好，轮子是实心的。'},
     {title:'风口浪尖',roads:['.BP','CWB','PFB','.C.','B.P','...'],
      stock:['umbrella','pillow','book','bottle','balloon','soap'],initial:[['bottle',1,2],['pillow',2,0]],
@@ -67,14 +67,14 @@
      must:'book',keep:true,hint:'绑带只扣出发时右手边紧挨的一格。最后一条黄带过后，还在箱里的行李仍会让你变道。',goal:'把厚字典一直带进电梯。',win:'翻到“离家出走”，发现这一页折了个角。'},
 
     // 顶楼，七到八条黄带。复合障碍占用不同的时间窗口。
-    {title:'飞箱破门',roads:['.PB','CKC','XBX','B.P','C.B','SPS','B.C','...'],
+    {title:'飞箱破门',roads:['.PB','CKC','XXX','B.P','C.B','SPS','B.C','...'],
      stock:['dumbbell','spring','cola','book','mint','shoe','bottle','balloon'],initial:[['cola',0,1],['spring',2,1]],
      hint:'带栏木箱同时需要重击和跳跃。两格行李竖着放，跟下格所在排一起甩出。',goal:'连破两道木箱，再冲过蓝闸。',win:'酒店说只收一道门的钱。栏杆算赠品。'},
-    {title:'请勿开窗',roads:['P.B','CB.','PJC','B.C','PCF','BWC','.P.','...'],
+    {title:'请勿开窗',roads:['P.B','CB.','PJC','BC.','PCF','BWC','.P.','...'],
      stock:['tape','balloon','umbrella','pillow','book','shoe','spring','bottle'],initial:[['tape',0,0],['balloon',1,0],['book',1,2]],
      must:'balloon',keep:true,hint:'留住气球也就留住了浮力。想象箱内只剩固定行李和气球时，它会往哪边走。',goal:'留住氦气球，带它一起离开。',win:'电梯播报超重。气球深吸了一口气。'},
     {title:'携猫潜逃',roads:['.PC','BKP','HBC','P.B','CFP','BP.','P.B','CBW','...'],
-     stock:['cat','spring','shoe','dumbbell','cola','umbrella','pillow','bottle'],initial:[['cat',2,1],['shoe',1,1]],
+     stock:['cat','spring','shoe','dumbbell','cola','umbrella','pillow','mint'],initial:[['cat',2,1],['shoe',1,1]],
      must:'cat',hint:'重击和冲刺在不同的地方用，跳跃却要连用两次。还得给最后的风口留把伞。',goal:'带猫闯过断桥和风口，逃离顶楼。',win:'主人终于在前台找到了你。猫已经用他的卡续住了三天。'}
   ];
   const obstacles={C:'扶手椅',P:'盆栽',B:'行李堆',J:'矮栏',S:'快关门',H:'断桥',X:'木箱',W:'风口',F:'地刺',K:'带栏木箱'};
@@ -150,32 +150,36 @@
     s.catDx=x-cat.x;
     s.after=s.after.map(p=>p===cat?{...p,x}:p);
   }
-  // 迭代器只在出发时建立。撞上障碍就结束，未通过的黄带不会甩出物品。
+  // 段初锁定方向和风扇供电。压过黄带时甩出本排，立即带着效果过障碍。
+  // 连击包含触发段。甩出后的重量和猫的位置从下一次转向开始使用。
   function* journey(n,board){
     const level=levels[n];
     if(required(n,board))throw Error('缺少必带行李');
-    let list=buckle(board),lane=1,jump=0,boost=0,hit=0,glide=false,soft=false;
+    let list=buckle(board),lane=1,jump=0,boost=0,hit=0;
     for(let i=0;i<level.roads.length;i++){
       const fan=pair(list,'fan','cell');
-      const s={i,list,...steering(list,lane),fan,fast:boost>0||fan,air:jump>0,smash:hit>0,glide,soft,drop:[],after:list};
+      const s={i,list,...steering(list,lane),fan,drop:[],after:list};
       const exit=i===level.roads.length-1;
-      lane=s.lane;s.kind=level.roads[i][lane];s.fail=impact(s,exit);
-      if(s.fail||exit){yield s;return}
-      s.drop=list.filter(p=>!p.fixed&&!p.secured&&p.id!=='cat'&&p.y===i);
-      s.after=list.filter(p=>!s.drop.includes(p));
-      catStep(s);
+      lane=s.lane;s.kind=level.roads[i][lane];
+      if(!exit){
+        s.drop=list.filter(p=>!p.fixed&&!p.secured&&p.id!=='cat'&&p.y===i);
+        s.after=list.filter(p=>!s.drop.includes(p));
+        catStep(s);
+      }
       const has=id=>s.drop.some(p=>p.id===id);
-      jump=Math.max(0,jump-1);boost=Math.max(0,boost-1);hit=Math.max(0,hit-1);
       if(has('spring'))jump=s.kick=pair(s.drop,'spring','shoe')?2:1;
       if(has('cola'))boost=s.fizz=pair(s.drop,'cola','mint')?2:1;
       if(pair(s.drop,'bottle','soap')){s.suds=true;boost=Math.max(boost,1)}
       if(has('dumbbell'))hit=s.strike=pair(s.drop,'dumbbell','book')?2:1;
-      glide=s.canopy=has('umbrella');soft=s.cushion=has('pillow');
+      s.air=jump>0;s.fast=boost>0||fan;s.smash=hit>0;
+      s.glide=s.canopy=has('umbrella');s.soft=s.cushion=has('pillow');
+      s.fail=impact(s,exit);
       if(level.keep&&has(level.must)){
         s.lost=level.must;s.fail=items[level.must][0]+'掉了';
       }
       yield s;
-      if(s.fail)return;
+      if(s.fail||exit)return;
+      jump=Math.max(0,jump-1);boost=Math.max(0,boost-1);hit=Math.max(0,hit-1);
       list=s.after;
     }
   }
