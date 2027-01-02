@@ -3,6 +3,20 @@
   "theme": "会逃跑的行李箱",
   "start": "2026-12-27T08:25:18.000Z",
   "end": "2027-01-02T10:00:00.000Z",
-  "closed": false,
-  "games": []
+  "closed": true,
+  "games": [
+    {
+      "player": "sanjin",
+      "title": "宝可梦行李箱大逃亡"
+    },
+    {
+      "player": "meijie",
+      "title": "旅行箱逃走计划 · Pack & Run"
+    },
+    {
+      "player": "lige",
+      "title": "行李，别跑！ · 会逃跑的行李箱"
+    }
+  ],
+  "commit": "9a3a98ed97f8166f1a465a40d9e7660b550fc9ac"
 }

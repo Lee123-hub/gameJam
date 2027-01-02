@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e6f4ff">
+<title>机关演出图鉴 · 宝可梦行李箱大逃亡</title>
+<link rel="icon" href="./pack/wheel.svg">
+<link rel="stylesheet" href="./pack/pocket.css">
+<link rel="stylesheet" href="./pack/showcase.css">
+</head>
+<body>
+<main id="app" data-grade="2">
+  <div class="mast">
+    <div class="brand"><span class="logo" data-symbol="case"></span>
+      <div><small>宝可梦行李箱大逃亡</small><h1>机关演出图鉴</h1></div>
+    </div>
+    <div class="tools">
+      <button id="cycle" aria-pressed="false"><i data-symbol="list"></i><span>连续播放</span></button>
+      <button id="sound" aria-label="开启声音" title="开启声音"><i data-symbol="quiet"></i></button>
+    </div>
+  </div>
+  <div id="sections" role="group" aria-label="选择障碍"></div>
+  <section id="reel" aria-label="演出播放器">
+    <div class="stage">
+      <div id="viewport"><span class="peek" id="peep" role="img"></span></div>
+      <div class="now"><i id="badge"></i><div><small id="mode"></small><strong id="title"></strong></div></div>
+      <div class="load" role="group" aria-label="预览箱体外观">
+        <button title="0–40% · 0–9 格" data-size="0">普通</button><button title="超过 40%，未满 80% · 10–19 格" data-size="1">鼓起</button><button title="80–100% · 20–24 格" data-size="2" aria-pressed="true">满载</button>
+      </div>
+      <div id="cast" hidden><div class="streak"><img class="caster" alt=""><strong></strong></div></div>
+      <div id="caption"></div>
+    </div>
+    <div class="controls">
+      <button id="prev" aria-label="上一段" title="上一段"><i data-symbol="prev"></i></button>
+      <button id="toggle" aria-label="暂停" title="播放或暂停（空格）"><i data-symbol="pause"></i></button>
+      <button id="next" aria-label="下一段" title="下一段"><i data-symbol="next"></i></button>
+      <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="演出时间轴">
+      <output id="elapsed"></output>
+      <button id="speed" title="调整播放速度">1×</button>
+      <button id="restart" title="重新播放" aria-label="重播"><i data-symbol="replay"></i></button>
+    </div>
+  </section>
+  <div class="sub"><button id="changes" aria-pressed="false" title="连看这次改动的演出"><i data-symbol="shine"></i>本次更新</button><h2 id="sectionName"></h2><small id="count"></small>
+    <div id="summary"></div>
+  </div>
+  <div id="list" role="group" aria-label="演出选择"></div>
+  <footer>箱体切换仅预览外观，技能按满足发动条件演示。<span>空格暂停　← → 切换演出</span></footer>
+</main>
+<script src="./three.min.js"></script>
+<script src="./pack/rules.js"></script>
+<script src="./pack/case.js"></script>
+<script src="./pack/geology.js"></script>
+<script src="./pack/effects.js"></script>
+<script src="./pack/sound.js"></script>
+<script src="./pack/skills.js"></script>
+<script src="./pack/valley.js"></script>
+<script src="./pack/showcase.js"></script>
+</body>
+</html>

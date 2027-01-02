@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#fff2d1">
+<title>旅行箱逃走计划 · Pack & Run</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script defer src="model.js"></script>
+<script defer src="goods.js"></script>
+<script defer src="suitcase.js"></script>
+<script defer src="scenery.js"></script>
+<script defer src="props.js"></script>
+<script defer src="audio-bank.js"></script>
+<script defer src="audio.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<main id="game">
+  <header>
+    <div class="brand"><div id="logo"></div><h1>旅行箱逃走计划</h1><b>PACK<br>&amp; RUN</b></div>
+    <div class="level">
+      <button id="prev" aria-label="上一关" data-i="left"></button>
+      <button id="title" aria-label="选择关卡" title="选择关卡"></button>
+      <button id="next" aria-label="下一关" data-i="right"></button>
+    </div>
+    <div class="tools">
+      <button id="music" aria-label="开关配乐"></button>
+      <button id="audio" data-i="sound" title="开关音效" aria-label="开关音效"></button>
+      <button id="hint" data-i="hint">提示</button>
+      <button id="help" data-i="book">玩法</button>
+    </div>
+  </header>
+  <section id="case" aria-label="收拾行李">
+    <div class="handle"></div>
+    <div class="shell">
+      <div id="gauge"><div id="leftWeight"></div><div class="balance"><b id="direction">直行</b><div id="scale"><i></i></div></div><div id="rightWeight"></div></div>
+      <div id="lining"></div>
+      <div id="numbers"></div>
+      <div id="grid"><div id="slots"></div><div id="packed"></div><div id="marker"></div></div>
+      <div class="zip"><b></b><span id="zipText"></span><b></b></div>
+    </div>
+    <div class="latch l"></div><div class="latch r"></div>
+  </section>
+  <section id="hall" aria-label="逃跑路线">
+    <div id="backdrop"></div><div id="bands"></div><div id="objects"></div>
+    <div id="shadow"></div><div id="runner"></div><div id="particles"></div>
+    <div id="flag" hidden></div><div id="result" hidden></div>
+  </section>
+  <section id="rack" aria-label="可用行李">
+    <div id="tray"></div>
+  </section>
+  <section id="pad">
+    <div id="info" aria-live="polite"></div>
+    <div class="controls"><button id="reset" data-i="reset" title="还原本关初始摆放">重置</button><button id="clear" data-i="trash" title="取出所有可移动物品">清空</button><button id="rotate" data-i="reset" hidden>旋转 R</button></div>
+    <button id="launch"></button>
+  </section>
+  <div id="ghost" hidden></div>
+  <div id="modal" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <button id="close" data-i="close" aria-label="关闭"></button>
+      <h2 id="modalTitle"></h2><div id="explain"></div>
+      <button id="understood">继续装箱</button>
+    </section>
+  </div>
+</main>
+</body>
+</html>
