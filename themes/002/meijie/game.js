@@ -18,7 +18,7 @@ try{
   if(Array.isArray(passed))passed.forEach(k=>{if(Number.isInteger(k)&&levels[k])won.add(k)});
 }catch{}
 const warnings={
-  J:'橙色矮栏需要跳跃。甩出弹簧后，下一段起跳。',
+  J:'压到这条黄带时甩出弹簧，就能跳过前面的矮栏。',
   S:'蓝闸需要冲刺。可乐、肥皂水或通电的小风扇都能提速。',
   H:'紫色断桥需要在同一段内跳跃并冲刺。',
   X:'有裂缝的木箱可以撞碎。哑铃甩出后会发动重击。',
@@ -45,9 +45,9 @@ function text(a,b){$('info').innerHTML='<strong>'+a+'</strong>'+b}
 function itemTip(id){
   const options=level().stock;
   const whenMissing={
-    dumbbell:['book','甩出后下一段能撞碎木箱。'],
-    spring:['shoe','甩出后下一段起跳。'],
-    cola:['mint','甩出后下一段冲刺。'],
+    dumbbell:['book','甩出时立刻砸开本段木箱。'],
+    spring:['shoe','甩出时立刻蹬地，跳过本段矮栏。'],
+    cola:['mint','甩出时立刻冲刺，持续一段。'],
     bottle:['soap','满满 2 kg 热水，甩掉后这一侧会变轻。'],
     book:['dumbbell','小小一格重 3 kg，用来压住一侧。'],
     soap:['bottle','只占一格，用来微调一侧的重量。'],
@@ -64,6 +64,7 @@ function defaultTip(){
   if(mode==='play')return;
   if(choice)return details(choice.id);
   if(lastFail)return text('上次 · '+lastFail.fail+'（第 '+(lastFail.i+1)+' 段）',remedy(lastFail));
+  if(n===1)return text(level().goal,'第几排的弹簧，就在第几条黄带上起跳。');
   text(level().goal,n===0?'拖动行李。每段向重的一侧挪一条道，等重就直行。':'悬停查看物品和障碍。拖动装箱，右键取出。');
 }
 const badge=id=>'<span class="mass">'+items[id][1]+'<small>kg</small></span>';
@@ -134,25 +135,21 @@ function frameTrack(progress){
   if(cam===camera)return;
   camera=cam;
   const left=bumps-camera,compression=Math.min(1,(left-3)/3);
-  const base=394+compression*39,top=170-compression*45,gap=(base-top)/(left-1);
+  const base=412+compression*17,top=199-compression*56,gap=(base-top)/(left-1);
   rows=track.map(({el,badge,props},i)=>{
     const y=base-(i-camera)*gap;
+    const obstacle=y-.27*gap;
     const h=half(y)-14,sy=Math.min(1,gap/73),sx=h/250;
     el.setAttribute('transform','translate(360 '+y+') scale('+sx+' '+sy+')');
     const badgeScale=Math.min(1,.78+gap/380);
     badge.setAttribute('transform','translate(-254 0) scale('+badgeScale/sx+' '+badgeScale/sy+')');
     for(const p of props){
-      const w=Math.min((.79+y/1350)*(p.wide?118:103),gap*(p.wide?1.05:.98));
-      p.el.style.cssText='width:'+w+'px;height:'+w*10/11+'px;top:'+(y+2)+'px;left:'+center(p.lane,y)+'px';
+      const w=Math.min((.79+y/1350)*(p.wide?118:103),gap*(p.wide ? .84 : .78));
+      p.el.style.cssText='width:'+w+'px;height:'+w*10/11+'px;top:'+obstacle+'px;left:'+center(p.lane,obstacle)+'px';
     }
-    return y;
+    return {band:y,obstacle,end:y-.54*gap};
   });
-  rows.push(70);
-}
-const coord=s=>[center(s.lane,rows[s.i]),rows[s.i]];
-function connection(s){
-  const y0=s.i?rows[s.i-1]:start,x0=center(s.from,y0),[x,y]=coord(s);
-  return {x,y,x0,y0};
+  rows.push({end:70});
 }
 function runner(x,y,p='idle',lean=0,lift=0,squash=1,fast=false){
   const w=(61+y*.101)*(1-Math.min(1,(bumps-camera-3)/4)*.21),h=w*134/152;
@@ -175,6 +172,7 @@ function controls(){
 }
 function edit(){
   cancelAnimationFrame(anim);TravelAudio.running(false);frameTrack(0);mode='edit';press=null;choice=null;$('ghost').hidden=true;
+  track.forEach(row=>row.el.classList.remove('active'));
   for(const el of document.querySelectorAll('.passed'))el.classList.remove('passed');
   $('result').hidden=true;$('particles').innerHTML='';controls();refresh();
 }
@@ -197,7 +195,13 @@ function propose(cell){
   if(!choice||!cell||cell.y>=bumps)return;
   const [w,h]=dims(choice);
   const target={id:choice.id,rot:!!choice.rot,x:Math.min(4-w,cell.x),y:Math.min(bumps-h,cell.y)};
-  return {target,board:place(layout(),target)};
+  // 右边被占用时也能抓住右半边放下横排物品。
+  const board=place(layout(),target);
+  if(!board&&w===2&&cell.x===target.x&&cell.x>0){
+    const left={...target,x:cell.x-1},alt=place(layout(),left);
+    if(alt)return {target:left,board:alt};
+  }
+  return {target,board};
 }
 function mark(cell){
   const move=propose(cell);
@@ -300,25 +304,59 @@ function remedy(s){
     if(s.kind==='K'&&s.smash)missing.K='跳跃';
     if(s.kind==='H'&&s.air)missing.H='冲刺';
     if(s.kind==='H'&&s.fast)missing.H='跳跃';
-    return '遇到'+obstacles[s.kind]+'时缺少'+missing[s.kind]+'。'+(s.i?'道具甩出后，从下一段开始生效。':'第一条黄带前还没有东西掉出来。');
+    return '遇到'+obstacles[s.kind]+'时缺少'+missing[s.kind]+'。第 '+(s.i+1)+' 排的道具会在这一段生效。';
   }
+  if(s.air&&'CPB'.includes(s.kind))return '已经起跳，但'+obstacles[s.kind]+'太高了。要从旁边绕开。';
   return '这段左 '+s.l+' kg，右 '+s.r+' kg。'+(s.from===s.lane?'箱子直行。':s.d<0?'箱子向左变道。':'箱子向右变道。');
 }
-function eject(s){
-  const [x,y]=coord(s),fx=$('particles');
-  fx.innerHTML=s.drop.map((p,k)=>'<i style="left:'+x+'px;top:'+(y-25)+'px;--dx:'+((k%2?1:-1)*(68+32*k))+'px">'+CaseGoods[p.id]+'</i>').join('');
-  const effects=[s.kick&&(s.kick===2?'连跳两段':'弹簧弹开'),s.fizz&&('冲刺 '+s.fizz+' 段'),s.suds&&'肥皂水',s.strike&&(s.strike===2?'双重重击':'重击'),s.canopy&&'开伞',s.cushion&&'软垫展开',s.cat].filter(Boolean);
-  if(effects.length)fx.innerHTML+='<span class="pop" style="left:'+x+'px;top:'+(y-80)+'px">'+effects.join(' ＋ ')+'</span>';
-  drawGrid(s.after,s.i+1);drawWeight(s.after,s.lane);
+// 抵达本段黄带的这一帧，同时甩出、亮起技能、播放起跳和冲刺音效。
+function eject(s,x,y){
+  const fx=$('particles');
+  const prop=s.glide?'umbrella':s.soft?'pillow':s.smash?'dumbbell':'';
+  // 弹簧留在轮下压缩、回弹。撑开的伞、软垫和哑铃直接跟随箱子。
+  let html=s.drop.filter(p=>p.id!=='spring'&&p.id!==prop).map((p,k)=>
+    '<i style="left:'+x+'px;top:'+(y-25)+'px;--dx:'+((k%2?1:-1)*(68+32*k))+'px">'+CaseGoods[p.id]+'</i>').join('');
+  if(s.air)html+='<div id="takeoff">'+CaseGoods.spring+'</div>';
+  if(prop)html+='<div id="equipped" class="'+prop+'">'+CaseGoods[prop]+'</div>';
+  const effects=[s.air&&(s.kick===2?'连跳两段':s.kick?'弹簧起跳':'连跳'),s.fast&&(s.fizz===2?'连冲两段':s.suds?'肥皂水冲刺':'冲刺'),s.smash&&(s.strike===2?'连击两段':'重击'),s.glide&&'开伞',s.soft&&'软垫'].filter(Boolean);
+  if(effects.length){
+    const labelX=s.lane===0?x+129:x-129;
+    html+='<span class="pop" style="left:'+labelX+'px;top:'+(y-42)+'px">'+effects.join(' ＋ ')+'</span>';
+  }
+  fx.innerHTML=html;
+  drawGrid(s.after,s.i);
+  // 转向已由段初的重量决定。此处显示剩余重量，过障碍后再显示新方向。
+  drawWeight(s.after,s.lane);
+  $('direction').textContent=effects.length?effects[0]:'过黄带';
   if(s.catDx){
     const cat=$('packed').querySelector('[data-id="cat"]');
-    cat?.animate([{transform:'translateX('+(-s.catDx*W)+'px)'},{transform:'translate('+(-s.catDx*W/2)+'px,-29px) rotate(10deg)'},{transform:'none'}],{duration:450,easing:'ease-out'});
+    cat?.animate([{transform:'translateX('+(-s.catDx*W)+'px)'},{transform:'translate('+(-s.catDx*W/2)+'px,-29px) rotate(10deg)'},{transform:'none'}],{duration:420,easing:'ease-out'});
   }
   sound(s.drop.length?'drop':'land');
-  text('过了第 '+(s.i+1)+' 条黄带'+(effects.length?' · '+effects.join('、'):''),s.drop.length?'甩出了'+s.drop.map(p=>items[p.id][0]).join('、'):'这一排没有东西掉下来。');
+  if(s.air)sound('jump');
+  if(s.fast)sound('boost');
+  $('flag').innerHTML=(s.air?ico('jump')+'跳跃 ':'')+(s.fast?ico('bolt'):'')+'第 '+(s.i+1)+' / '+tiers+' 段';
+  const fallen=s.drop.length?'甩出'+s.drop.map(p=>items[p.id][0]).join('、'):'这一排没有东西掉下来';
+  text('第 '+(s.i+1)+' 条黄带'+(effects.length?' · '+effects.join(' ＋ '):''),fallen+(s.cat?'。'+s.cat:''));
+}
+function showGear(s,x,y,lift,t){
+  const spring=$('takeoff');
+  if(spring){
+    // 底座钉在黄带上。上沿紧跟刚离地的轮子，随后收回。
+    spring.style.left=center(s.lane,rows[s.i].band)+'px';
+    spring.style.top=(rows[s.i].band+8)+'px';
+    spring.style.transform='translate(-50%,-100%) scaleY('+(.2+Math.min(1,t/.17)*.94)+')';
+    spring.style.opacity=Math.max(0,Math.min(1,(.43-t)*6));
+  }
+  const eq=$('equipped');
+  if(eq){
+    eq.style.left=(x+(s.smash&&!s.glide&&!s.soft?34:0))+'px';
+    eq.style.top=(y-lift-(s.glide?(.08*y+64):s.soft?1:28))+'px';
+  }
 }
 function finish(s){
   $('flag').hidden=true;
+  track.forEach(row=>row.el.classList.remove('active'));
   TravelAudio.running(false);const ok=!s.fail;mode=ok?'win':'lose';if(ok)sound('win');
   if(ok){won.add(n);try{localStorage.setItem(saveKey,JSON.stringify([...won]))}catch{}}else lastFail=s;
   controls();
@@ -337,68 +375,81 @@ function run(){
   }
   choice=null;lastFail=null;mode='play';refresh();controls();TravelAudio.running(true);sound('launch');
   const trip=journey(n,layout());
-  let startAt=performance.now(),phase='move',s,duration;
-  function begin(){
+  let startAt=performance.now(),s,approach,cross,exit,triggered,last;
+  function begin(t){
     s=trip.next().value;
-    duration=s.fast?800:s.i===bumps?1050:Math.max(1150,1440-56*(bumps-3));
-    TravelAudio.roll(duration,s.fast);
+    exit=s.i===bumps;
+    startAt=t;triggered=false;
+    // 先按段初重量变道。冲刺从压带的那一刻才加速，不能提前越过障碍。
+    approach=exit?(s.fast?670:990):Math.max(580,820-38*(bumps-3));
+    cross=exit?0:s.fast?480:s.air||s.glide?860:710;
+    TravelAudio.roll(approach,exit&&s.fast);
+    track.forEach((row,i)=>row.el.classList.toggle('active',s.i===i));
     drawGrid(s.list,s.i);drawWeight(s.list,s.from);
+    $('particles').innerHTML='';
     $('flag').hidden=false;
-    $('flag').innerHTML=(s.air?ico('jump'):'')+(s.fast?ico('bolt'):'')+'第 '+(s.i+1)+' / '+tiers+' 段';
-    const skills=[s.air&&'跳跃',s.fast&&'冲刺',s.smash&&'重击',s.soft&&'软垫',s.glide&&'滑翔'].filter(Boolean);
-    text('第 '+(s.i+1)+' 段 · '+(s.d===0?'直行':s.d<0?'向左变道':'向右变道')+(skills.length?' ＋ '+skills.join(' ＋ '):''),'左 '+s.l+' kg　右 '+s.r+' kg'+(s.fan?'　电池正在给风扇供电':''));
-    if(s.air)sound('jump');else if(s.fast)sound('boost');
-    const prop=s.glide?'umbrella':s.soft?'pillow':s.smash?'dumbbell':'';
-    $('particles').innerHTML=prop?'<div id="equipped" class="'+prop+'">'+CaseGoods[prop]+'</div>':'';
+    $('flag').textContent='第 '+(s.i+1)+' / '+tiers+' 段';
+    text('第 '+(s.i+1)+' 段 · '+(s.d===0?'直行':s.d<0?'向左变道':'向右变道'),
+      '左 '+s.l+' kg　右 '+s.r+' kg'+(s.fan?'　风扇已通电':''));
   }
-  begin();
+  function end(t,x,y,lift=0){
+    last={t,x,y,lift};
+    $('particles').innerHTML='';
+    if(s.fail){
+      $('hall').animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(7px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],280);
+      sound('crash');
+    }
+  }
   function frame(t){
     if(mode!=='play')return;
-    const dt=Math.max(0,t-startAt),f=Math.min(1,dt/duration),ease=f*f*(3-2*f);
-    if(phase==='move')frameTrack(s.i+f);
-    const {x,y,x0,y0}=connection(s);
-    if(phase==='move'){
-      const lean=(s.lane-s.from)*Math.sin(Math.PI*f)*17+Math.sin(dt*.025)*3;
-      const leap=Math.max(0,(f-.23)/.77);
-      const lift=(s.air?69*Math.sin(Math.PI*leap*leap):s.glide?33*Math.sin(Math.PI*f):0)+Math.abs(Math.sin(dt*.018))*4;
-      const px=x0+(x-x0)*ease,py=y0+(y-y0)*f;
-      if(f>.71&&(!s.fail||s.lost)&&s.kind!=='.'){
-        const obstacle=$('prop'+s.i+s.lane);
-        if(!obstacle.classList.contains('passed')){
-          obstacle.classList.add('passed');
-          if(s.kind==='X'||s.kind==='K')sound('smash');
-        }
-      }
-      runner(px,py,s.air||s.glide?'jump':'run',lean,lift,1+.038*Math.sin(dt*.036),s.fast);
-      const eq=$('equipped');
-      if(eq){
-        eq.style.left=(px+(s.smash&&!s.glide&&!s.soft?34:0))+'px';
-        eq.style.top=(py-lift-(s.glide?(.08*py+64):s.soft?1:28))+'px';
-      }
-      if(f>=1){
-        startAt=t;
-        if(s.fail||s.i===bumps){
-          phase='end';$('particles').innerHTML='';
-          if(s.lost)eject(s);
-          if(s.fail){
-            $('hall').animate([{transform:'translateX(0)'},{transform:'translateX(-10px)'},{transform:'translateX(7px)'},{transform:'translateX(-4px)'},{transform:'translateX(0)'}],280);
-            sound('crash');
-          }
-        }else{phase='drop';eject(s)}
-      }
-    }else if(phase==='drop'){
-      const p=Math.min(1,dt/410);
-      runner(x,y,'jump',8*Math.sin(p*6.28),Math.sin(p*Math.PI)*21,1-.17*Math.cos(p*6.28)*(1-p));
-      if(dt>(s.cat?880:s.drop.length?760:340)){
-        phase='move';startAt=t;begin();
-      }
+    if(last){
+      const u=Math.min(1,(t-last.t)/460);
+      const bounce=last.lift?last.lift*(1-u*u):21*Math.sin(Math.PI*u);
+      runner(last.x,last.y+(s.fail?25*u:0),s.fail?'crash':'win',(s.fail?26:-12)*Math.sin(Math.PI*u),bounce,1-.12*Math.sin(2*Math.PI*u));
+      if(t-last.t>=620){finish(s);return}
     }else{
-      const u=Math.min(1,dt/460);
-      runner(x,y+(s.fail?30*u:0),s.fail?'crash':'win',(s.fail?26:-12)*Math.sin(Math.PI*u),21*Math.sin(Math.PI*u),1-.12*Math.sin(2*Math.PI*u));
-      if(dt>=620){finish(s);return}
+      const dt=Math.max(0,t-startAt);
+      const move=Math.min(1,dt/approach),ease=move*move*(3-2*move);
+      // 掉帧时也保留完整的触发帧，避免直接从抵达黄带跳到撞击。
+      if(!exit&&!triggered&&move===1)startAt=t-approach;
+      const u=exit?0:Math.min(1,Math.max(0,(t-startAt-approach)/cross));
+      frameTrack(s.i+.5*(move+u));
+      const row=rows[s.i],y0=s.i?rows[s.i-1].end:start;
+      const target=exit?row.end:row.band;
+      const x0=center(s.from,y0),x1=center(s.lane,target);
+      if(!exit&&move===1&&!triggered){
+        triggered=true;
+        eject(s,x1,target);
+        TravelAudio.roll(cross,s.fast);
+      }
+      if(!triggered){
+        const x=x0+(x1-x0)*ease,y=y0+(target-y0)*move;
+        const lean=17*s.d*Math.sin(Math.PI*move)+Math.sin(dt*.025)*3;
+        const lift=exit&&s.air?64*Math.sin(Math.PI*move):Math.abs(Math.sin(dt*.018))*4;
+        runner(x,y,exit&&s.air?'jump':'run',lean,lift,1+.038*Math.sin(dt*.036),exit&&s.fast);
+        if(exit&&move===1)end(t,x,y);
+      }else{
+        const y=row.band+(row.end-row.band)*u,x=center(s.lane,y);
+        const arc=4*u*(1-u);
+        const lift=s.air?80*arc:s.glide?44*arc:10*Math.sin(Math.PI*Math.min(1,u*2.8));
+        const squash=1-.17*Math.max(0,1-u*9)+.08*Math.sin(2*Math.PI*u);
+        runner(x,y,s.air||s.glide?'jump':'run',Math.sin(u*2*Math.PI)*5,lift,squash,s.fast);
+        showGear(s,x,y,lift,u);
+        if(s.lost||(y<=row.obstacle&&s.fail)){
+          end(t,x,y,lift);
+        }else if(y<=row.obstacle&&s.kind!=='.'){
+          const obstacle=$('prop'+s.i+s.lane);
+          if(!obstacle.classList.contains('passed')){
+            obstacle.classList.add('passed');
+            if(s.kind==='X'||s.kind==='K')sound('smash');
+          }
+        }
+        if(u===1&&!last)begin(t);
+      }
     }
     anim=requestAnimationFrame(frame);
   }
+  begin(startAt);
   anim=requestAnimationFrame(frame);
 }
 function action(){
@@ -427,8 +478,8 @@ function modal(which){
   }else{
     $('explain').innerHTML=
       '<p><b>逃进中间的电梯。</b><br>装箱时只看左右重量和当前方向。出发后，每段向重的一侧挪一条道。两边一样重就直行，到边上就贴边走。</p>'+
-      '<p><b>拉链坏了，过黄带会甩掉行李。</b><br>先过障碍，每过一条黄带就从下往上甩掉一排。排号对应黄带编号。两格行李平分重量，竖放时跟着下格一起掉。最上排固定。</p>'+
-      '<p><b>让行李帮你跑。</b><br>弹簧甩出后，下一段才能跳。电池和风扇在箱里紧贴就能冲刺。把鼠标放到行李或障碍上看规则，点提示查看本关物品表。</p>'+
+      '<p><b>先转向，再过黄带，最后过障碍。</b><br>从下往上数，过第几条黄带就甩出第几排。剩余重量决定下次转向。两格行李平分重量，竖放时跟下格一起掉。最上排固定。</p>'+
+      '<p><b>甩出去，立刻生效。</b><br>第 2 排的弹簧会在第 2 条黄带上把箱子弹起来。和运动鞋紧挨着一起甩出，还能再跳一段。点提示查看本关物品。</p>'+
       '<p><b>鼠标或触屏</b><br>拖动行李，或先点物品再点格子。单格行李可交换。右键或连点两次取出，按 R 旋转两格行李。空格出发或停止，点击顶部关名选关。</p>';
   }
   $('understood').textContent=select?'返回':mode==='edit'?'继续装箱':'知道了';

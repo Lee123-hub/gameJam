@@ -78,7 +78,7 @@
       case 'launch':play('snap',.56,.88);play('swish',.38,1.12,.12);break;
       case 'land':play('bump',.39,1.15);break;
       case 'drop':play('bump',.46,.93);play('swish',.47,1.38,.06);break;
-      case 'jump':play('swish',.46,1.64,.25);break;
+      case 'jump':play('swish',.46,1.64);break;
       case 'boost':play('swish',.53,.91);break;
       case 'crash':fade(rolling);play('crash',.79);break;
       case 'smash':play('crash',.46,1.65);break;
