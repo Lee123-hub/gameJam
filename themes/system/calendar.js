@@ -4,9 +4,15 @@ const Jam = (() => {
   const hour = 3_600_000
   const cycle = 14 * 24 * hour
   const first = Date.parse('2026-12-21T08:00:00+08:00')
+  // Rounds 001–002 keep their recorded dates; the regular cycle resumes on Jan 11.
+  const regularFirst = Date.parse('2027-01-11T08:00:00+08:00')
   const number = n => String(n).padStart(3, '0')
   function windowAt(now) {
-    const start = first + Math.floor((now - first) / cycle) * cycle
+    if (now >= first && now < regularFirst) {
+      return { start: first, end: first + 130 * hour, next: regularFirst }
+    }
+    const anchor = now < first ? first : regularFirst
+    const start = anchor + Math.floor((now - anchor) / cycle) * cycle
     return { start, end: start + 130 * hour, next: start + cycle }
   }
   function clock(ms) {
